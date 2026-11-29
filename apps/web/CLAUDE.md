@@ -25,7 +25,11 @@ Animation services live in `src/services/`.
 | Local  | `useLocalSkipBoGame.ts`  | client drives full loop                                                |
 | Online | `useOnlineSkipBoGame.ts` | **host-authoritative**: the host seat runs the game; the server relays |
 
-`useLocalSkipBoGame` is a thin re-export of `useSkipBoGame`.
+`useLocalSkipBoGame` is a thin re-export of `useSkipBoGame`. Keep it: it is a
+test seam, not dead weight. `App.test.tsx` and `OnlineGameScreen.test.tsx`
+`vi.mock` that module path to stub the local hook for one consumer without
+stubbing `useSkipBoGame` for everything else in the file. Deleting the
+re-export forces both mocks onto the shared module.
 
 ### Online (host-authoritative)
 
