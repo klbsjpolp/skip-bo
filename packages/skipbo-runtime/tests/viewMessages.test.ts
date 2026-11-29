@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { initialGameState, type GameState } from '@skipbo/game-core';
 
-import { createOnlineInitialGameState, createWaitingRoomState } from '../src/gameLogic.js';
+import { createOnlineInitialGameState } from '../src/gameLogic.js';
 import { serializeClientGameView } from '../src/views.js';
 
 const viewFor = (state: GameState, overrides: Partial<Parameters<typeof serializeClientGameView>[0]> = {}) =>
@@ -66,7 +66,6 @@ describe('view message codes', () => {
   });
 
   it('seeds runtime-created states with message codes', () => {
-    expect(createWaitingRoomState().message).toEqual({ code: 'WAITING_FOR_PLAYERS' });
     expect(createOnlineInitialGameState().message).toEqual({ code: 'YOUR_TURN' });
   });
 });

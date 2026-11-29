@@ -81,22 +81,6 @@ const assignOnlinePlayerMetadata = (
   return state;
 };
 
-export const createWaitingRoomState = (stockSize?: number, seatCapacity: number = 4): GameState => {
-  const state = assignOnlinePlayerMetadata(initialGameState({ playerCount: seatCapacity, stockSize }));
-
-  state.deck = [];
-  state.buildPiles = state.buildPiles.map(() => []);
-  state.completedBuildPiles = [];
-  state.players = state.players.map((player) => ({
-    ...player,
-    discardPiles: player.discardPiles.map(() => []),
-    stockPile: [],
-  }));
-  state.message = { code: 'WAITING_FOR_PLAYERS' };
-
-  return state;
-};
-
 export const createOnlineInitialGameState = ({
   playerCount = 2,
   playerNames,

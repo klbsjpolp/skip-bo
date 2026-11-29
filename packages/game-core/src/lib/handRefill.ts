@@ -54,6 +54,23 @@ export const planHandRefill = (
 };
 
 /**
+ * True when playing the currently selected card would leave the active
+ * player's hand empty (which triggers an immediate refill in the reducer).
+ * Only hand cards can empty the hand; stock/discard selections return false.
+ */
+export const willPlayCardEmptyHand = (state: GameState): boolean => {
+  if (!state.selectedCard || state.selectedCard.source !== 'hand') {
+    return false;
+  }
+
+  const player = state.players[state.currentPlayerIndex];
+  const handAfterPlay = [...player.hand];
+  handAfterPlay[state.selectedCard.index] = null;
+
+  return handAfterPlay.every((card) => card === null);
+};
+
+/**
  * Refill plan for the hand as it will look after the currently selected hand
  * card has been played. Callers use it to animate the empty-hand refill that
  * the reducer performs inside PLAY_CARD; it is only meaningful when
