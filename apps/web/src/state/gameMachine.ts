@@ -273,17 +273,6 @@ export const gameMachine = createMachine(
           return context.G;
         },
       }),
-      applyBot: assign({
-        G: ({ context, event }) => {
-          if (event && typeof event === 'object' && 'output' in event) {
-            const {
-              output: { action },
-            } = event as unknown as { output: { action: GameAction; animationDuration: number } };
-            return gameReducer(context.G, action);
-          }
-          return context.G;
-        },
-      }),
       applyBotAndStoreAnimation: assign({
         G: ({ context, event }) => {
           if (event && typeof event === 'object' && 'output' in event) {
@@ -312,18 +301,6 @@ export const gameMachine = createMachine(
         },
         animationDuration: ({ event }) => event.animationDuration ?? 0,
       }),
-      logAIAction: () => {
-        // No-op in production, can be used for debugging if needed
-      },
-      applyDraw: assign({
-        G: ({ context, event }) => {
-          if (event && typeof event === 'object' && 'output' in event) {
-            const action = (event as unknown as { output: GameAction }).output;
-            return gameReducer(context.G, action);
-          }
-          return context.G;
-        },
-      }),
       applyDrawAndStoreAnimation: assign({
         G: ({ context, event }) => {
           if (event && typeof event === 'object' && 'output' in event) {
@@ -346,18 +323,6 @@ export const gameMachine = createMachine(
       isAITurn: ({ context }) => context.G.players[context.G.currentPlayerIndex].isAI && !context.G.gameIsOver,
       isHumanTurn: ({ context }) => !context.G.players[context.G.currentPlayerIndex].isAI || context.G.gameIsOver,
       hasWinner: ({ context }) => context.G.gameIsOver,
-      // New guard specifically for END_TURN that checks the current player before switching
-      isHumanEndTurn: ({ context }) => !context.G.players[context.G.currentPlayerIndex].isAI,
-      aiNeedsDraw: ({ context }) => {
-        if (!context?.G || !Array.isArray(context.G.players)) return false;
-        const aiPlayer = context.G.players[context.G.currentPlayerIndex];
-        if (!aiPlayer?.isAI || !Array.isArray(aiPlayer.hand)) return false;
-
-        const emptySlots = aiPlayer.hand.filter((c) => c === null).length;
-
-        // AI needs to draw if it has empty slots and there are cards available to draw
-        return emptySlots > 0 && (context.G.deck.length > 0 || context.G.completedBuildPiles.length > 0);
-      },
     },
     actors: {
       animationGate,

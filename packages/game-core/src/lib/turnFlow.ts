@@ -1,4 +1,3 @@
-import { getActivePlayer } from '../selectors/index.js';
 import type { GameAction } from '../state/gameActions.js';
 import type { GameState } from '../types/index.js';
 import { planHandRefill, type HandRefillAnimationPlan } from './handRefill.js';
@@ -19,7 +18,8 @@ export interface StartOfTurnDraw {
  * `applyOnlineAction` both delegate here so draw timing has one owner.
  */
 export const planStartOfTurnDraw = (state: GameState): StartOfTurnDraw => {
-  const plan = planHandRefill(getActivePlayer(state).hand, state.deck, state.completedBuildPiles);
+  const activePlayer = state.players[state.currentPlayerIndex];
+  const plan = planHandRefill(activePlayer.hand, state.deck, state.completedBuildPiles);
 
   return { action: { type: 'DRAW', count: plan.cards.length }, plan };
 };

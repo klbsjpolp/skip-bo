@@ -13,10 +13,10 @@ export default defineConfig({
       // Set a few points below current coverage to ratchet against erosion
       // without breaking CI on normal fluctuation. Raise them as coverage improves.
       thresholds: {
-        statements: 87,
-        branches: 73,
-        functions: 78,
-        lines: 87,
+        statements: 88,
+        branches: 74,
+        functions: 87,
+        lines: 88,
       },
     },
   },
