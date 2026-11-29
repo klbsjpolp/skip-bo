@@ -5,6 +5,7 @@ import { DragGhost } from '@/components/DragGhost';
 import { DragProvider } from '@/contexts/DragContext';
 import { useDrag } from '@/contexts/useDrag';
 import { useDraggableCard } from '@/hooks/useDraggableCard';
+import { consumeDragCommitOverride, setDragCommitOverride } from '@/services/dragCommitOverride';
 import type { Card, GameConfig, GameState, MoveResult, Player } from '@skipbo/game-core';
 
 const FIXTURE_CONFIG: GameConfig = {
@@ -65,12 +66,14 @@ beforeAll(() => {
 beforeEach(() => {
   scrollY = 0;
   buildPileTop = 100;
+  // The override is module state; a leaked one would make the next test lie.
+  setDragCommitOverride(null);
 });
 
-const createHandlers = () => ({
+const createHandlers = (result: MoveResult = { success: true, message: 'ok' }) => ({
   selectCard: vi.fn(),
-  playCard: vi.fn(async (): Promise<MoveResult> => ({ success: true, message: 'ok' })),
-  discardCard: vi.fn(async (): Promise<MoveResult> => ({ success: true, message: 'ok' })),
+  playCard: vi.fn(async (): Promise<MoveResult> => result),
+  discardCard: vi.fn(async (): Promise<MoveResult> => result),
 });
 
 type Handlers = ReturnType<typeof createHandlers>;
@@ -104,8 +107,7 @@ function Harness({ handlers }: { handlers: Handlers }) {
   );
 }
 
-const renderHarness = () => {
-  const handlers = createHandlers();
+const renderHarness = (handlers: Handlers = createHandlers()) => {
   render(
     <DragProvider>
       <Harness handlers={handlers} />
@@ -319,5 +321,37 @@ describe('useDraggableCard on touch', () => {
     pointerDown('hand-card', { pointerId: 2, pointerType: 'touch', clientX: 300, clientY: 300 });
     windowPointerEvent('pointermove', { pointerId: 2, pointerType: 'touch', clientX: 320, clientY: 300 });
     expect(handlers.selectCard).toHaveBeenCalledWith('hand', 0, undefined);
+  });
+});
+
+describe('useDraggableCard commit-position override', () => {
+  /** Lift the card, drop it on build pile 0, and let the commit promise settle. */
+  const dropOnBuildPile = async (handlers: Handlers) => {
+    renderHarness(handlers);
+    pointerDown('hand-card', { pointerId: 1, pointerType: 'mouse', clientX: 300, clientY: 300 });
+    windowPointerEvent('pointermove', { pointerId: 1, pointerType: 'mouse', clientX: 135, clientY: 150 });
+    windowPointerEvent('pointerup', { pointerId: 1, pointerType: 'mouse', clientX: 135, clientY: 150 });
+    await act(async () => {
+      await Promise.resolve();
+    });
+  };
+
+  test('a committed drop hands the release point to the animation', async () => {
+    const handlers = createHandlers({ success: true, message: 'ok' });
+    await dropOnBuildPile(handlers);
+
+    expect(handlers.playCard).toHaveBeenCalledWith(0);
+    expect(consumeDragCommitOverride()).toEqual({ startPosition: { x: 135, y: 150 } });
+  });
+
+  test('a rejected move leaves no override for the next play to inherit', async () => {
+    const handlers = createHandlers({ success: false, message: 'Action en cours' });
+    await dropOnBuildPile(handlers);
+
+    expect(handlers.playCard).toHaveBeenCalledWith(0);
+    // Nothing consumed it — the move returned at the interaction lock before
+    // reaching the animation builder. A stale override would make the next
+    // click-driven play fly from this release point instead of its own card.
+    expect(consumeDragCommitOverride()).toBeNull();
   });
 });

@@ -71,6 +71,8 @@ export const createPlaceholderGameState = (roomCode: string, seatCapacity: numbe
 const serializeLocalView = (gameState: GameState, currentView: ClientGameView): ClientGameView =>
   serializeClientGameView({
     connectedSeats: currentView.room.connectedSeats,
+    currentSeatIndex: currentView.room.currentSeatIndex,
+    disconnectedSeats: currentView.room.disconnectedSeats,
     expiresAt: currentView.room.expiresAt,
     gameState,
     hostSeatIndex: currentView.room.hostSeatIndex,

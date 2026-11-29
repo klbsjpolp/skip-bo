@@ -2122,4 +2122,50 @@ describe('useOnlineSkipBoGame', () => {
       expect(baseDelay).toBe(PLAY_DURATION);
     });
   });
+
+  it('keeps the disconnected-seat indicator through an optimistic play', async () => {
+    const session = createSession();
+
+    const disconnectedSeats = [{ seatIndex: 2, disconnectedAt: '2026-04-05T11:59:00.000Z' }];
+    const initialView = serializeClientGameView({
+      connectedSeats: [0, 1],
+      currentSeatIndex: 1,
+      disconnectedSeats,
+      expiresAt: '2026-04-05T12:00:00.000Z',
+      gameState: createSelectedLastCardState(),
+      roomCode: 'ABC',
+      seatCapacity: 4,
+      status: 'ACTIVE',
+      version: 1,
+      viewerSeatIndex: 0,
+    });
+
+    const { result } = renderHook(() => useOnlineSkipBoGame(session));
+
+    await act(async () => {
+      vi.runOnlyPendingTimers();
+    });
+
+    const socket = MockWebSocket.instances[0];
+    expect(socket).toBeDefined();
+
+    await act(async () => {
+      socket.open();
+      socket.emitView(initialView);
+      await Promise.resolve();
+    });
+
+    expect(result.current.disconnectedSeats).toEqual(disconnectedSeats);
+
+    await act(async () => {
+      expect(await result.current.playCard(0)).toEqual({ success: true, message: 'Carte jouée' });
+      await Promise.resolve();
+    });
+
+    // The optimistic view is rebuilt from the previous one field by field, and
+    // the lobby state prefers the view's room over the presence summary. Drop a
+    // room field here and the indicator blinks out on every local move until
+    // the host's echo arrives.
+    expect(result.current.disconnectedSeats).toEqual(disconnectedSeats);
+  });
 });

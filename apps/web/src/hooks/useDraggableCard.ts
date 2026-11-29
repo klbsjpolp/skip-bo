@@ -201,11 +201,14 @@ export function useDraggableCard(options: UseDraggableCardOptions): DraggableCar
         setDragCommitOverride({
           startPosition: { x: upEvent.clientX, y: upEvent.clientY },
         });
-        if (hovered.kind === 'build') {
-          void playCard(hovered.index);
-        } else if (hovered.kind === 'discard') {
-          void discardCard(hovered.index);
-        }
+        // Only the animation builder consumes the override, and a rejected
+        // move never reaches it — both the interaction lock and an invalid
+        // intent return first. Clear it on failure, or the next click-driven
+        // play animates from this release point instead of its own card.
+        const commit = hovered.kind === 'build' ? playCard(hovered.index) : discardCard(hovered.index);
+        void commit.then((result) => {
+          if (!result.success) setDragCommitOverride(null);
+        });
       }
 
       // iOS still cancels the odd gesture (a system edge swipe, a call
