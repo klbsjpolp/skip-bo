@@ -71,7 +71,10 @@ export const createPlaceholderGameState = (roomCode: string, seatCapacity: numbe
 const serializeLocalView = (gameState: GameState, currentView: ClientGameView): ClientGameView =>
   serializeClientGameView({
     connectedSeats: currentView.room.connectedSeats,
-    currentSeatIndex: currentView.room.currentSeatIndex,
+    // The host nulls the current seat once the game is over (hostRuntime's
+    // viewForSeat); an optimistic play that empties the stock pile ends the
+    // game here too, so match that rather than carrying the stale seat.
+    currentSeatIndex: gameState.gameIsOver ? null : currentView.room.currentSeatIndex,
     disconnectedSeats: currentView.room.disconnectedSeats,
     expiresAt: currentView.room.expiresAt,
     gameState,

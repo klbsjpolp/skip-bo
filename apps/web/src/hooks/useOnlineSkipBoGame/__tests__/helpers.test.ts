@@ -2,7 +2,10 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { initialGameState, type Card, type GameState } from '@skipbo/game-core';
 
+import { serializeClientGameView } from '@skipbo/skipbo-runtime';
+
 import {
+  applyOptimisticPlayView,
   getMaxDrawAnimationDuration,
   mergeOpponentRefillTransition,
   resolveSelectableCard,
@@ -124,6 +127,52 @@ describe('mergeOpponentRefillTransition', () => {
     previousState.currentPlayerIndex = 0;
 
     expect(mergeOpponentRefillTransition([], previousState, nextState)).toEqual([]);
+  });
+});
+
+describe('applyOptimisticPlayView', () => {
+  // Seat 0 is about to play its only stock card onto an empty build pile, which
+  // empties the stock and ends the game inside the reducer.
+  const viewBeforeWinningPlay = (stockPile: Card[]) => {
+    const state = initialGameState();
+
+    state.currentPlayerIndex = 0;
+    state.buildPiles = [[], [], [], []];
+    state.completedBuildPiles = [];
+    state.deck = [card(8), card(9)];
+    state.players[0].hand = [null, null, null, null, null];
+    state.players[0].stockPile = stockPile;
+    state.players[1].isAI = false;
+    state.selectedCard = { card: card(1), source: 'stock', index: 0 };
+
+    return serializeClientGameView({
+      connectedSeats: [0, 1],
+      currentSeatIndex: 0,
+      expiresAt: '2026-04-05T12:00:00.000Z',
+      gameState: state,
+      roomCode: 'ABC',
+      seatCapacity: 2,
+      status: 'ACTIVE',
+      version: 1,
+      viewerSeatIndex: 0,
+    });
+  };
+
+  it('nulls the current seat when the optimistic play ends the game', () => {
+    const optimistic = applyOptimisticPlayView(viewBeforeWinningPlay([card(1)]), 0, false);
+
+    // The host nulls the seat once the game is over (hostRuntime's viewForSeat).
+    // Carry the old seat through here and the optimistic view claims a turn is
+    // in progress in a finished game until the host's echo corrects it.
+    expect(optimistic.gameIsOver).toBe(true);
+    expect(optimistic.room.currentSeatIndex).toBeNull();
+  });
+
+  it('keeps the current seat when the play leaves the game running', () => {
+    const optimistic = applyOptimisticPlayView(viewBeforeWinningPlay([card(1), card(5)]), 0, false);
+
+    expect(optimistic.gameIsOver).toBe(false);
+    expect(optimistic.room.currentSeatIndex).toBe(0);
   });
 });
 
