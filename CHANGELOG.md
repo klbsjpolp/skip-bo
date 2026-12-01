@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [2.16.43](https://github.com/klbsjpolp/skip-bo/compare/v2.16.42...v2.16.43) (2026-12-01)
+
+### Bug Fixes
+
+* **web:** null the current seat when an optimistic play ends the game ([6acc966](https://github.com/klbsjpolp/skip-bo/commit/6acc9660b6cd532d70380ee06cf55a521ae7e187)), references [#336](https://github.com/klbsjpolp/skip-bo/issues/336)
+* **web:** stop optimistic moves dropping room and drag state ([62fc500](https://github.com/klbsjpolp/skip-bo/commit/62fc5006f1b966ac2c5b2ef27dc772d93ac1ab70))
+
 ## [2.16.42](https://github.com/klbsjpolp/skip-bo/compare/v2.16.41...v2.16.42) (2026-11-27)
 
 ## [2.16.41](https://github.com/klbsjpolp/skip-bo/compare/v2.16.40...v2.16.41) (2026-11-25)
