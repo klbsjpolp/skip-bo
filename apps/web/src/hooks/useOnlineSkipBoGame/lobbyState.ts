@@ -49,8 +49,10 @@ export const collectSeatDisplayNames = (
   const playersBySeatIndex: Record<number, SeatDisplayInfo> = {};
 
   view?.players.forEach((player) => {
-    if (typeof player.seatIndex === 'number') {
-      playersBySeatIndex[player.seatIndex] = { displayName: player.displayName, seatIndex: player.seatIndex };
+    // `name` is the view's only display-name channel. A seat without one falls
+    // through to the lobby seats below, which is the pre-game source anyway.
+    if (typeof player.seatIndex === 'number' && player.name) {
+      playersBySeatIndex[player.seatIndex] = { displayName: player.name, seatIndex: player.seatIndex };
     }
   });
   room?.lobbySeats.forEach((seat) => {

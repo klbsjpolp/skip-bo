@@ -6,6 +6,7 @@ import {
   type GameState,
   initialGameState,
 } from '@skipbo/game-core';
+import { getDefaultPlayerName } from '@klbsjpolp/realtime-core';
 import { type ClientGameView, serializeClientGameView } from '@skipbo/skipbo-runtime';
 
 import type { AnimationDriver } from '@/services/animationDriver';
@@ -59,7 +60,10 @@ export const createPlaceholderGameState = (roomCode: string, seatCapacity: numbe
     discardPiles: player.discardPiles.map(() => []),
     hand: player.hand.map(() => null),
     isAI: playerIndex !== 0,
-    kind: 'human',
+    // `name` is the only display-name channel, so the placeholder has to carry
+    // the default itself: the lobby reads these seats before the host's first
+    // view arrives, and nothing downstream defaults a missing name any more.
+    name: getDefaultPlayerName(playerIndex),
     seatIndex: playerIndex,
     stockPile: [],
   }));

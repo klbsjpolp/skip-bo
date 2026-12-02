@@ -23,13 +23,11 @@ interface UseGameStatsRecorderOptions {
 }
 
 /**
- * Resolves a player's display name across modes. The online view carries an
- * already-resolved `displayName`; local games have no names, so humans become
+ * Resolves a player's display name across modes. The online view carries a
+ * resolved `name` for every seat; local games have no names, so humans become
  * "Joueur" and AI seats "IA" (numbered when there is more than one).
  */
 const resolvePlayerName = (player: Player, index: number, aiCount: number): string => {
-  const displayName = (player as Player & { displayName?: string }).displayName?.trim();
-  if (displayName) return displayName;
   if (player.name?.trim()) return player.name.trim();
   if (player.isAI) return aiCount > 1 ? `IA ${index}` : 'IA';
   return 'Joueur';

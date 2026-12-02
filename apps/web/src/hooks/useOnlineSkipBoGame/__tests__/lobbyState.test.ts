@@ -70,14 +70,14 @@ describe('selectRoomSummary', () => {
 describe('collectSeatDisplayNames', () => {
   it('prefers in-game player names over lobby seat names', () => {
     const room = makeRoom({ lobbySeats: [seat(0, 'ready', 'Lobby name')] });
-    const view = makeView(room, [{ seatIndex: 0, displayName: 'In-game name' }] as ClientGameView['players']);
+    const view = makeView(room, [{ seatIndex: 0, name: 'In-game name' }] as ClientGameView['players']);
 
     expect(collectSeatDisplayNames(view, room)[0]).toEqual({ displayName: 'In-game name', seatIndex: 0 });
   });
 
   it('falls back to lobby seats for seats absent from the player list', () => {
     const room = makeRoom({ lobbySeats: [seat(0, 'ready', 'Host'), seat(3, 'never-ready', 'Latecomer')] });
-    const view = makeView(room, [{ seatIndex: 0, displayName: 'Host' }] as ClientGameView['players']);
+    const view = makeView(room, [{ seatIndex: 0, name: 'Host' }] as ClientGameView['players']);
 
     expect(collectSeatDisplayNames(view, room)[3]).toEqual({ displayName: 'Latecomer', seatIndex: 3 });
   });
@@ -130,7 +130,7 @@ describe('canStartGame', () => {
 describe('deriveLobbyState', () => {
   it('derives the full lobby state from a view', () => {
     const room = makeRoom({ status: 'ACTIVE', connectedSeats: [0, 1], seatCapacity: 3 });
-    const view = makeView(room, [{ seatIndex: 1, displayName: 'Guest' }] as ClientGameView['players']);
+    const view = makeView(room, [{ seatIndex: 1, name: 'Guest' }] as ClientGameView['players']);
 
     const state = deriveLobbyState(view, null, makeSession({ seatIndex: 1 }));
 

@@ -8,13 +8,6 @@ import {
   type RoomSummary,
 } from '@klbsjpolp/realtime-core';
 
-export interface PlayerView extends Player {
-  displayName: string;
-  isHandVisible: boolean;
-  relativeSeatIndex: number;
-  role: 'local' | 'opponent';
-}
-
 export interface SelectedCardView extends SelectedCard {
   isHidden?: boolean;
 }
@@ -27,7 +20,7 @@ export interface ClientGameView {
   deck: Card[];
   gameIsOver: boolean;
   message: GameMessage;
-  players: PlayerView[];
+  players: Player[];
   room: RoomSummary;
   selectedCard: SelectedCardView | null;
   winnerIndex: number | null;
@@ -88,36 +81,22 @@ const rotateIndex = (index: number | null, viewerSeatIndex: number, playerCount:
   return (index - viewerSeatIndex + playerCount) % playerCount;
 };
 
-const getPlayerDisplayName = (
-  player: Player,
-  role: 'local' | 'opponent',
-  relativeSeatIndex: number,
-  seatIndex: number | undefined,
-  playerCount: number,
-): string => {
-  const explicitName = normalizePlayerName(player.name);
-
-  if (explicitName) {
-    return explicitName;
-  }
-
-  if (seatIndex !== undefined) {
-    return getDefaultPlayerName(seatIndex);
-  }
-
-  if (role === 'local') {
-    return 'Vous';
-  }
-
-  return playerCount === 2 ? 'Adversaire' : `Adversaire ${relativeSeatIndex}`;
-};
+/**
+ * The seat's name for a status message. `name` is the single display-name
+ * channel on the wire: the host sets it for every online seat, and the
+ * pre-game placeholder does the same. The default is applied here only for
+ * states built outside those paths, which in practice means tests.
+ */
+const seatName = (player: Player): string | undefined =>
+  normalizePlayerName(player.name) ||
+  (player.seatIndex !== undefined ? getDefaultPlayerName(player.seatIndex) : undefined);
 
 const getViewMessage = (
   gameState: GameState,
   viewerSeatIndex: number,
   status: RoomStatus,
   connectedSeats: number[],
-  players: PlayerView[],
+  players: Player[],
 ): GameMessage => {
   const playerCount = gameState.players.length;
   const rotatedWinnerIndex = rotateIndex(gameState.winnerIndex, viewerSeatIndex, playerCount);
@@ -129,7 +108,8 @@ const getViewMessage = (
 
   if (gameState.gameIsOver) {
     if (rotatedWinnerIndex === 0) return { code: 'YOU_WON' };
-    const winnerName = rotatedWinnerIndex !== null ? players[rotatedWinnerIndex]?.displayName : undefined;
+    const winner = rotatedWinnerIndex !== null ? players[rotatedWinnerIndex] : undefined;
+    const winnerName = winner ? seatName(winner) : undefined;
     return { code: 'OPPONENT_WON', winnerName };
   }
 
@@ -137,7 +117,8 @@ const getViewMessage = (
     return gameState.selectedCard ? { code: 'SELECT_DESTINATION' } : { code: 'YOUR_TURN' };
   }
 
-  const currentPlayerName = players[rotatedCurrentPlayerIndex]?.displayName;
+  const currentPlayer = players[rotatedCurrentPlayerIndex];
+  const currentPlayerName = currentPlayer ? seatName(currentPlayer) : undefined;
   const stockPileLength = players[rotatedCurrentPlayerIndex]?.stockPile?.length;
   return { code: 'OPPONENT_TURN', playerName: currentPlayerName, stockPileLength };
 };
@@ -190,18 +171,13 @@ export const serializeClientGameView = ({
       relativeSeatIndex: rotateIndex(index, viewerSeatIndex, playerCount) ?? 0,
     }))
     .sort((left, right) => left.relativeSeatIndex - right.relativeSeatIndex);
-  const players: PlayerView[] = sourcePlayers.map(({ player, relativeSeatIndex }) => {
+  const players: Player[] = sourcePlayers.map(({ player, relativeSeatIndex }) => {
     const role = relativeSeatIndex === 0 ? 'local' : 'opponent';
 
     return {
       ...player,
-      displayName: getPlayerDisplayName(player, role, relativeSeatIndex, player.seatIndex, playerCount),
       hand: redactHand(player.hand, role === 'local'),
-      isHandVisible: role === 'local',
       isAI: role === 'opponent',
-      kind: 'human',
-      relativeSeatIndex,
-      role,
       stockPile:
         role === 'local'
           ? revealStockPile(player.stockPile)

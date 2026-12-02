@@ -26,7 +26,6 @@ const createOnlineState = (): GameState => {
     discardPiles: player.discardPiles.map(() => []),
     hand: playerIndex === 0 ? player.hand : remoteHand.map((handCard) => ({ ...handCard })),
     isAI: playerIndex !== 0,
-    kind: 'human',
     name: `Joueur ${playerIndex + 1}`,
     seatIndex: playerIndex,
     stockPile: [],
@@ -49,7 +48,6 @@ const createTwoPlayerOnlineState = (): GameState => {
   state.players = state.players.map((player, playerIndex) => ({
     ...player,
     isAI: playerIndex !== 0,
-    kind: 'human',
     seatIndex: playerIndex,
   }));
   state.message = { code: 'YOUR_TURN' };
