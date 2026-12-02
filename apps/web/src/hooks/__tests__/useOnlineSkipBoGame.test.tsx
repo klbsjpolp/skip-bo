@@ -53,14 +53,25 @@ vi.mock('@/contexts/useCardAnimation', () => ({
 
 const card = (value: number, isSkipBo = false): Card => ({ value, isSkipBo });
 
+/** An ACTIVE room summary; the serializer takes it whole. */
+const activeRoomSummary = (overrides: Partial<RoomSummary> = {}): RoomSummary => ({
+  connectedSeats: [0, 1],
+  currentSeatIndex: null,
+  disconnectedSeats: [],
+  expiresAt: '2026-04-05T12:00:00.000Z',
+  hostSeatIndex: 0,
+  lobbySeats: [],
+  roomCode: 'ABC',
+  seatCapacity: 2,
+  status: 'ACTIVE',
+  version: 1,
+  ...overrides,
+});
+
 const createOnlineView = (gameState: GameState, version: number): ClientGameView =>
   serializeClientGameView({
-    connectedSeats: gameState.players.map((_, index) => index),
-    expiresAt: '2026-04-05T12:00:00.000Z',
     gameState,
-    roomCode: 'ABC',
-    status: 'ACTIVE',
-    version,
+    room: activeRoomSummary({ connectedSeats: gameState.players.map((_, index) => index), version }),
     viewerSeatIndex: 0,
   });
 
@@ -2128,15 +2139,8 @@ describe('useOnlineSkipBoGame', () => {
 
     const disconnectedSeats = [{ seatIndex: 2, disconnectedAt: '2026-04-05T11:59:00.000Z' }];
     const initialView = serializeClientGameView({
-      connectedSeats: [0, 1],
-      currentSeatIndex: 1,
-      disconnectedSeats,
-      expiresAt: '2026-04-05T12:00:00.000Z',
       gameState: createSelectedLastCardState(),
-      roomCode: 'ABC',
-      seatCapacity: 4,
-      status: 'ACTIVE',
-      version: 1,
+      room: activeRoomSummary({ currentSeatIndex: 1, disconnectedSeats, seatCapacity: 4 }),
       viewerSeatIndex: 0,
     });
 

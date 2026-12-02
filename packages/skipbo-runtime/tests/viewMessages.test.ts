@@ -1,20 +1,32 @@
 import { describe, expect, it } from 'vitest';
 
+import { type RoomSummary } from '@klbsjpolp/realtime-core';
+
 import { initialGameState, type GameState } from '@skipbo/game-core';
 
 import { createOnlineInitialGameState } from '../src/gameLogic.js';
 import { serializeClientGameView } from '../src/views.js';
 
-const viewFor = (state: GameState, overrides: Partial<Parameters<typeof serializeClientGameView>[0]> = {}) =>
+const viewFor = (
+  state: GameState,
+  { viewerSeatIndex = 0, ...room }: Partial<RoomSummary> & { viewerSeatIndex?: number } = {},
+) =>
   serializeClientGameView({
-    connectedSeats: [0, 1],
-    expiresAt: new Date('2026-07-03T12:00:00.000Z').toISOString(),
     gameState: state,
-    roomCode: 'ABC',
-    status: 'ACTIVE',
-    version: 1,
-    viewerSeatIndex: 0,
-    ...overrides,
+    room: {
+      connectedSeats: [0, 1],
+      currentSeatIndex: null,
+      disconnectedSeats: [],
+      expiresAt: new Date('2026-07-03T12:00:00.000Z').toISOString(),
+      hostSeatIndex: 0,
+      lobbySeats: [],
+      roomCode: 'ABC',
+      seatCapacity: 2,
+      status: 'ACTIVE',
+      version: 1,
+      ...room,
+    },
+    viewerSeatIndex,
   });
 
 const twoHumans = (): GameState => {

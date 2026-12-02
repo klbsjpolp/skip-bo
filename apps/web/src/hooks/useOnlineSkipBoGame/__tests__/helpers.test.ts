@@ -146,14 +146,19 @@ describe('applyOptimisticPlayView', () => {
     state.selectedCard = { card: card(1), source: 'stock', index: 0 };
 
     return serializeClientGameView({
-      connectedSeats: [0, 1],
-      currentSeatIndex: 0,
-      expiresAt: '2026-04-05T12:00:00.000Z',
       gameState: state,
-      roomCode: 'ABC',
-      seatCapacity: 2,
-      status: 'ACTIVE',
-      version: 1,
+      room: {
+        connectedSeats: [0, 1],
+        currentSeatIndex: 0,
+        disconnectedSeats: [],
+        expiresAt: '2026-04-05T12:00:00.000Z',
+        hostSeatIndex: 0,
+        lobbySeats: [],
+        roomCode: 'ABC',
+        seatCapacity: 2,
+        status: 'ACTIVE',
+        version: 1,
+      },
       viewerSeatIndex: 0,
     });
   };
