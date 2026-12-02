@@ -9,6 +9,7 @@ import {
   getHandCardAngle,
   getNextDiscardCardPosition,
 } from '@/utils/cardPositions';
+import { LOCAL_PLAYER_INDEX } from '@/game/pileIntents';
 import type { CardAnimationData } from '@/contexts/CardAnimationContext.tsx';
 
 export interface TriggerAIAnimationOptions {
@@ -37,9 +38,11 @@ export const triggerAIAnimation = (
   action: GameAction,
   options: TriggerAIAnimationOptions = {},
 ): number => {
-  const currentPlayer = gameState.players[gameState.currentPlayerIndex];
-  if (!currentPlayer.isAI) {
-    return 0; // Only animate AI actions
+  // Seat role is position, not the `isAI` flag: a remote human opponent online
+  // is not AI-controlled but is animated exactly like a bot. The local seat's
+  // own moves are animated by the player's interaction path.
+  if (gameState.currentPlayerIndex === LOCAL_PLAYER_INDEX) {
+    return 0;
   }
 
   try {

@@ -98,7 +98,18 @@ describe('triggerAIAnimation', () => {
     expect(startAnimation.mock.calls[0][0]).toMatchObject({ animationType: 'discard' });
   });
 
-  it('ignores non-AI turns and missing DOM', () => {
+  it('animates a remote human opponent, which is not AI-controlled', () => {
+    mountAiBoard();
+    const state = aiPlayState();
+    state.players[1].isAI = false;
+
+    const duration = triggerAIAnimation({ startAnimation }, state, { type: 'PLAY_CARD', buildPile: 0 });
+
+    expect(duration).toBeGreaterThan(0);
+    expect(startAnimation).toHaveBeenCalledTimes(1);
+  });
+
+  it('ignores the local seat and missing DOM', () => {
     const humanTurn = aiPlayState();
     humanTurn.currentPlayerIndex = 0;
     expect(triggerAIAnimation({ startAnimation }, humanTurn, { type: 'PLAY_CARD', buildPile: 0 })).toBe(0);
