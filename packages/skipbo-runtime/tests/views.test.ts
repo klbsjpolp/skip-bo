@@ -75,11 +75,11 @@ describe('serializeClientGameView', () => {
     });
 
     expect(view.players).toHaveLength(4);
-    expect(view.players[0].relativeSeatIndex).toBe(0);
+    // The viewer sorts to players[0]; `name` is the only display-name channel.
     expect(view.players[0].seatIndex).toBe(2);
-    expect(view.players[0].displayName).toBe('Camille');
+    expect(view.players[0].name).toBe('Camille');
     expect(view.players[1].seatIndex).toBe(3);
-    expect(view.players[1].displayName).toBe('Joueur 4');
+    expect(view.players[1].name).toBe('Joueur 4');
     expect(view.players[2].seatIndex).toBe(0);
     expect(view.room.hostSeatIndex).toBe(0);
     expect(view.room.seatCapacity).toBe(4);

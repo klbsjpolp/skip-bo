@@ -73,7 +73,6 @@ const assignOnlinePlayerMetadata = (
   state.players = state.players.map((player, playerIndex) => ({
     ...player,
     isAI: false,
-    kind: 'human',
     name: resolvePlayerName(playerNames?.[playerIndex], seatIndices?.[playerIndex] ?? playerIndex),
     seatIndex: seatIndices?.[playerIndex] ?? playerIndex,
   }));

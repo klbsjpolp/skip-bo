@@ -74,12 +74,12 @@ describe('buildGameStatsSnapshot', () => {
     expect(snapshot.players.map((player) => player.name)).toEqual(['Joueur', 'IA 1', 'IA 2']);
   });
 
-  it('uses displayName and forces human in online mode', () => {
+  it('uses the resolved seat name and forces human in online mode', () => {
     const gameState = makeGameState({
       players: [
         makePlayer({ isAI: false, name: undefined, stockPile: stock(3) } as Partial<Player>),
         // The online view marks opponents isAI:true as a rendering role only.
-        { ...makePlayer({ isAI: true, stockPile: stock(5) }), displayName: 'Bob' } as Player,
+        { ...makePlayer({ isAI: true, stockPile: stock(5) }), name: 'Bob' } as Player,
       ],
     });
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { SkipboHost } from '../src/hostRuntime.js';
+import { HIDDEN_CARD } from '../src/views.js';
 import { skipboActionSchema, skipboGameConfigSchema } from '../src/actionSchema.js';
 
 const ROOM = {
@@ -64,8 +65,8 @@ describe('SkipboHost', () => {
     const view = host.viewForSeat(3, ROOM);
 
     // Viewer (seat 3) is players[0]; opponent (seat 2) hand is hidden.
-    expect(view.players[0].isHandVisible).toBe(true);
-    expect(view.players[1].isHandVisible).toBe(false);
+    expect(view.players[0].hand).not.toContainEqual(HIDDEN_CARD);
+    expect(view.players[1].hand).toEqual(view.players[1].hand.map(() => HIDDEN_CARD));
     expect(view.room.currentSeatIndex).toBe(2);
   });
 

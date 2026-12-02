@@ -53,6 +53,22 @@ describe('view message codes', () => {
     });
   });
 
+  it('omits the opponent name when the seat has neither a name nor a seat index', () => {
+    // Production always supplies one or the other: the host resolves `name` for
+    // every seat and the pre-game placeholder defaults it. This covers the
+    // fallback for states built outside those paths.
+    const state = initialGameState();
+    state.players = state.players.map((player) => ({ ...player, isAI: false }));
+
+    const view = viewFor(state, { viewerSeatIndex: 1 });
+
+    expect(view.message).toEqual({
+      code: 'OPPONENT_TURN',
+      playerName: undefined,
+      stockPileLength: state.players[0].stockPile.length,
+    });
+  });
+
   it('reports win codes relative to the viewer', () => {
     const state = twoHumans();
     state.gameIsOver = true;
