@@ -124,17 +124,15 @@ export class SkipboHost {
   /** Redacted, viewer-relative view for a single seat. */
   viewForSeat(seatIndex: number, room: HostRoomMeta): ClientGameView {
     return serializeClientGameView({
-      connectedSeats: room.connectedSeats,
-      currentSeatIndex: this.state.gameIsOver ? null : this.currentSeatIndex(),
-      disconnectedSeats: room.disconnectedSeats,
-      expiresAt: room.expiresAt,
       gameState: this.state,
-      hostSeatIndex: room.hostSeatIndex,
-      lobbySeats: room.lobbySeats,
-      roomCode: room.roomCode,
-      seatCapacity: room.seatCapacity,
-      status: room.status,
-      version: room.version,
+      room: {
+        ...room,
+        // The abstract turn pointer is the host's to state, and it is null once
+        // the game is over whatever the server last relayed.
+        currentSeatIndex: this.state.gameIsOver ? null : this.currentSeatIndex(),
+        disconnectedSeats: room.disconnectedSeats ?? [],
+        lobbySeats: room.lobbySeats ?? [],
+      },
       // serializeClientGameView rotates by the viewer's player-array index, not
       // the abstract seat index.
       viewerSeatIndex: this.seatToPlayerIndex(seatIndex),

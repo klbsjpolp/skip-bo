@@ -1,12 +1,5 @@
 import type { Card, GameConfig, GameMessage, GameState, Player, SelectedCard } from '@skipbo/game-core';
-import {
-  getDefaultPlayerName,
-  normalizePlayerName,
-  type DisconnectedSeatInfo,
-  type LobbySeatInfo,
-  type RoomStatus,
-  type RoomSummary,
-} from '@klbsjpolp/realtime-core';
+import { getDefaultPlayerName, normalizePlayerName, type RoomStatus, type RoomSummary } from '@klbsjpolp/realtime-core';
 
 export interface SelectedCardView extends SelectedCard {
   isHidden?: boolean;
@@ -26,18 +19,16 @@ export interface ClientGameView {
   winnerIndex: number | null;
 }
 
+/**
+ * The room travels as one object rather than ten loose fields. Both callers --
+ * the host's `viewForSeat` and the client's optimistic path -- used to
+ * enumerate the summary field by field, and the optimistic one silently
+ * omitted four of them, blanking the room state on every local move. Passing
+ * the summary whole makes that class of omission unrepresentable.
+ */
 export interface SerializeClientGameViewInput {
-  connectedSeats: number[];
-  currentSeatIndex?: number | null;
-  disconnectedSeats?: DisconnectedSeatInfo[];
-  expiresAt: string;
   gameState: GameState;
-  hostSeatIndex?: number;
-  lobbySeats?: LobbySeatInfo[];
-  roomCode: string;
-  seatCapacity?: number;
-  status: RoomStatus;
-  version: number;
+  room: RoomSummary;
   viewerSeatIndex: number;
 }
 
@@ -151,17 +142,8 @@ const toSelectedCardView = (
  * an opponent's secret information.
  */
 export const serializeClientGameView = ({
-  connectedSeats,
-  currentSeatIndex = null,
-  disconnectedSeats = [],
-  expiresAt,
   gameState,
-  hostSeatIndex = 0,
-  lobbySeats = [],
-  roomCode,
-  seatCapacity = gameState.players.length,
-  status,
-  version,
+  room,
   viewerSeatIndex,
 }: SerializeClientGameViewInput): ClientGameView => {
   const playerCount = gameState.players.length;
@@ -192,20 +174,9 @@ export const serializeClientGameView = ({
     currentPlayerIndex: rotateIndex(gameState.currentPlayerIndex, viewerSeatIndex, playerCount) ?? 0,
     deck: redactDeck(gameState.deck),
     gameIsOver: gameState.gameIsOver,
-    message: getViewMessage(gameState, viewerSeatIndex, status, connectedSeats, players),
+    message: getViewMessage(gameState, viewerSeatIndex, room.status, room.connectedSeats, players),
     players,
-    room: {
-      connectedSeats,
-      currentSeatIndex,
-      disconnectedSeats,
-      expiresAt,
-      hostSeatIndex,
-      lobbySeats,
-      roomCode,
-      seatCapacity,
-      status,
-      version,
-    },
+    room,
     selectedCard: toSelectedCardView(
       gameState.selectedCard,
       viewerSeatIndex,

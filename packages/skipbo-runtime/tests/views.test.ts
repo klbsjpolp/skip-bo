@@ -1,24 +1,31 @@
 import { describe, expect, it } from 'vitest';
 
 import { initialGameState } from '@skipbo/game-core';
-import { resolvePlayerName } from '@klbsjpolp/realtime-core';
+import { resolvePlayerName, type RoomSummary } from '@klbsjpolp/realtime-core';
 
 import { HIDDEN_CARD, serializeClientGameView } from '../src/views.js';
+
+/** The serializer takes the room summary whole, so tests state one outright. */
+const room = (overrides: Partial<RoomSummary> = {}): RoomSummary => ({
+  connectedSeats: [0, 1],
+  currentSeatIndex: null,
+  disconnectedSeats: [],
+  expiresAt: new Date('2026-04-04T12:00:00.000Z').toISOString(),
+  hostSeatIndex: 0,
+  lobbySeats: [],
+  roomCode: 'ABC',
+  seatCapacity: 2,
+  status: 'ACTIVE',
+  version: 1,
+  ...overrides,
+});
 
 describe('serializeClientGameView', () => {
   it('redacts the opponent hand and keeps the local hand visible', () => {
     const state = initialGameState();
     state.players[1].isAI = false;
 
-    const view = serializeClientGameView({
-      connectedSeats: [0, 1],
-      expiresAt: new Date('2026-04-04T12:00:00.000Z').toISOString(),
-      gameState: state,
-      roomCode: 'ABC',
-      status: 'ACTIVE',
-      version: 1,
-      viewerSeatIndex: 0,
-    });
+    const view = serializeClientGameView({ gameState: state, room: room(), viewerSeatIndex: 0 });
 
     expect(view.players[0].hand[0]).toEqual(state.players[0].hand[0]);
     expect(view.players[1].hand[0]).toEqual(HIDDEN_CARD);
@@ -38,15 +45,7 @@ describe('serializeClientGameView', () => {
       { value: 10, isSkipBo: false },
     ];
 
-    const view = serializeClientGameView({
-      connectedSeats: [0, 1],
-      expiresAt: new Date('2026-04-04T12:00:00.000Z').toISOString(),
-      gameState: state,
-      roomCode: 'ABC',
-      status: 'ACTIVE',
-      version: 1,
-      viewerSeatIndex: 0,
-    });
+    const view = serializeClientGameView({ gameState: state, room: room(), viewerSeatIndex: 0 });
 
     expect(view.players[0].stockPile).toEqual(state.players[0].stockPile);
     expect(view.players[1].stockPile).toEqual([HIDDEN_CARD, HIDDEN_CARD, state.players[1].stockPile[2]]);
@@ -62,15 +61,14 @@ describe('serializeClientGameView', () => {
     }));
 
     const view = serializeClientGameView({
-      connectedSeats: [0, 2, 3],
-      currentSeatIndex: 2,
-      expiresAt: new Date('2026-04-04T12:00:00.000Z').toISOString(),
       gameState: state,
-      hostSeatIndex: 0,
-      roomCode: 'ABC',
-      seatCapacity: 4,
-      status: 'WAITING',
-      version: 3,
+      room: room({
+        connectedSeats: [0, 2, 3],
+        currentSeatIndex: 2,
+        seatCapacity: 4,
+        status: 'WAITING',
+        version: 3,
+      }),
       viewerSeatIndex: 2,
     });
 
@@ -87,28 +85,19 @@ describe('serializeClientGameView', () => {
     expect(view.message).toEqual({ code: 'WAITING_FOR_START' });
   });
 
-  it('exposes disconnected seats in the room summary, defaulting to an empty array', () => {
-    const state = initialGameState();
-
-    const baseInput = {
+  it('carries the room summary through untouched', () => {
+    // The serializer no longer rebuilds the summary field by field, which is
+    // what let the optimistic path drop four of them. Every field the caller
+    // states has to arrive intact, including the ones nothing here reads.
+    const given = room({
       connectedSeats: [0],
-      expiresAt: new Date('2026-04-04T12:00:00.000Z').toISOString(),
-      gameState: state,
-      roomCode: 'ABC',
-      status: 'ACTIVE' as const,
-      version: 1,
-      viewerSeatIndex: 0,
-    };
-
-    const viewWithoutDisconnects = serializeClientGameView(baseInput);
-    expect(viewWithoutDisconnects.room.disconnectedSeats).toEqual([]);
-
-    const viewWithDisconnects = serializeClientGameView({
-      ...baseInput,
+      currentSeatIndex: 1,
       disconnectedSeats: [{ seatIndex: 1, disconnectedAt: '2026-04-04T11:59:00.000Z' }],
+      lobbySeats: [{ seatIndex: 0, readyState: 'ready', displayName: 'Camille' }],
     });
-    expect(viewWithDisconnects.room.disconnectedSeats).toEqual([
-      { seatIndex: 1, disconnectedAt: '2026-04-04T11:59:00.000Z' },
-    ]);
+
+    const view = serializeClientGameView({ gameState: initialGameState(), room: given, viewerSeatIndex: 0 });
+
+    expect(view.room).toEqual(given);
   });
 });
