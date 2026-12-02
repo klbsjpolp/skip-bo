@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [2.16.44](https://github.com/klbsjpolp/skip-bo/compare/v2.16.43...v2.16.44) (2026-12-02)
+
+### Bug Fixes
+
+* **web:** read seat role from position, not the isAI flag ([a2f6f89](https://github.com/klbsjpolp/skip-bo/commit/a2f6f89ef991382bd8201b4de053239daa6255a9))
+
 ## [2.16.43](https://github.com/klbsjpolp/skip-bo/compare/v2.16.42...v2.16.43) (2026-12-01)
 
 ### Bug Fixes
