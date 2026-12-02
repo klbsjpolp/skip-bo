@@ -79,7 +79,25 @@
        or texture on `body` — glass, rainbow, cinema… — need this to stay
        transparent so that artwork still shows through the board. */
     background-color: var(--board-bg, transparent);
-    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    padding: var(--app-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+
+  /* Top clearance for the toolbar. In a browser tab this is just the safe-area
+     inset. Installed on iOS 26, the system paints a soft "scroll edge" blur
+     under the status bar that reaches well past the inset (~45pt on a Dynamic
+     Island phone), smearing the New Game / theme buttons; push the content
+     below that band. Only standalone mode gets it — Safari tabs have no such
+     band and the board needs every vertical pixel there. */
+  :root {
+    --app-inset-top: env(safe-area-inset-top, 0px);
+  }
+
+  @media (display-mode: standalone) {
+    @supports (-webkit-touch-callout: none) {
+      :root {
+        --app-inset-top: calc(env(safe-area-inset-top, 0px) + 2.75rem);
+      }
+    }
   }
 
   :root {
