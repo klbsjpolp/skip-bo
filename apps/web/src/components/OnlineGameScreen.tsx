@@ -85,10 +85,7 @@ function OnlineGameScreen({
   // generic "IA" names for the whole game (the tracker snapshots names when it
   // opens the recording).
   const isLiveGame = isLocalHost && shouldRecordOnlineStats(roomStatus, hasGameView);
-  const statsSnapshot = useMemo(
-    () => (isLiveGame ? buildGameStatsSnapshot(gameState, 'online') : null),
-    [isLiveGame, gameState],
-  );
+  const statsSnapshot = useMemo(() => (isLiveGame ? buildGameStatsSnapshot(gameState) : null), [isLiveGame, gameState]);
   const { lastRecord: hostStatsRecord } = useGameStatsRecorder(statsSnapshot, {
     mode: 'online',
     isCentralReporter: isLocalHost,

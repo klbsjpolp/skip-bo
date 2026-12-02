@@ -159,7 +159,11 @@ export const serializeClientGameView = ({
     return {
       ...player,
       hand: redactHand(player.hand, role === 'local'),
-      isAI: role === 'opponent',
+      // Online seats are human. This used to be set from the rendering role so
+      // that the board and the pile gate could find remote seats, which is what
+      // announced a human opponent as the AI player; both now read the seat's
+      // position instead.
+      isAI: false,
       stockPile:
         role === 'local'
           ? revealStockPile(player.stockPile)

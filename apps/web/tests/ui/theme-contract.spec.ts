@@ -28,7 +28,7 @@ test.describe('Theme contract', () => {
     test(`@desktop ${theme} renders the victory-human fixture`, async ({ page }, testInfo) => {
       await gotoFixture(page, 'victory-human', theme);
       await expectThemeClass(page, theme);
-      await expect(page.getByTestId('human-player-area')).toHaveAttribute('data-player-state', 'winner');
+      await expect(page.getByTestId('local-player-area')).toHaveAttribute('data-player-state', 'winner');
       await expect(page.getByTestId('victory-effects')).toBeVisible();
 
       await expectScreenshotIfBaselineExists(page.getByTestId('game-board'), testInfo, `${theme}-victory-human.png`, {

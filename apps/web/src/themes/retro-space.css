@@ -204,7 +204,7 @@
   }
 
   .player-area {
-    &[data-player-type='ai'] {
+    &[data-seat-role='opponent'] {
       .bg-layer {
         background:
           linear-gradient(rgb(127 212 215 / 0.07) 1px, transparent 1px),
@@ -219,7 +219,7 @@
       }
     }
 
-    &[data-player-type='human'] {
+    &[data-seat-role='local'] {
       .bg-layer {
         background:
           linear-gradient(rgb(127 212 215 / 0.07) 1px, transparent 1px),

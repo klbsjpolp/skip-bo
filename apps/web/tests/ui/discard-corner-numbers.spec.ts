@@ -14,7 +14,7 @@ import { expectThemeClass, gotoFixture } from './helpers.ts';
 test.describe('Discard pile corner numbers', () => {
   const pileNumbers = (page: Page, pileIndex: number) =>
     page
-      .getByTestId('human-player-area')
+      .getByTestId('local-player-area')
       .locator('.discard-pile-stack')
       .nth(pileIndex)
       .locator('.card.normal-card .card-corner-number')
@@ -59,7 +59,7 @@ test.describe('Discard pile corner numbers', () => {
     // Above `lg` the base utility already turns the corner number on, so the
     // depth-dependent rule must not be what makes it visible there.
     const all = await page
-      .getByTestId('human-player-area')
+      .getByTestId('local-player-area')
       .locator('.discard-pile-stack .card.normal-card .card-corner-number')
       .evaluateAll((els) => els.map((el) => getComputedStyle(el).visibility));
 

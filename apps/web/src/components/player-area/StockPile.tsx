@@ -6,7 +6,7 @@ import { EmptyCard } from '@/components/EmptyCard.tsx';
 import { KeyHint } from '@/components/KeyHint';
 import { useCardAnimation } from '@/contexts/useCardAnimation.ts';
 import { STOCK_KEY } from '@/game/keyboardActions';
-import { applyBoardIntent, resolvePileIntent } from '@/game/pileIntents';
+import { applyBoardIntent, resolvePileIntent, LOCAL_PLAYER_INDEX } from '@/game/pileIntents';
 import { useIsDragSource } from '@/contexts/useDrag';
 import { useDraggableCard } from '@/hooks/useDraggableCard';
 import { cn } from '@/lib/utils';
@@ -44,7 +44,11 @@ export function StockPile({
   clearSelection,
 }: StockPileProps) {
   const { isCardBeingAnimated } = useCardAnimation();
-  const isHuman = !player.isAI;
+  // The local seat, which is the only one whose cards are face-up and
+  // grabbable. This read `!player.isAI`, which online was only true because
+  // the view marked every remote seat as AI-controlled to make exactly this
+  // check work; position is what it always meant.
+  const isLocalSeat = playerIndex === LOCAL_PLAYER_INDEX;
   const stockProgressHeight = `${(player.stockPile.length / gameState.config.STOCK_SIZE) * 100}%`;
 
   const stockPileOnClick: MouseEventHandler = (e) => {
@@ -78,7 +82,7 @@ export function StockPile({
                 canBeGrabbed={false}
               />
             ) : null
-          ) : isHuman && isCurrentPlayer && player.stockPile[player.stockPile.length - 1] ? (
+          ) : isLocalSeat && isCurrentPlayer && player.stockPile[player.stockPile.length - 1] ? (
             <DraggableStockTop
               key={stockCardIdentityKey(player.stockPile[player.stockPile.length - 1])}
               card={player.stockPile[player.stockPile.length - 1]}
@@ -102,7 +106,7 @@ export function StockPile({
                 gameState.selectedCard.index === player.stockPile.length - 1 &&
                 gameState.currentPlayerIndex === playerIndex
               }
-              canBeGrabbed={isHuman && isCurrentPlayer}
+              canBeGrabbed={isLocalSeat && isCurrentPlayer}
               className="relative z-10"
             />
           )}

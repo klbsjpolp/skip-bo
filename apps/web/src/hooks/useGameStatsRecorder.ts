@@ -45,11 +45,11 @@ export const shouldRecordOnlineStats = (roomStatus: string, hasGameView: boolean
 
 /**
  * Projects a `GameState` (local) or cloned `ClientGameView` (online) onto the
- * minimal snapshot the tracker consumes. Online games are always human-vs-human
- * — the view marks opponents `isAI: true` only as a rendering role — so `isAI`
- * is forced false there.
+ * minimal snapshot the tracker consumes. Mode no longer enters into it: online
+ * games are always human-vs-human and the view says so itself, so `isAI` is
+ * read the same way whatever produced the state.
  */
-export const buildGameStatsSnapshot = (gameState: GameState, mode: GameStatsMode): GameStatsSnapshot => {
+export const buildGameStatsSnapshot = (gameState: GameState): GameStatsSnapshot => {
   const aiCount = gameState.players.filter((player) => player.isAI).length;
   return {
     gameIsOver: gameState.gameIsOver,
@@ -58,7 +58,7 @@ export const buildGameStatsSnapshot = (gameState: GameState, mode: GameStatsMode
     stockSize: gameState.config.STOCK_SIZE,
     players: gameState.players.map((player, index) => ({
       name: resolvePlayerName(player, index, aiCount),
-      isAI: mode === 'online' ? false : player.isAI,
+      isAI: player.isAI,
       leftoverStock: player.stockPile.length,
     })),
   };

@@ -85,6 +85,17 @@ describe('serializeClientGameView', () => {
     expect(view.message).toEqual({ code: 'WAITING_FOR_START' });
   });
 
+  it('marks every online seat as human whatever the source state said', () => {
+    // isAI used to be set from the rendering role, which is what announced a
+    // human opponent as the AI player. Online rooms have no AI seats.
+    const state = initialGameState();
+
+    const view = serializeClientGameView({ gameState: state, room: room(), viewerSeatIndex: 0 });
+
+    expect(state.players[1].isAI).toBe(true);
+    expect(view.players.map((player) => player.isAI)).toEqual([false, false]);
+  });
+
   it('carries the room summary through untouched', () => {
     // The serializer no longer rebuilds the summary field by field, which is
     // what let the optimistic path drop four of them. Every field the caller

@@ -12,7 +12,7 @@ import { gotoApp } from './helpers';
  *     q   w e r t y   u i o p     talon | main 1-5 | défausses 1-4
  */
 
-const humanArea = (page: Page) => page.getByTestId('human-player-area');
+const humanArea = (page: Page) => page.getByTestId('local-player-area');
 
 const humanHandCard = (page: Page, index: number) =>
   humanArea(page).locator(`[data-card-index="${index}"] .card`).first();
@@ -144,7 +144,7 @@ test.describe('@desktop keyboard shortcuts', () => {
     await expect(page.locator('[data-key-hint="Digit2"]')).toHaveText('2');
 
     // The opponent's piles are not keyboard-driven, so they carry no badges.
-    await expect(page.getByTestId('ai-player-area').locator('.key-hint-badge')).toHaveCount(0);
+    await expect(page.getByTestId('opponent-player-area').locator('.key-hint-badge')).toHaveCount(0);
 
     // It drops on its own and leaves the board as it found it.
     await expect(hintsUp).toHaveCount(0, { timeout: 10_000 });

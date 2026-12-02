@@ -84,7 +84,7 @@ test.describe('Online multiplayer', () => {
 
   /** Selects the first hand card and discards it onto the first discard pile. */
   const discardFirstHandCard = async (page: Page): Promise<string> => {
-    const localArea = page.getByTestId('human-player-area');
+    const localArea = page.getByTestId('local-player-area');
     const firstHandCard = localArea.getByLabel('Hand card 1');
     const cardValue = (await firstHandCard.locator('.card-number').innerText()).trim();
     await firstHandCard.click();
@@ -132,7 +132,14 @@ test.describe('Online multiplayer', () => {
       await expect(guestPage.getByTestId('game-message')).toHaveText(new RegExp(`Tour de ${HOST_NAME}`));
 
       // Redaction: the guest sees the host's five hand cards face down.
-      await expect(guestPage.locator('[data-testid="ai-player-area"] .hand-area .card .back')).toHaveCount(5);
+      await expect(guestPage.locator('[data-testid="opponent-player-area"] .hand-area .card .back')).toHaveCount(5);
+
+      // A remote human is announced as an opponent, not as the AI player. The
+      // view used to mark remote seats isAI:true so the board could find them,
+      // which gave a human opponent the AI's label and this very locator its
+      // old name.
+      await expect(guestPage.getByTestId('opponent-player-area')).toHaveAttribute('aria-label', "Zone de l'adversaire");
+      await expect(guestPage.getByTestId('local-player-area')).toHaveAttribute('aria-label', 'Votre zone');
 
       // --- Host plays a move (discard ends the turn) -----------------------
       const hostCardValue = await discardFirstHandCard(hostPage);
@@ -141,7 +148,7 @@ test.describe('Online multiplayer', () => {
 
       // The host's discard pile is public: the guest sees the discarded card.
       await expect(
-        guestPage.locator('[data-testid="ai-player-area"] .discard-pile-stack[data-pile-index="0"] .card-number'),
+        guestPage.locator('[data-testid="opponent-player-area"] .discard-pile-stack[data-pile-index="0"] .card-number'),
       ).toHaveText(hostCardValue);
 
       // --- Guest answers with a move of their own --------------------------
@@ -149,7 +156,7 @@ test.describe('Online multiplayer', () => {
       await expect(guestPage.getByTestId('game-message')).toHaveText(new RegExp(`Tour de ${HOST_NAME}`));
       await expect(hostPage.getByTestId('game-message')).toHaveText("C'est votre tour");
       await expect(
-        hostPage.locator('[data-testid="ai-player-area"] .discard-pile-stack[data-pile-index="0"] .card-number'),
+        hostPage.locator('[data-testid="opponent-player-area"] .discard-pile-stack[data-pile-index="0"] .card-number'),
       ).toHaveText(guestCardValue);
 
       // --- End the game; both seats see the same outcome --------------------
@@ -188,7 +195,7 @@ test.describe('Online multiplayer', () => {
     try {
       await startTwoSeatGame(hostPage, guestPage);
 
-      const hostArea = hostPage.getByTestId('human-player-area');
+      const hostArea = hostPage.getByTestId('local-player-area');
       const cardValue = (await hostArea.getByLabel('Hand card 1').locator('.card-number').innerText()).trim();
 
       // Select with `w`, arm défausse 1 with `u`, confirm with Space.
@@ -203,7 +210,7 @@ test.describe('Online multiplayer', () => {
       // The keyboard move goes through the host runtime and lands on the guest.
       await expect(hostPage.getByTestId('game-message')).toHaveText(new RegExp(`Tour de ${GUEST_NAME}`));
       await expect(
-        guestPage.locator('[data-testid="ai-player-area"] .discard-pile-stack[data-pile-index="0"] .card-number'),
+        guestPage.locator('[data-testid="opponent-player-area"] .discard-pile-stack[data-pile-index="0"] .card-number'),
       ).toHaveText(cardValue);
     } finally {
       await hostContext.close();

@@ -100,7 +100,7 @@ function LocalGameScreen({
     selectCard,
   } = useLocalSkipBoGame();
 
-  const statsSnapshot = useMemo(() => buildGameStatsSnapshot(gameState, 'local'), [gameState]);
+  const statsSnapshot = useMemo(() => buildGameStatsSnapshot(gameState), [gameState]);
   const { lastRecord: statsRecord } = useGameStatsRecorder(statsSnapshot, {
     mode: 'local',
     isCentralReporter: true,

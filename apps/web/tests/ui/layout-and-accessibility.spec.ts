@@ -109,8 +109,8 @@ test.describe('Layout and interaction coverage', () => {
     test(`@desktop ${theme} ai-turn state stays stable`, async ({ page }, testInfo) => {
       await gotoFixture(page, 'ai-turn', theme);
       await expectThemeClass(page, theme);
-      await expect(page.getByTestId('ai-player-area')).toHaveAttribute('data-player-state', 'active');
-      await expect(page.getByTestId('human-player-area')).toHaveAttribute('data-player-state', 'idle');
+      await expect(page.getByTestId('opponent-player-area')).toHaveAttribute('data-player-state', 'active');
+      await expect(page.getByTestId('local-player-area')).toHaveAttribute('data-player-state', 'idle');
 
       await expectScreenshotIfBaselineExists(page.getByTestId('game-board'), testInfo, `${theme}-ai-turn.png`, {
         animations: 'disabled',
@@ -120,7 +120,7 @@ test.describe('Layout and interaction coverage', () => {
     test(`@desktop ${theme} victory-human state stays readable`, async ({ page }, testInfo) => {
       await gotoFixture(page, 'victory-human', theme);
       await expectThemeClass(page, theme);
-      await expect(page.getByTestId('human-player-area')).toHaveAttribute('data-player-state', 'winner');
+      await expect(page.getByTestId('local-player-area')).toHaveAttribute('data-player-state', 'winner');
       await expect(page.getByTestId('victory-effects')).toBeVisible();
 
       await expectScreenshotIfBaselineExists(page.getByTestId('game-board'), testInfo, `${theme}-victory-human.png`, {
@@ -152,7 +152,7 @@ test.describe('Layout and interaction coverage', () => {
     test(`@mobile ${theme} ai-turn mobile layout stays readable`, async ({ page }, testInfo) => {
       await gotoFixture(page, 'ai-turn', theme);
       await expectThemeClass(page, theme);
-      await expect(page.getByTestId('ai-player-area')).toHaveAttribute('data-player-state', 'active');
+      await expect(page.getByTestId('opponent-player-area')).toHaveAttribute('data-player-state', 'active');
       await expectNoHorizontalOverflow(page);
 
       await expectScreenshotIfBaselineExists(page.getByTestId('game-board'), testInfo, `${theme}-ai-turn-mobile.png`, {
@@ -172,7 +172,7 @@ test.describe('Layout and interaction coverage', () => {
       await gotoFixture(page, 'selected-hand', 'theme-paper');
 
       const measurements = await page
-        .locator('[data-testid="human-player-area"] .discard-pile-stack')
+        .locator('[data-testid="local-player-area"] .discard-pile-stack')
         .evaluateAll((stacks) =>
           stacks.map((stack) => {
             const cards = stack.querySelectorAll<HTMLElement>('.card:not(.empty-card)');

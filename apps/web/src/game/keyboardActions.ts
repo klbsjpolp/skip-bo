@@ -1,6 +1,6 @@
 import { canPlayCard, type GameState } from '@skipbo/game-core';
 
-import { resolvePileIntent, type BoardIntent } from '@/game/pileIntents';
+import { resolvePileIntent, type BoardIntent, LOCAL_PLAYER_INDEX } from '@/game/pileIntents';
 
 /**
  * Desktop keyboard layer. The physical key rows mirror the board rows: the digit
@@ -39,13 +39,10 @@ export const FALLBACK_KEY_LABELS: Readonly<Record<string, string>> = Object.from
 );
 
 /**
- * The seat the keyboard drives, and the only one whose piles carry hint badges.
- * Both boards re-centre the local human here — `GameBoard` renders `players[0]`
- * as the bottom area, and `OnlineGameBoard` renders `players[0]` locally with
- * every other seat remote — so nothing downstream needs to know which mode it is
- * in.
+ * Re-exported for the keyboard layer's own callers; the seat convention itself
+ * belongs to `pileIntents`, which gates every pile press on it.
  */
-export const LOCAL_PLAYER_INDEX = 0;
+export { LOCAL_PLAYER_INDEX };
 
 /** What the DOM looked like when the key was pressed, reduced to decisions. */
 export interface KeyEventEnvironment {
