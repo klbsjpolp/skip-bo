@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [2.16.45](https://github.com/klbsjpolp/skip-bo/compare/v2.16.44...v2.16.45) (2026-12-02)
+
+### Bug Fixes
+
+* **web:** animate remote opponents by seat, not the isAI flag ([8542cdb](https://github.com/klbsjpolp/skip-bo/commit/8542cdbae5c5ba0944e6dced7646ef4666aaed3c))
+
 ## [2.16.44](https://github.com/klbsjpolp/skip-bo/compare/v2.16.43...v2.16.44) (2026-12-02)
 
 ### Bug Fixes
