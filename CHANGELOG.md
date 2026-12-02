@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [2.16.46](https://github.com/klbsjpolp/skip-bo/compare/v2.16.45...v2.16.46) (2026-12-02)
+
+### Bug Fixes
+
+* **web:** clear the iOS 26 status-bar blur in standalone mode ([7070544](https://github.com/klbsjpolp/skip-bo/commit/70705449805d856cd0357c348d98f59e748de9e5))
+
 ## [2.16.45](https://github.com/klbsjpolp/skip-bo/compare/v2.16.44...v2.16.45) (2026-12-02)
 
 ### Bug Fixes
