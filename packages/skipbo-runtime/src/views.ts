@@ -78,9 +78,9 @@ const rotateIndex = (index: number | null, viewerSeatIndex: number, playerCount:
  * pre-game placeholder does the same. The default is applied here only for
  * states built outside those paths, which in practice means tests.
  */
-const seatName = (player: Player): string | undefined =>
-  normalizePlayerName(player.name) ||
-  (player.seatIndex !== undefined ? getDefaultPlayerName(player.seatIndex) : undefined);
+const seatName = (player: Player | undefined): string | undefined =>
+  normalizePlayerName(player?.name) ||
+  (player?.seatIndex !== undefined ? getDefaultPlayerName(player.seatIndex) : undefined);
 
 const getViewMessage = (
   gameState: GameState,
@@ -99,8 +99,7 @@ const getViewMessage = (
 
   if (gameState.gameIsOver) {
     if (rotatedWinnerIndex === 0) return { code: 'YOU_WON' };
-    const winner = rotatedWinnerIndex !== null ? players[rotatedWinnerIndex] : undefined;
-    const winnerName = winner ? seatName(winner) : undefined;
+    const winnerName = rotatedWinnerIndex !== null ? seatName(players[rotatedWinnerIndex]) : undefined;
     return { code: 'OPPONENT_WON', winnerName };
   }
 
@@ -108,8 +107,7 @@ const getViewMessage = (
     return gameState.selectedCard ? { code: 'SELECT_DESTINATION' } : { code: 'YOUR_TURN' };
   }
 
-  const currentPlayer = players[rotatedCurrentPlayerIndex];
-  const currentPlayerName = currentPlayer ? seatName(currentPlayer) : undefined;
+  const currentPlayerName = seatName(players[rotatedCurrentPlayerIndex]);
   const stockPileLength = players[rotatedCurrentPlayerIndex]?.stockPile?.length;
   return { code: 'OPPONENT_TURN', playerName: currentPlayerName, stockPileLength };
 };
