@@ -16,6 +16,16 @@ import type { GameState, MoveResult, SelectedCard } from '@skipbo/game-core';
  * rendered board.
  */
 
+/**
+ * The seat the local player drives, and the only one whose piles respond to
+ * input. Both boards re-centre the local human here — `GameBoard` renders
+ * `players[0]` as the bottom area, and `OnlineGameBoard` renders `players[0]`
+ * locally with every other seat remote (the view is serialized
+ * viewer-relative, as `docs/protocols/realtime-events.md` states) — so nothing
+ * downstream needs to know which mode it is in.
+ */
+export const LOCAL_PLAYER_INDEX = 0;
+
 /** Where a card is taken from. Derived from the canonical selection so it cannot drift. */
 export type CardSource = SelectedCard['source'];
 
@@ -46,7 +56,7 @@ export const canDiscardFromSource = (source: CardSource): boolean => source === 
 
 /**
  * Resolves a pile press against the current state, or `null` when the press is
- * inert (not the player's pile, not their turn, an empty slot, an AI seat).
+ * inert (not the local player's pile, not their turn, an empty slot).
  *
  * The three rules, stated once:
  *
@@ -62,10 +72,13 @@ export const canDiscardFromSource = (source: CardSource): boolean => source === 
 export function resolvePileIntent(target: PilePressTarget, gameState: GameState): BoardIntent | null {
   const player = gameState.players[target.playerIndex];
 
-  // An AI seat's piles are rendered but never interactive, and a pile only
-  // responds on its owner's turn. Callers may gate further — the keyboard also
-  // refuses once the game is over — but never less.
-  if (!player || player.isAI || gameState.currentPlayerIndex !== target.playerIndex) {
+  // Only the local seat's piles are interactive, and only on its own turn.
+  // This used to read `player.isAI`, which happened to be true for the AI seat
+  // locally and was forced true for every remote seat online purely to reach
+  // this gate. The rule is about which seat the player controls, so it says so.
+  // Callers may gate further — the keyboard also refuses once the game is over
+  // — but never less.
+  if (!player || target.playerIndex !== LOCAL_PLAYER_INDEX || gameState.currentPlayerIndex !== target.playerIndex) {
     return null;
   }
 

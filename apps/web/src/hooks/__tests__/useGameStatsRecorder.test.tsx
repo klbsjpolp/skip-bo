@@ -53,7 +53,7 @@ describe('buildGameStatsSnapshot', () => {
       players: [makePlayer({ isAI: false, stockPile: stock(0) }), makePlayer({ isAI: true, stockPile: stock(7) })],
     });
 
-    const snapshot = buildGameStatsSnapshot(gameState, 'local');
+    const snapshot = buildGameStatsSnapshot(gameState);
 
     expect(snapshot).toMatchObject({
       gameIsOver: true,
@@ -70,20 +70,21 @@ describe('buildGameStatsSnapshot', () => {
       players: [makePlayer({ isAI: false }), makePlayer({ isAI: true }), makePlayer({ isAI: true })],
     });
 
-    const snapshot = buildGameStatsSnapshot(gameState, 'local');
+    const snapshot = buildGameStatsSnapshot(gameState);
     expect(snapshot.players.map((player) => player.name)).toEqual(['Joueur', 'IA 1', 'IA 2']);
   });
 
-  it('uses the resolved seat name and forces human in online mode', () => {
+  it('uses the resolved seat name and records online seats as human', () => {
+    // An online view carries isAI:false for every seat (see views.test.ts), so
+    // the snapshot reads it straight through instead of forcing it by mode.
     const gameState = makeGameState({
       players: [
         makePlayer({ isAI: false, name: undefined, stockPile: stock(3) } as Partial<Player>),
-        // The online view marks opponents isAI:true as a rendering role only.
-        { ...makePlayer({ isAI: true, stockPile: stock(5) }), name: 'Bob' } as Player,
+        { ...makePlayer({ isAI: false, stockPile: stock(5) }), name: 'Bob' } as Player,
       ],
     });
 
-    const snapshot = buildGameStatsSnapshot(gameState, 'online');
+    const snapshot = buildGameStatsSnapshot(gameState);
     expect(snapshot.players[1]).toEqual({ name: 'Bob', isAI: false, leftoverStock: 5 });
     expect(snapshot.players.every((player) => !player.isAI)).toBe(true);
   });

@@ -4,6 +4,7 @@ import { VictoryEffects } from '@/components/VictoryEffects';
 import { DiscardPiles } from '@/components/player-area/DiscardPiles';
 import { HandSection } from '@/components/player-area/HandSection';
 import { StockPile } from '@/components/player-area/StockPile';
+import { LOCAL_PLAYER_INDEX } from '@/game/pileIntents';
 import { cn } from '@/lib/utils';
 
 export { DiscardPiles, HandSection, StockPile };
@@ -31,14 +32,21 @@ export function PlayerArea({
   discardCard,
   clearSelection,
 }: PlayerAreaProps) {
+  // Seat role and player kind are different questions, and reading one off the
+  // other is what announced a human opponent as the AI player. Position says
+  // whose area this is; `isAI` says only whether a real AI drives it, which
+  // online is never.
+  const isLocalSeat = playerIndex === LOCAL_PLAYER_INDEX;
+  const ariaLabel = isLocalSeat ? 'Votre zone' : player.isAI ? 'Zone du joueur IA' : "Zone de l'adversaire";
+
   return (
     <div
       className={cn('player-area ring-3', isCurrentPlayer && 'active-turn', isWinner && 'winner')}
-      data-player-type={player.isAI ? 'ai' : 'human'}
+      data-seat-role={isLocalSeat ? 'local' : 'opponent'}
       data-player-index={playerIndex}
       data-player-state={isWinner ? 'winner' : isCurrentPlayer ? 'active' : 'idle'}
-      data-testid={player.isAI ? 'ai-player-area' : 'human-player-area'}
-      aria-label={player.isAI ? 'Zone du joueur IA' : 'Zone du joueur humain'}
+      data-testid={isLocalSeat ? 'local-player-area' : 'opponent-player-area'}
+      aria-label={ariaLabel}
     >
       <div className="bg-layer" />
       {isWinner && <VictoryEffects />}

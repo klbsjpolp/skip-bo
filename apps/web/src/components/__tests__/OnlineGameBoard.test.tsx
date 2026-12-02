@@ -69,9 +69,9 @@ describe('OnlineGameBoard', () => {
     );
 
     expect(container.querySelectorAll('.player-area')).toHaveLength(2);
-    expect(screen.getByTestId('ai-player-area')).toBeTruthy();
-    expect(screen.getByTestId('human-player-area')).toBeTruthy();
-    expect(container.querySelectorAll('[data-testid="ai-player-area"] .hand-area .back')).toHaveLength(5);
+    expect(screen.getByTestId('opponent-player-area')).toBeTruthy();
+    expect(screen.getByTestId('local-player-area')).toBeTruthy();
+    expect(container.querySelectorAll('[data-testid="opponent-player-area"] .hand-area .back')).toHaveLength(5);
   });
 
   test('renders remote seats with player-area styling and without opponent labels', () => {

@@ -37,12 +37,18 @@ describe('resolvePileIntent — turn and seat gating', () => {
     expect(resolvePileIntent({ kind: 'discard', playerIndex: 0, index: 0 }, state)).toBeNull();
   });
 
-  it('is inert on an AI seat even on that seat’s turn', () => {
+  it('is inert on a seat the local player does not control, on that seat’s own turn', () => {
+    // Locally that seat is the AI; online it is a remote human. The gate reads
+    // the seat's position, so neither is interactive and `isAI` does not enter
+    // into it -- asserted here with an AI seat and a human one.
     const state = boardOnLocalTurn();
     state.currentPlayerIndex = 1;
-    state.players[1].isAI = true;
     state.players[1].stockPile = [card(4)];
 
+    state.players[1].isAI = true;
+    expect(resolvePileIntent({ kind: 'stock', playerIndex: 1 }, state)).toBeNull();
+
+    state.players[1].isAI = false;
     expect(resolvePileIntent({ kind: 'stock', playerIndex: 1 }, state)).toBeNull();
   });
 

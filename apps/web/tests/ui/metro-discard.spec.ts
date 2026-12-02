@@ -17,7 +17,7 @@ test.describe('Metro discard piles', () => {
     await gotoFixture(page, 'one-of-each', 'theme-metro');
     await expectThemeClass(page, 'theme-metro');
 
-    const pile = page.getByTestId('human-player-area').locator('.discard-pile-stack').first();
+    const pile = page.getByTestId('local-player-area').locator('.discard-pile-stack').first();
     const afterContent = await pile.locator('.empty-card').evaluate((el) => getComputedStyle(el, '::after').content);
 
     expect(afterContent, 'the "+" hint must be suppressed behind a populated discard pile').toBe('none');
@@ -51,7 +51,7 @@ test.describe('Metro discard piles', () => {
     await gotoFixture(page, 'one-of-each', 'theme-metro');
     await expectThemeClass(page, 'theme-metro');
 
-    const pile = page.getByTestId('human-player-area').locator('.discard-pile-stack').first();
+    const pile = page.getByTestId('local-player-area').locator('.discard-pile-stack').first();
 
     const geometry = await pile.evaluate((stack) => {
       const cards = [...stack.querySelectorAll<HTMLElement>('.card.normal-card')];
@@ -122,7 +122,7 @@ test.describe('Metro discard piles', () => {
     await gotoFixture(page, 'ready-human', 'theme-metro');
     await expectThemeClass(page, 'theme-metro');
 
-    const emptyPile = page.getByTestId('human-player-area').locator('.discard-pile-stack').nth(2);
+    const emptyPile = page.getByTestId('local-player-area').locator('.discard-pile-stack').nth(2);
     // Guard against fixture drift: this pile must actually be empty.
     await expect(emptyPile.locator('.card.normal-card, .card.skip-bo')).toHaveCount(0);
 

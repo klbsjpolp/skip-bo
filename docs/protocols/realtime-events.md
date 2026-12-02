@@ -112,10 +112,19 @@ Computed by the host via `serializeClientGameView` (`packages/skipbo-runtime/src
 The server never redacts — opaque `view` payloads pass straight through.
 
 - The receiving player always sees their own hand and full stock pile (viewer is `players[0]`).
+  Seat role is that position, not a field: the local seat is `players[0]` and every other
+  seat is remote. The board and the pile-press gate both read it that way
+  (`LOCAL_PLAYER_INDEX` in `apps/web/src/game/pileIntents.ts`).
+- Online seats are human: `isAI` is `false` for every seat in a view. It means
+  "AI-controlled", never "not mine".
 - Opponent hand cards are fixed-length hidden slots (`HIDDEN_CARD`); an opponent hand
   selection exposes only the selected slot.
 - Opponent stock piles expose only the visible top card; deeper cards stay hidden.
 - Stock and discard selections may expose their visible source (those piles are public).
 - `RoomSummary` carries `hostSeatIndex`, `seatCapacity`, `status`, `connectedSeats` and the
   abstract `currentSeatIndex`; use that metadata rather than inferring lifecycle from the board.
+- The summary is passed to `serializeClientGameView` whole and travels to the view
+  untouched, with one exception the caller states: the host nulls `currentSeatIndex`
+  once the game is over, and the client's optimistic path does the same for a move
+  that ends it.
 - Clients animate from semantic state changes between successive views, not network timing.

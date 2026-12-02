@@ -59,7 +59,9 @@ export const createPlaceholderGameState = (roomCode: string, seatCapacity: numbe
     ...player,
     discardPiles: player.discardPiles.map(() => []),
     hand: player.hand.map(() => null),
-    isAI: playerIndex !== 0,
+    // Online rooms have no AI seats, placeholder included: seat role is
+    // position, and the lobby board reads it that way.
+    isAI: false,
     // `name` is the only display-name channel, so the placeholder has to carry
     // the default itself: the lobby reads these seats before the host's first
     // view arrives, and nothing downstream defaults a missing name any more.

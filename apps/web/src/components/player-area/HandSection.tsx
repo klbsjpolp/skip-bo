@@ -6,7 +6,7 @@ import { KeyHint } from '@/components/KeyHint';
 import { useCardAnimation } from '@/contexts/useCardAnimation.ts';
 import { useIsDragSource } from '@/contexts/useDrag';
 import { HAND_KEYS } from '@/game/keyboardActions';
-import { applyBoardIntent, resolvePileIntent } from '@/game/pileIntents';
+import { applyBoardIntent, resolvePileIntent, LOCAL_PLAYER_INDEX } from '@/game/pileIntents';
 import { useDraggableCard } from '@/hooks/useDraggableCard';
 import { cn } from '@/lib/utils';
 import { HAND_Y_OFFSETS } from '@/utils/cardPositions';
@@ -33,7 +33,11 @@ export function HandSection({
   clearSelection,
 }: HandSectionProps) {
   const { isCardBeingAnimated } = useCardAnimation();
-  const isHuman = !player.isAI;
+  // The local seat, which is the only one whose cards are face-up and
+  // grabbable. This read `!player.isAI`, which online was only true because
+  // the view marked every remote seat as AI-controlled to make exactly this
+  // check work; position is what it always meant.
+  const isLocalSeat = playerIndex === LOCAL_PLAYER_INDEX;
   const handOverlaps = player.hand.length > 4;
 
   const handCardOnClick: MouseEventHandler = (e) => {
@@ -81,7 +85,7 @@ export function HandSection({
                     : undefined
                 }
               />
-            ) : isHuman && isCurrentPlayer && card ? (
+            ) : isLocalSeat && isCurrentPlayer && card ? (
               <DraggableHandCard
                 card={card}
                 index={index}
@@ -97,14 +101,14 @@ export function HandSection({
               <Card
                 hint={`Hand card ${index + 1}`}
                 card={card}
-                isRevealed={isHuman}
+                isRevealed={isLocalSeat}
                 onClick={handCardOnClick}
                 isSelected={
                   gameState.selectedCard?.source === 'hand' &&
                   gameState.selectedCard.index === index &&
                   gameState.currentPlayerIndex === playerIndex
                 }
-                canBeGrabbed={isHuman && isCurrentPlayer}
+                canBeGrabbed={isLocalSeat && isCurrentPlayer}
                 overlapIndex={handOverlaps ? index : undefined}
               />
             )}

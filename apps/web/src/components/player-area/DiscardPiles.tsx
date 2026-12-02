@@ -6,7 +6,7 @@ import { EmptyCard } from '@/components/EmptyCard.tsx';
 import { KeyHint } from '@/components/KeyHint';
 import { useIsDiscardPileArmed } from '@/contexts/useBoardKeyboard';
 import { DISCARD_KEYS } from '@/game/keyboardActions';
-import { applyBoardIntent, canDiscardFromSource, resolvePileIntent } from '@/game/pileIntents';
+import { applyBoardIntent, canDiscardFromSource, resolvePileIntent, LOCAL_PLAYER_INDEX } from '@/game/pileIntents';
 import { useCardAnimation } from '@/contexts/useCardAnimation.ts';
 import { useDrag, useIsDragSource } from '@/contexts/useDrag';
 import { useDraggableCard } from '@/hooks/useDraggableCard';
@@ -49,7 +49,6 @@ export function DiscardPiles({
             playCard={playCard}
             discardCard={discardCard}
             clearSelection={clearSelection}
-            player={player}
           />
         ))}
       </div>
@@ -58,7 +57,6 @@ export function DiscardPiles({
 }
 
 interface DiscardPileProps {
-  player: Player;
   playerIndex: number;
   isCurrentPlayer: boolean;
   gameState: GameState;
@@ -73,7 +71,6 @@ interface DiscardPileProps {
 function DiscardPile({
   pile,
   pileIndex,
-  player,
   playerIndex,
   isCurrentPlayer,
   gameState,
@@ -85,7 +82,11 @@ function DiscardPile({
   const { activeAnimations, isCardBeingAnimated } = useCardAnimation();
   const { session: dragSession } = useDrag();
   const isArmed = useIsDiscardPileArmed(pileIndex, playerIndex);
-  const isHuman = !player.isAI;
+  // The local seat, which is the only one whose cards are face-up and
+  // grabbable. This read `!player.isAI`, which online was only true because
+  // the view marked every remote seat as AI-controlled to make exactly this
+  // check work; position is what it always meant.
+  const isLocalSeat = playerIndex === LOCAL_PLAYER_INDEX;
   const hasIncomingDiscardAnimation = activeAnimations.some(
     (animation) =>
       animation.animationType === 'discard' &&
@@ -111,7 +112,7 @@ function DiscardPile({
   // back, which would otherwise mount a second empty-card on top of it.
   const soleCardMasked = computedPiles.length === 1 && computedPiles[0].isAnimated;
 
-  const canInteract = isHuman && isCurrentPlayer;
+  const canInteract = isLocalSeat && isCurrentPlayer;
 
   const handleDiscardPilePress = () => {
     applyBoardIntent(resolvePileIntent({ kind: 'discard', playerIndex, index: pileIndex }, gameState), {
@@ -122,13 +123,13 @@ function DiscardPile({
   };
 
   const canDropFromSelection =
-    isHuman && isCurrentPlayer && !!gameState.selectedCard && canDiscardFromSource(gameState.selectedCard.source);
+    isLocalSeat && isCurrentPlayer && !!gameState.selectedCard && canDiscardFromSource(gameState.selectedCard.source);
   const isDragActive = dragSession !== null;
   const canDropFromDrag =
     isDragActive &&
     dragSession.validDiscardPiles.has(pileIndex) &&
     playerIndex === gameState.currentPlayerIndex &&
-    isHuman;
+    isLocalSeat;
   const canDrop = isDragActive ? canDropFromDrag : canDropFromSelection;
   const isDragOver =
     canDropFromDrag && dragSession?.hovered?.kind === 'discard' && dragSession.hovered.index === pileIndex;
@@ -190,7 +191,7 @@ function DiscardPile({
             cardIndex={cardIdx}
             playerIndex={playerIndex}
             isTop={isTop}
-            canDrag={isTop && isHuman && isCurrentPlayer}
+            canDrag={isTop && isLocalSeat && isCurrentPlayer}
             gameState={gameState}
             selectCard={selectCard}
             playCard={playCard}

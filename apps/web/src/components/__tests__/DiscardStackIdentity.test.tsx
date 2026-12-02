@@ -154,8 +154,8 @@ describe('Discard stack DOM identity', () => {
 
     render(bothPlayers(gameState));
 
-    const human = screen.getByTestId('human-player-area');
-    const ai = screen.getByTestId('ai-player-area');
+    const human = screen.getByTestId('local-player-area');
+    const ai = screen.getByTestId('opponent-player-area');
     const humanTop = within(human).getByLabelText('Défausse 1').querySelector<HTMLElement>('.card[data-value="9"]')!;
     const aiTwin = within(ai).getByLabelText('Défausse 1').querySelector<HTMLElement>('.card[data-value="5"]')!;
 
