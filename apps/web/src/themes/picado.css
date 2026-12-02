@@ -1,0 +1,335 @@
+/* Picado theme: Mexican papel picado — a black-and-gold table under a garland
+   of cut-paper flags, with each card value printed on its own vivid colour and
+   pierced with a black lace pattern. */
+.theme-picado {
+  /* Table: black lacquer and gold leaf */
+  --picado-ink: #141113;
+  --picado-ink-2: #1e1a1d;
+  --picado-ink-3: #2a2428;
+  --picado-edge: #0d0b0c;
+  --picado-gold: #c9a15a;
+  --picado-gold-hi: #ecd39a;
+  --picado-gold-lo: #8a6a32;
+  --picado-bone: #f6efe2;
+  --picado-magenta: #e0457b;
+
+  /* Pierced-paper lace: four-petal flowers, corner dots and diamonds in black
+     at 30 % so the card colour still dominates. */
+  --picado-lace: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='34' height='34' viewBox='0 0 34 34'%3E%3Cg fill='%23000' fill-opacity='.30'%3E%3Ccircle cx='17' cy='17' r='2.6'/%3E%3Cellipse cx='17' cy='10.5' rx='2' ry='3.6'/%3E%3Cellipse cx='17' cy='23.5' rx='2' ry='3.6'/%3E%3Cellipse cx='10.5' cy='17' rx='3.6' ry='2'/%3E%3Cellipse cx='23.5' cy='17' rx='3.6' ry='2'/%3E%3Ccircle cx='0' cy='0' r='1.8'/%3E%3Ccircle cx='34' cy='0' r='1.8'/%3E%3Ccircle cx='0' cy='34' r='1.8'/%3E%3Ccircle cx='34' cy='34' r='1.8'/%3E%3Cpath d='M17 0 l2 3 l-2 3 l-2 -3z M17 28 l2 3 l-2 3 l-2 -3z M0 17 l3 -2 l3 2 l-3 2z M28 17 l3 -2 l3 2 l-3 2z'/%3E%3C/g%3E%3C/svg%3E");
+  /* Gold-leaf openwork for the card back: black diamonds punched in gold. */
+  --picado-openwork: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 22 22'%3E%3Cpath fill='%23141113' d='M11 3 l8 8 l-8 8 l-8 -8z'/%3E%3C/svg%3E");
+  /* A row of punched holes, tiled along each edge of the card face. */
+  --picado-hole: radial-gradient(circle, rgba(0, 0, 0, 0.42) 1.3px, transparent 1.7px);
+
+  /* Core palette */
+  --primary: var(--picado-gold);
+  --primary-foreground: var(--picado-ink);
+  --input: var(--picado-gold-hi);
+  --secondary: var(--picado-ink-2);
+  --secondary-foreground: var(--picado-bone);
+  --success: #1e8a83;
+  --success-foreground: var(--picado-bone);
+  --muted: var(--picado-ink-3);
+  --muted-foreground: #c9bcab;
+  --accent: var(--picado-magenta);
+  --accent-foreground: var(--picado-ink);
+  --border: var(--picado-ink-3);
+  --ring: var(--picado-gold);
+
+  /* Surfaces and text */
+  --background: var(--picado-ink);
+  --foreground: var(--picado-bone);
+  --popover: var(--picado-ink-2);
+  --popover-foreground: var(--picado-bone);
+  --text-color: var(--picado-bone);
+  --title-color: var(--picado-gold-hi);
+
+  /* Cards */
+  /* Black stock under every face; number faces repaint it per value. */
+  --card-front-color: var(--picado-edge);
+  --card-border-color: var(--picado-edge);
+  --card-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 6px 14px rgba(0, 0, 0, 0.55);
+  --card-radius: 8px;
+  --card-back-color: var(--picado-gold);
+  --card-back-bg: var(--picado-openwork) center / 18px 18px, var(--picado-gold);
+
+  /* One colour per value, deep enough for a white digit to clear 3:1. The
+     range tokens are kept for the contract and anything that reads them. */
+  --card-g1: #7d3fa3;
+  --card-g2: #b07a10;
+  --card-g3: #1e8a83;
+
+  --skipbo-text: var(--picado-gold-hi);
+  --skipbo-bg: var(--picado-ink-3);
+
+  /* Interaction: gold for selection, magenta for drop targets */
+  --selected-border-color: var(--picado-gold-hi);
+  --selected-shadow: 0 0 0 3px var(--picado-gold-hi), 0 0 22px 4px rgba(236, 211, 154, 0.55);
+  --can-drop-shadow: 0 0 0 2px var(--picado-magenta), 0 0 18px rgba(224, 69, 123, 0.6);
+  --drop-indicator-color: var(--picado-magenta);
+  --active-turn-color: var(--picado-gold);
+
+  /* Victory: cut-paper flags drifting over the winner */
+  --victory-border: var(--picado-gold);
+  --victory-accent: var(--picado-gold-hi);
+  --victory-accent-soft: color-mix(in srgb, var(--victory-accent) 35%, transparent);
+  --victory-accent-opacity: 0.6;
+  --victory-piece-1: var(--picado-magenta);
+  --victory-piece-2: #f0b22e;
+  --victory-piece-3: #1e8a83;
+  --victory-piece-4: #7d3fa3;
+  --victory-burst-size: 12px;
+  --victory-pattern-image: url('./textures/picado-garland.svg');
+  --victory-pattern-size: 280px 42px;
+  --victory-pattern-drift-to: 280px 0;
+  --victory-pattern-opacity: 0.45;
+  --victory-shine-opacity: 0.22;
+  --victory-emblem-image: url('./textures/picado-marigold.svg');
+  --victory-emblem-opacity: 0.85;
+
+  body {
+    font-family: 'Outfit', 'Nunito Sans', system-ui, sans-serif;
+    background-color: var(--picado-ink);
+    background-image:
+      url('./textures/picado-garland.svg'),
+      radial-gradient(ellipse at 50% -10%, rgba(201, 161, 90, 0.16), transparent 60%),
+      radial-gradient(ellipse at 100% 100%, rgba(224, 69, 123, 0.1), transparent 50%);
+    background-repeat: repeat-x, no-repeat, no-repeat;
+    background-size:
+      320px 48px,
+      auto,
+      auto;
+    background-position:
+      center -14px,
+      center,
+      center;
+  }
+
+  h1,
+  h2 {
+    font-family: 'Rye', 'Georgia', serif;
+    font-weight: 400;
+    letter-spacing: 0.03em;
+  }
+
+  /* Player and centre zones: black lacquer framed in gold */
+  .player-area,
+  .center-area {
+    .bg-layer {
+      background: radial-gradient(ellipse at 50% 50%, rgba(201, 161, 90, 0.07), transparent 70%), var(--picado-ink-2);
+      box-shadow: inset 0 0 0 1px var(--picado-ink-3);
+    }
+  }
+
+  /* The active player gets a perforated gold edge along the top. */
+  .player-area.active-turn .bg-layer {
+    box-shadow:
+      inset 0 0 0 1px var(--picado-gold-lo),
+      0 0 30px rgba(201, 161, 90, 0.18);
+
+    &::before {
+      content: '';
+      position: absolute;
+      left: 14px;
+      right: 14px;
+      top: 0;
+      height: 6px;
+      background: radial-gradient(circle 3px at 50% 0, var(--picado-gold) 98%, transparent) 0 0 / 10px 6px repeat-x;
+    }
+  }
+
+  .card {
+    border-width: 3px;
+
+    /* Number faces: solid value colour, lace pattern, punched-hole border. */
+    &.normal-card {
+      --picado-c: #7d3fa3;
+
+      &[data-value='1'] {
+        --picado-c: #7d3fa3; /* violet */
+      }
+      &[data-value='2'] {
+        --picado-c: #cf5f1c; /* orange */
+      }
+      &[data-value='3'] {
+        --picado-c: #c42f68; /* rose mexicano */
+      }
+      &[data-value='4'] {
+        --picado-c: #b8302a; /* red */
+      }
+      &[data-value='5'] {
+        --picado-c: #b07a10; /* marigold ochre */
+      }
+      &[data-value='6'] {
+        --picado-c: #5f8f1f; /* lime */
+      }
+      &[data-value='7'] {
+        --picado-c: #237f4f; /* green */
+      }
+      &[data-value='8'] {
+        --picado-c: #2563a8; /* blue */
+      }
+      &[data-value='9'] {
+        --picado-c: #4248a8; /* indigo */
+      }
+      &[data-value='10'] {
+        --picado-c: #a52d7e; /* magenta */
+      }
+      &[data-value='11'] {
+        --picado-c: #7a5230; /* cacao */
+      }
+      &[data-value='12'] {
+        --picado-c: #1e8a83; /* teal */
+      }
+
+      color: var(--picado-bone);
+      background-color: var(--picado-c);
+      background-image:
+        var(--picado-hole), var(--picado-hole), var(--picado-hole), var(--picado-hole), var(--picado-lace);
+      background-size:
+        7px 7px,
+        7px 7px,
+        7px 7px,
+        7px 7px,
+        calc(var(--card-width) * 0.5) calc(var(--card-width) * 0.5);
+      background-repeat: repeat-x, repeat-x, repeat-y, repeat-y, repeat;
+      background-position:
+        0 2px,
+        0 calc(100% - 2px),
+        2px 0,
+        calc(100% - 2px) 0,
+        center;
+
+      /* Plain plate behind the digit so the lace never crosses it. */
+      .card-inner-2::before {
+        content: '';
+        position: absolute;
+        inset: 26% 18%;
+        border-radius: 46% / 40%;
+        background: var(--picado-c);
+        filter: blur(2px);
+        opacity: 0.9;
+      }
+
+      .card-number,
+      .card-corner-number {
+        color: var(--picado-bone);
+        font-family: 'Alfa Slab One', 'Rockwell', 'Georgia', serif;
+        font-weight: 400;
+        paint-order: stroke fill;
+        -webkit-text-stroke: calc(var(--card-width) * 0.03) var(--picado-edge);
+      }
+
+      .card-number {
+        font-size: calc(var(--card-width) * 0.52);
+        text-shadow: 0 calc(var(--card-width) * 0.035) 0 var(--picado-edge);
+      }
+
+      &[data-value='10'],
+      &[data-value='11'],
+      &[data-value='12'] {
+        .card-number {
+          font-size: calc(var(--card-width) * 0.42);
+          letter-spacing: -0.04em;
+        }
+      }
+
+      .card-corner-number {
+        -webkit-text-stroke-width: 2px;
+        text-shadow: none;
+      }
+    }
+
+    /* Back: gold leaf with punched diamonds and a black medallion. */
+    .back {
+      box-shadow: inset 0 0 0 2px var(--picado-edge);
+
+      &::before {
+        content: '';
+        position: absolute;
+        inset: 30% 22%;
+        border-radius: 50%;
+        background: var(--picado-edge);
+        box-shadow:
+          0 0 0 2px var(--picado-gold),
+          0 0 0 4px var(--picado-edge);
+      }
+
+      &::after {
+        content: '✦';
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        color: var(--picado-gold-hi);
+        font-size: calc(var(--card-width) * 0.2);
+        line-height: 1;
+      }
+    }
+
+    /* Skip-Bo wildcard: a cempasúchil (marigold) on black. */
+    &.skipbo-text {
+      background-color: var(--picado-ink-3);
+      background-image:
+        linear-gradient(rgba(236, 211, 154, 0) 0 0),
+        radial-gradient(circle, rgba(236, 211, 154, 0.35) 1.3px, transparent 1.7px),
+        radial-gradient(circle, rgba(236, 211, 154, 0.35) 1.3px, transparent 1.7px);
+      background-size:
+        auto,
+        7px 7px,
+        7px 7px;
+      background-repeat: no-repeat, repeat-x, repeat-x;
+      background-position:
+        0 0,
+        0 2px,
+        0 calc(100% - 2px);
+
+      .card-inner-2 {
+        background-image: url('./textures/picado-marigold.svg');
+        background-repeat: no-repeat;
+        background-size: 80% auto;
+        background-position: center 38%;
+      }
+
+      .card-number {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 8%;
+        color: var(--skipbo-text);
+        font-family: 'Rye', 'Georgia', serif;
+        font-size: calc(var(--card-width) * 0.15);
+        line-height: 1;
+        white-space: nowrap;
+        text-shadow: 0 1px 0 var(--picado-edge);
+      }
+
+      .card-corner-number {
+        visibility: hidden;
+      }
+    }
+
+    &.empty-card {
+      background: transparent;
+      border: 2px dashed rgba(201, 161, 90, 0.4);
+      color: rgba(201, 161, 90, 0.7);
+      box-shadow: none;
+    }
+  }
+
+  .placeholder {
+    border-color: rgba(201, 161, 90, 0.4);
+    color: rgba(201, 161, 90, 0.7);
+  }
+
+  /* Victory burst pieces are little cut-paper flags with a zigzag hem. */
+  .victory-burst-piece {
+    width: calc(var(--victory-burst-size) * 1.6);
+    height: calc(var(--victory-burst-size) * 2);
+    border-radius: 0;
+    background: var(--piece-color);
+    -webkit-mask-image: none;
+    mask-image: none;
+    clip-path: polygon(0 0, 100% 0, 100% 84%, 83% 100%, 67% 84%, 50% 100%, 33% 84%, 17% 100%, 0 84%);
+  }
+}
