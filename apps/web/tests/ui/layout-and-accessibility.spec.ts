@@ -45,6 +45,9 @@ test.describe('Layout and interaction coverage', () => {
       },
     );
 
+    // Papier and Retro-space both live under "Autres", which opens pre-expanded
+    // because the active theme is one of them.
+    await expect(page.getByTestId('theme-switcher-others-content')).toBeVisible();
     await page.getByTestId('theme-option-theme-retro-space').click();
     await expectThemeClass(page, 'theme-retro-space');
 
@@ -206,6 +209,7 @@ test.describe('Layout and interaction coverage', () => {
 
     await page.getByTestId('theme-switcher-trigger').tap();
     await expect(page.getByTestId('theme-switcher-content')).toBeVisible();
+    await expect(page.getByTestId('theme-switcher-others-content')).toBeVisible();
     await page.getByTestId('theme-option-theme-retro-space').tap();
     await expectThemeClass(page, 'theme-retro-space');
 
@@ -249,10 +253,13 @@ test.describe('Accessibility smoke', () => {
   test('@desktop theme switcher open state has no axe violations', async ({ page }) => {
     await gotoFixture(page, 'ready-human', 'theme-retro-space');
     await page.getByTestId('theme-switcher-trigger').click();
+    // Retro-space is under "Autres", so the menu opens with that section expanded.
+    await expect(page.getByTestId('theme-switcher-others-content')).toBeVisible();
 
     const results = await baseAxeBuilder(page)
       .include('[data-testid="theme-switcher-trigger"]')
       .include('[data-testid="theme-switcher-content"]')
+      .include('[data-testid="theme-switcher-others-content"]')
       .analyze();
     expect(results.violations).toEqual([]);
   });

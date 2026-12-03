@@ -1,0 +1,27 @@
+import type { Theme, ThemeStatus } from '@skipbo/game-core';
+
+/**
+ * Themes listed at the top level of the picker; every other theme sits in the
+ * "Autres" section, which expands in place. Picked from Sentry's per-theme play time (`theme.active`
+ * spans, 90 days to 2026-12-03): these five hold almost all of it. A theme
+ * badged `NEW` is also promoted, so a fresh theme is seen before it has usage.
+ */
+export const FEATURED_THEMES: ReadonlySet<Theme> = new Set<Theme>([
+  'theme-metro',
+  'theme-f1',
+  'theme-rummy',
+  'theme-minecraft',
+  'theme-midnight',
+]);
+
+/** Splits `list` into the picker's top level and its "Autres" section, keeping registry order. */
+export function splitThemesForMenu<T extends { value: Theme; status: ThemeStatus }>(
+  list: readonly T[],
+): { featured: T[]; others: T[] } {
+  const featured: T[] = [];
+  const others: T[] = [];
+  for (const theme of list) {
+    (FEATURED_THEMES.has(theme.value) || theme.status === 'NEW' ? featured : others).push(theme);
+  }
+  return { featured, others };
+}

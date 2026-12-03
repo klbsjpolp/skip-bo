@@ -1,0 +1,28 @@
+import { describe, expect, test } from 'vitest';
+import { themes } from '@skipbo/game-core';
+import { FEATURED_THEMES, splitThemesForMenu } from '../themeMenu';
+
+describe('splitThemesForMenu', () => {
+  test('keeps every theme exactly once, in registry order', () => {
+    const { featured, others } = splitThemesForMenu(themes);
+    const valueOrder = themes.map((t) => t.value);
+    const isInOrder = (list: typeof featured) =>
+      list.every((t, i) => i === 0 || valueOrder.indexOf(list[i - 1].value) < valueOrder.indexOf(t.value));
+
+    expect([...featured, ...others].map((t) => t.value).sort()).toEqual([...valueOrder].sort());
+    expect(isInOrder(featured)).toBe(true);
+    expect(isInOrder(others)).toBe(true);
+  });
+
+  test('features the listed themes and any theme badged NEW', () => {
+    const { featured, others } = splitThemesForMenu([
+      { value: 'theme-metro', label: 'Metro', icon: 'Building2', status: null },
+      { value: 'theme-neon', label: 'Néon', icon: 'Zap', status: 'NEW' },
+      { value: 'theme-wool', label: 'Laine', icon: 'Spool', status: 'UPDATED' },
+    ]);
+
+    expect(FEATURED_THEMES.has('theme-metro')).toBe(true);
+    expect(featured.map((t) => t.value)).toEqual(['theme-metro', 'theme-neon']);
+    expect(others.map((t) => t.value)).toEqual(['theme-wool']);
+  });
+});

@@ -1,5 +1,14 @@
 import { useTheme } from 'next-themes';
-import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
+import { useState } from 'react';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import type { ThemeDetail } from '@skipbo/game-core';
 import { themes } from '@skipbo/game-core';
 import { Button } from '@/components/ui/button';
@@ -8,7 +17,9 @@ import {
   Blocks,
   Building2,
   Candy,
+  ChevronDown,
   Cog,
+  Ellipsis,
   Film,
   Flag,
   Flower2,
@@ -25,6 +36,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { trackThemeSelection } from '@/monitoring/themeAnalytics';
+import { splitThemesForMenu } from '@/lib/themeMenu';
 
 // Themes name their icon as a string, so the icons have to be resolved by name.
 // This map does that resolution with named imports; a `import * as Lucide` +
@@ -52,6 +64,9 @@ const THEME_ICONS: Record<ThemeDetail['icon'], LucideIcon> = {
   Zap,
 };
 
+const { featured: featuredThemes, others: otherThemes } = splitThemesForMenu(themes);
+const otherThemeValues = new Set(otherThemes.map(({ value }) => value));
+
 /** Picks a theme other than `current`, or `null` when none is available. */
 function pickRandomTheme(current: ThemeDetail['value']): ThemeDetail['value'] | null {
   const available = themes.map(({ value }) => value).filter((value) => value !== current);
@@ -64,6 +79,12 @@ function pickRandomTheme(current: ThemeDetail['value']): ThemeDetail['value'] | 
 export function ThemeSwitcher() {
   const { setTheme, theme } = useTheme();
   const activeTheme: ThemeDetail = themes.find(({ value }) => value === theme) ?? themes[0];
+  // "Autres" expands in place rather than as a flyout submenu: a flyout here
+  // opens to the left (the picker sits at the right edge) and Radix closes it
+  // whenever the pointer's last horizontal move was rightward, so a diagonal
+  // reach for it usually failed. Opens pre-expanded when the active theme is
+  // one of them, so its checkmark is visible.
+  const [showOthers, setShowOthers] = useState(false);
 
   const getIcon = (iconName: ThemeDetail['icon']) => {
     const IconComponent = THEME_ICONS[iconName];
@@ -79,46 +100,89 @@ export function ThemeSwitcher() {
     setTheme(randomTheme);
   };
 
+  const selectTheme = (value: string) => {
+    trackThemeSelection({
+      theme: value as ThemeDetail['value'],
+      previousTheme: activeTheme.value,
+      source: 'manual',
+    });
+    setTheme(value);
+  };
+
+  const renderOption = ({ value, label, icon, status }: ThemeDetail, nested = false) => (
+    <DropdownMenuRadioItem
+      key={value}
+      value={value}
+      data-testid={`theme-option-${value}`}
+      className={nested ? 'pl-5' : undefined}
+    >
+      {getIcon(icon)}
+      {label}
+      {status === 'UPDATED' && (
+        <span className="ml-2 rounded-full bg-secondary px-1.5 py-0.5 text-2xs font-bold uppercase leading-none text-secondary-foreground">
+          Amélioré
+        </span>
+      )}
+      {status === 'NEW' && (
+        <span className="ml-2 rounded-full bg-primary px-1.5 py-0.5 text-2xs font-bold uppercase leading-none text-primary-foreground">
+          Nouveau
+        </span>
+      )}
+    </DropdownMenuRadioItem>
+  );
+
   return (
     <div className="relative flex items-center gap-0.5" data-testid="theme-switcher">
-      <Select
-        value={activeTheme.value}
-        onValueChange={(value) => {
-          trackThemeSelection({
-            theme: value as ThemeDetail['value'],
-            previousTheme: activeTheme.value,
-            source: 'manual',
-          });
-          setTheme(value);
+      <DropdownMenu
+        onOpenChange={(open) => {
+          if (open) setShowOthers(otherThemeValues.has(activeTheme.value));
         }}
       >
-        <SelectTrigger className="w-36" data-testid="theme-switcher-trigger" aria-label="Thème">
-          <div className="flex items-center">
-            {getIcon(activeTheme.icon)}
-            {activeTheme.label}
-          </div>
-        </SelectTrigger>
-        <SelectContent data-testid="theme-switcher-content" className="popper">
-          {themes.map(({ value, label, icon, status }) => (
-            <SelectItem key={value} value={value} data-testid={`theme-option-${value}`}>
-              <div className="flex items-center">
-                {getIcon(icon)}
-                {label}
-                {status === 'UPDATED' && (
-                  <span className="ml-2 rounded-full bg-secondary px-1.5 py-0.5 text-2xs font-bold uppercase leading-none text-secondary-foreground">
-                    Amélioré
-                  </span>
+        <DropdownMenuTrigger asChild>
+          <button
+            type="button"
+            className="flex h-9 w-36 items-center justify-between whitespace-nowrap rounded-md border border-input bg-input/75 px-3 py-2 text-sm text-input-foreground shadow-xs ring-offset-background focus:outline-hidden focus:ring-1 focus:ring-ring"
+            data-testid="theme-switcher-trigger"
+            aria-label="Thème"
+          >
+            <span className="flex items-center">
+              {getIcon(activeTheme.icon)}
+              {activeTheme.label}
+            </span>
+            <ChevronDown className="h-4 w-4 opacity-50" />
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent data-testid="theme-switcher-content" align="start">
+          <DropdownMenuRadioGroup value={activeTheme.value} onValueChange={selectTheme}>
+            {featuredThemes.map((detail) => renderOption(detail))}
+            {otherThemes.length > 0 && (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  data-testid="theme-switcher-others"
+                  aria-expanded={showOthers}
+                  onSelect={(event) => {
+                    // Keep the menu open: this item only reveals the other themes.
+                    event.preventDefault();
+                    setShowOthers((shown) => !shown);
+                  }}
+                >
+                  <Ellipsis className="mr-2 h-4 w-4" />
+                  Autres
+                  <ChevronDown
+                    className={`absolute right-2 h-4 w-4 transition-transform ${showOthers ? 'rotate-180' : ''}`}
+                  />
+                </DropdownMenuItem>
+                {showOthers && (
+                  <div role="group" aria-label="Autres thèmes" data-testid="theme-switcher-others-content">
+                    {otherThemes.map((detail) => renderOption(detail, true))}
+                  </div>
                 )}
-                {status === 'NEW' && (
-                  <span className="ml-2 rounded-full bg-primary px-1.5 py-0.5 text-2xs font-bold uppercase leading-none text-primary-foreground">
-                    Nouveau
-                  </span>
-                )}
-              </div>
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+              </>
+            )}
+          </DropdownMenuRadioGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>
       <Button
         type="button"
         size="sm"
