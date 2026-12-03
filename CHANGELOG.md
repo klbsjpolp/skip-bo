@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [2.17.2](https://github.com/klbsjpolp/skip-bo/compare/v2.17.1...v2.17.2) (2026-12-03)
+
+### Bug Fixes
+
+* **web:** keep the game status message on a single line ([228c56b](https://github.com/klbsjpolp/skip-bo/commit/228c56b2b6e479018950ca5041fbbd340e735584))
+
 ## [2.17.1](https://github.com/klbsjpolp/skip-bo/compare/v2.17.0...v2.17.1) (2026-12-03)
 
 ### Bug Fixes
