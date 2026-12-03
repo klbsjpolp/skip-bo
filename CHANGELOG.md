@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [2.17.0](https://github.com/klbsjpolp/skip-bo/compare/v2.16.47...v2.17.0) (2026-12-03)
+
+### Features
+
+* **web:** add the Picado papel-picado theme ([20cede8](https://github.com/klbsjpolp/skip-bo/commit/20cede86ceacc4bc2f2156c6ce4095f8981d912a))
+
 ## [2.16.47](https://github.com/klbsjpolp/skip-bo/compare/v2.16.46...v2.16.47) (2026-12-03)
 
 ### Bug Fixes
