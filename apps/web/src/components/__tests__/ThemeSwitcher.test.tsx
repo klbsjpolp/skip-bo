@@ -11,12 +11,17 @@ vi.mock('@/monitoring/themeAnalytics', () => ({
 
 const trackSelection = vi.mocked(trackThemeSelection);
 
-function renderSwitcher() {
+function renderSwitcher(defaultTheme: string = 'theme-paper') {
   return render(
-    <ThemeProvider attribute="class" defaultTheme="theme-paper" themes={themes.map((t) => t.value)}>
+    <ThemeProvider attribute="class" defaultTheme={defaultTheme} themes={themes.map((t) => t.value)}>
       <ThemeSwitcher />
     </ThemeProvider>,
   );
+}
+
+// Radix menus open on keyboard/pointer events, not on a synthetic click.
+function openMenu() {
+  fireEvent.keyDown(screen.getByTestId('theme-switcher-trigger'), { key: 'Enter' });
 }
 
 beforeEach(() => {
@@ -32,7 +37,7 @@ describe('ThemeSwitcher', () => {
   test('no longer flags the rummy, f1 or cinema themes', () => {
     renderSwitcher();
 
-    fireEvent.click(screen.getByTestId('theme-switcher-trigger'));
+    openMenu();
 
     const rummyOption = screen.getByTestId('theme-option-theme-rummy');
     expect(within(rummyOption).queryByText('Nouveau')).toBeNull();
@@ -45,10 +50,41 @@ describe('ThemeSwitcher', () => {
     expect(within(cinemaOption).queryByText('Nouveau')).toBeNull();
   });
 
-  test('reports a manual selection from the dropdown', () => {
+  test('lists featured and NEW themes at the top level and expands the rest under Autres', () => {
+    renderSwitcher('theme-metro');
+
+    openMenu();
+    const content = screen.getByTestId('theme-switcher-content');
+    expect(within(content).getByTestId('theme-option-theme-metro')).toBeTruthy();
+    expect(within(content).getByTestId('theme-option-theme-picado')).toBeTruthy();
+    const othersToggle = screen.getByTestId('theme-switcher-others');
+    expect(othersToggle.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByTestId('theme-option-theme-neon')).toBeNull();
+
+    fireEvent.click(othersToggle);
+    expect(othersToggle.getAttribute('aria-expanded')).toBe('true');
+    const others = screen.getByTestId('theme-switcher-others-content');
+    expect(within(others).getByTestId('theme-option-theme-neon')).toBeTruthy();
+    expect(within(others).queryByTestId('theme-option-theme-metro')).toBeNull();
+
+    fireEvent.click(othersToggle);
+    expect(screen.queryByTestId('theme-switcher-others-content')).toBeNull();
+  });
+
+  test('opens with Autres expanded when the active theme is one of them', () => {
+    renderSwitcher('theme-paper');
+
+    openMenu();
+    expect(screen.getByTestId('theme-switcher-others').getAttribute('aria-expanded')).toBe('true');
+    expect(
+      within(screen.getByTestId('theme-switcher-others-content')).getByTestId('theme-option-theme-paper'),
+    ).toBeTruthy();
+  });
+
+  test('reports a manual selection from the Autres section', () => {
     renderSwitcher();
 
-    fireEvent.click(screen.getByTestId('theme-switcher-trigger'));
+    openMenu();
     fireEvent.click(screen.getByTestId('theme-option-theme-neon'));
 
     expect(trackSelection).toHaveBeenCalledWith({
