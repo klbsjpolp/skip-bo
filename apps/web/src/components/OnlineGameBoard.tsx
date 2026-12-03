@@ -1,4 +1,5 @@
 import { CenterArea } from '@/components/CenterArea';
+import { GameStatusMessage } from '@/components/GameStatusMessage';
 import { renderGameMessage } from '@/game/gameMessages';
 import type { GameBoardProps } from '@/components/GameBoard';
 import { GameBoard } from '@/components/GameBoard';
@@ -145,9 +146,7 @@ export function OnlineGameBoard({
 
       <CenterArea gameState={gameState} playCard={playCard} canPlayCard={canPlayCard} />
 
-      <h1 className="my-4 lg:my-6" data-testid="game-message">
-        {renderGameMessage(gameState.message)}
-      </h1>
+      <GameStatusMessage text={renderGameMessage(gameState.message)} />
 
       <PlayerArea
         player={localPlayer}
