@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [2.17.1](https://github.com/klbsjpolp/skip-bo/compare/v2.17.0...v2.17.1) (2026-12-03)
+
+### Bug Fixes
+
+* **web:** stop corner numbers jumping when a card lands on a pile ([0df6b26](https://github.com/klbsjpolp/skip-bo/commit/0df6b263b327063fb9df26605668e5eab1a47331))
+
 ## [2.17.0](https://github.com/klbsjpolp/skip-bo/compare/v2.16.47...v2.17.0) (2026-12-03)
 
 ### Features
