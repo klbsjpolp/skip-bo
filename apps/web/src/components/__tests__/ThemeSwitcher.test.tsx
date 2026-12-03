@@ -21,8 +21,15 @@ function renderSwitcher(defaultTheme: string = 'theme-paper') {
 
 // Radix menus open on keyboard/pointer events, not on a synthetic click.
 function openMenu() {
-  fireEvent.keyDown(screen.getByTestId('theme-switcher-trigger'), { key: 'Enter' });
+  fireEvent.keyDown(screen.getByRole('button', { name: 'Thème' }), { key: 'Enter' });
 }
+
+// Queries go through roles and accessible names, so the tests also hold the
+// accessible contract the old Select provided (a badge adds to the name).
+const themeOption = (name: string) => screen.getByRole('menuitemradio', { name: new RegExp(`^${name}`) });
+const queryThemeOption = (name: string) => screen.queryByRole('menuitemradio', { name: new RegExp(`^${name}`) });
+const othersToggle = () => screen.getByRole('menuitem', { name: 'Autres' });
+const othersGroup = () => screen.getByRole('group', { name: 'Autres thèmes' });
 
 beforeEach(() => {
   // next-themes persists the active theme; reset so each test starts on the default.
@@ -54,38 +61,35 @@ describe('ThemeSwitcher', () => {
     renderSwitcher('theme-metro');
 
     openMenu();
-    const content = screen.getByTestId('theme-switcher-content');
-    expect(within(content).getByTestId('theme-option-theme-metro')).toBeTruthy();
-    expect(within(content).getByTestId('theme-option-theme-picado')).toBeTruthy();
-    const othersToggle = screen.getByTestId('theme-switcher-others');
-    expect(othersToggle.getAttribute('aria-expanded')).toBe('false');
-    expect(screen.queryByTestId('theme-option-theme-neon')).toBeNull();
+    const menu = screen.getByRole('menu');
+    expect(within(menu).getByRole('menuitemradio', { name: 'Metro' }).getAttribute('aria-checked')).toBe('true');
+    expect(within(menu).getByRole('menuitemradio', { name: 'Picado Nouveau' })).toBeTruthy();
+    expect(othersToggle().getAttribute('aria-expanded')).toBe('false');
+    expect(queryThemeOption('Néon')).toBeNull();
 
-    fireEvent.click(othersToggle);
-    expect(othersToggle.getAttribute('aria-expanded')).toBe('true');
-    const others = screen.getByTestId('theme-switcher-others-content');
-    expect(within(others).getByTestId('theme-option-theme-neon')).toBeTruthy();
-    expect(within(others).queryByTestId('theme-option-theme-metro')).toBeNull();
+    fireEvent.click(othersToggle());
+    expect(othersToggle().getAttribute('aria-expanded')).toBe('true');
+    expect(within(othersGroup()).getByRole('menuitemradio', { name: 'Néon' })).toBeTruthy();
+    expect(within(othersGroup()).queryByRole('menuitemradio', { name: 'Metro' })).toBeNull();
 
-    fireEvent.click(othersToggle);
-    expect(screen.queryByTestId('theme-switcher-others-content')).toBeNull();
+    fireEvent.click(othersToggle());
+    expect(screen.queryByRole('group', { name: 'Autres thèmes' })).toBeNull();
   });
 
   test('opens with Autres expanded when the active theme is one of them', () => {
     renderSwitcher('theme-paper');
 
     openMenu();
-    expect(screen.getByTestId('theme-switcher-others').getAttribute('aria-expanded')).toBe('true');
-    expect(
-      within(screen.getByTestId('theme-switcher-others-content')).getByTestId('theme-option-theme-paper'),
-    ).toBeTruthy();
+    expect(othersToggle().getAttribute('aria-expanded')).toBe('true');
+    const paper = within(othersGroup()).getByRole('menuitemradio', { name: 'Papier' });
+    expect(paper.getAttribute('aria-checked')).toBe('true');
   });
 
   test('reports a manual selection from the Autres section', () => {
     renderSwitcher();
 
     openMenu();
-    fireEvent.click(screen.getByTestId('theme-option-theme-neon'));
+    fireEvent.click(themeOption('Néon'));
 
     expect(trackSelection).toHaveBeenCalledWith({
       theme: 'theme-neon',

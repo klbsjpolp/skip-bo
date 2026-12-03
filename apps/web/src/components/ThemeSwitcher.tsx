@@ -123,6 +123,9 @@ export function ThemeSwitcher() {
     >
       {getIcon(icon)}
       {label}
+      {/* Separates label and badge in the accessible name ("Picado Nouveau");
+          a whitespace-only node takes no room in the flex row. */}
+      {status && ' '}
       {status && (
         <span
           className={`ml-2 rounded-full px-1.5 py-0.5 text-2xs font-bold uppercase leading-none ${STATUS_BADGES[status].className}`}
