@@ -9,7 +9,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import type { ThemeDetail } from '@skipbo/game-core';
+import type { ThemeDetail, ThemeStatus } from '@skipbo/game-core';
 import { themes } from '@skipbo/game-core';
 import { Button } from '@/components/ui/button';
 import {
@@ -62,6 +62,11 @@ const THEME_ICONS: Record<ThemeDetail['icon'], LucideIcon> = {
   Squircle,
   Star,
   Zap,
+};
+
+const STATUS_BADGES: Record<NonNullable<ThemeStatus>, { label: string; className: string }> = {
+  NEW: { label: 'Nouveau', className: 'bg-primary text-primary-foreground' },
+  UPDATED: { label: 'Amélioré', className: 'bg-secondary text-secondary-foreground' },
 };
 
 const { featured: featuredThemes, others: otherThemes } = splitThemesForMenu(themes);
@@ -118,14 +123,11 @@ export function ThemeSwitcher() {
     >
       {getIcon(icon)}
       {label}
-      {status === 'UPDATED' && (
-        <span className="ml-2 rounded-full bg-secondary px-1.5 py-0.5 text-2xs font-bold uppercase leading-none text-secondary-foreground">
-          Amélioré
-        </span>
-      )}
-      {status === 'NEW' && (
-        <span className="ml-2 rounded-full bg-primary px-1.5 py-0.5 text-2xs font-bold uppercase leading-none text-primary-foreground">
-          Nouveau
+      {status && (
+        <span
+          className={`ml-2 rounded-full px-1.5 py-0.5 text-2xs font-bold uppercase leading-none ${STATUS_BADGES[status].className}`}
+        >
+          {STATUS_BADGES[status].label}
         </span>
       )}
     </DropdownMenuRadioItem>
