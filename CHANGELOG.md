@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [2.18.0](https://github.com/klbsjpolp/skip-bo/compare/v2.17.2...v2.18.0) (2026-12-03)
+
+### Features
+
+* **web:** tuck rarely used themes under an "Autres" section ([34ea8ab](https://github.com/klbsjpolp/skip-bo/commit/34ea8ab29572137e451bf47c29c756b182e258ef))
+
 ## [2.17.2](https://github.com/klbsjpolp/skip-bo/compare/v2.17.1...v2.17.2) (2026-12-03)
 
 ### Bug Fixes
