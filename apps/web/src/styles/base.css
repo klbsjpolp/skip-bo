@@ -86,13 +86,14 @@
      inset. Installed on iOS 26, the system paints a soft "scroll edge" blur
      under the status bar that reaches well past the inset (~45pt on a Dynamic
      Island phone), smearing the New Game / theme buttons; push the content
-     below that band. Only standalone mode gets it — Safari tabs have no such
-     band and the board needs every vertical pixel there. */
+     below that band. Only standalone portrait gets it — Safari tabs have no
+     such band, and in landscape iOS hides the status bar (and its blur), so
+     the extra clearance would be dead space the board needs. */
   :root {
     --app-inset-top: env(safe-area-inset-top, 0px);
   }
 
-  @media (display-mode: standalone) {
+  @media (display-mode: standalone) and (orientation: portrait) {
     @supports (-webkit-touch-callout: none) {
       :root {
         --app-inset-top: calc(env(safe-area-inset-top, 0px) + 2.75rem);
