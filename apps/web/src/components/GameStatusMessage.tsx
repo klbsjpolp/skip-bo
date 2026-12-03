@@ -13,9 +13,9 @@ export const GameStatusMessage = ({ text }: { text: string }) => {
   const labelRef = useRef<HTMLSpanElement>(null);
 
   useLayoutEffect(() => {
-    const container = containerRef.current;
-    const label = labelRef.current;
-    if (!container || !label) return;
+    // Both refs are attached before any layout effect runs.
+    const container = containerRef.current!;
+    const label = labelRef.current!;
 
     const fit = () => {
       const scale = computeFitScale(container.clientWidth, label.offsetWidth);
@@ -23,8 +23,6 @@ export const GameStatusMessage = ({ text }: { text: string }) => {
     };
 
     fit();
-    if (typeof ResizeObserver === 'undefined') return;
-
     // Observing the label too catches late web fonts and theme switches.
     const observer = new ResizeObserver(fit);
     observer.observe(container);
