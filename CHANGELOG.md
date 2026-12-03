@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [2.16.47](https://github.com/klbsjpolp/skip-bo/compare/v2.16.46...v2.16.47) (2026-12-03)
+
+### Bug Fixes
+
+* **web:** limit iOS standalone top clearance to portrait ([5d1a3f5](https://github.com/klbsjpolp/skip-bo/commit/5d1a3f5116fe85c067a8be26374a652dc62ea210))
+
 ## [2.16.46](https://github.com/klbsjpolp/skip-bo/compare/v2.16.45...v2.16.46) (2026-12-02)
 
 ### Bug Fixes
