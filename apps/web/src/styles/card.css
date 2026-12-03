@@ -26,6 +26,16 @@
   .card {
     @apply select-none;
 
+    /* Every card is the containing block of its own absolutely-positioned
+       parts (`.card-inner*`, `.card-corner-number`, theme pseudo-elements).
+       Stacked, fanned and flying cards get `absolute` from more specific
+       rules or utilities, which still win; this covers the ones that sit in
+       normal flow — build piles, the deck, the retreat pile. Without it their
+       parts resolved against the pile container's padding box, so the corner
+       number sat one border-width too high and too far left on a build pile
+       and visibly jumped when a played card landed there. */
+    position: relative;
+
     /* The lift transition belongs on the resting state, not inside `:hover`.
        Declared there it only existed in the after-change style of the pointer
        arriving, so the card animated up and snapped back down; and `.selected`,
