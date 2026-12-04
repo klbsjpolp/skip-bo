@@ -227,6 +227,7 @@ Theme registry (order, label, `NEW`/`UPDATED` badge) is the `themes` array in [`
 `DebugStrip` renders in `DEV` mode only, in both local and online game screens:
 
 - **Fill build pile** — fills build pile 0 to one card before completion
+- **Drain deck** — leaves one card in the Pioche and moves the rest to the Retrait, so the next refill of two cards or more plays the Remélange animation
 - **Win** — ends the game immediately for the current player
 
 ## Tests
