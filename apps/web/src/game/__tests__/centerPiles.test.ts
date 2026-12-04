@@ -75,6 +75,29 @@ describe('getCenterPilesView', () => {
     expect(view.showDeckBack).toBe(true);
   });
 
+  it('keeps a draw from the old Pioche in it until the draw leaves', () => {
+    // 1 card in the old Pioche, 12 in the Retrait, 3 to draw: committed 10.
+    const preDraw = animation({ animationType: 'draw', afterReshuffle: false });
+    const flights = Array.from({ length: 12 }, (_, index) => reshuffleFlight(index));
+    const postDraws = [0, 1].map(() => animation({ animationType: 'draw', afterReshuffle: true }));
+    const view = getCenterPilesView({ deck: cards(10), completedBuildPiles: [] }, [preDraw, ...flights, ...postDraws]);
+
+    expect(view.deckCount).toBe(1);
+    expect(
+      getCenterPilesView({ deck: cards(10), completedBuildPiles: [] }, [
+        { ...preDraw, hasStarted: true },
+        ...flights,
+        ...postDraws,
+      ]).deckCount,
+    ).toBe(0);
+  });
+
+  it('counts down a plain refill card by card', () => {
+    const draws = [true, false, false].map((hasStarted) => animation({ animationType: 'draw', hasStarted }));
+
+    expect(getCenterPilesView({ deck: cards(4), completedBuildPiles: [] }, draws).deckCount).toBe(6);
+  });
+
   it('ignores a not-yet-committed pre-move Retrait while its cards fly', () => {
     // The local draw actor animates before committing: the state still holds
     // the Retrait those very flights carry.

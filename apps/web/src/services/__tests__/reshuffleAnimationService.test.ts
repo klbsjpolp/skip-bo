@@ -66,6 +66,18 @@ describe('buildRefillTimeline', () => {
     expect(timeline.totalDuration).toBe(postStart + 1000 + 400);
   });
 
+  it('waits for a draw from the old Pioche that outlasts the stagger', () => {
+    const timeline = buildRefillTimeline({
+      drawDurations: [800, 400],
+      reshuffle: { drawIndex: 1, cardCount: 2, flightDuration: 300 },
+      staggerDelay: 500,
+      baseDelay: 0,
+      reducedMotion: false,
+    });
+
+    expect(timeline.reshuffleDelays).toEqual([800, 900]);
+  });
+
   it('starts the Remélange at once when the Pioche was already empty', () => {
     const timeline = buildRefillTimeline({
       drawDurations: [400],
@@ -190,7 +202,7 @@ describe('triggerReshuffleAnimations', () => {
     triggerReshuffleAnimations({ startAnimation }, [card(1)], { reshuffleDelays: [0], shuffle: null }, 300);
 
     expect(startAnimation).not.toHaveBeenCalled();
-    expect(getReshuffleFlightDuration()).toBe(0);
+    expect(getReshuffleFlightDuration()).toBeNull();
   });
 
   it('measures the Retrait→Pioche flight', () => {

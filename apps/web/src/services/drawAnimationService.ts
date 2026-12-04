@@ -112,18 +112,28 @@ const planRefill = (
   staggerDelay: number,
   baseDelay: number,
   reshuffle: HandRefillReshuffle | null,
-): { timeline: RefillTimeline; flightDuration: number; measured: boolean[] } => {
+): { timeline: RefillTimeline; flightDuration: number; measured: boolean[]; showsReshuffle: boolean } => {
   const metrics = handIndices.map((handIndex) => getDrawAnimationMetrics(playerIndex, handIndex));
-  const flightDuration = reshuffle ? getReshuffleFlightDuration() : 0;
+  // A Remélange that cannot be shown (board not mounted) takes no time.
+  const flightDuration = reshuffle ? getReshuffleFlightDuration() : null;
+  const showsReshuffle = reshuffle !== null && flightDuration !== null;
   const timeline = buildRefillTimeline({
     drawDurations: metrics.map((metric) => metric?.duration ?? 0),
-    reshuffle: reshuffle ? { drawIndex: reshuffle.drawIndex, cardCount: reshuffle.cards.length, flightDuration } : null,
+    reshuffle:
+      reshuffle && flightDuration !== null
+        ? { drawIndex: reshuffle.drawIndex, cardCount: reshuffle.cards.length, flightDuration }
+        : null,
     staggerDelay,
     baseDelay,
     reducedMotion: prefersReducedMotion(),
   });
 
-  return { timeline, flightDuration, measured: metrics.map((metric) => metric !== null) };
+  return {
+    timeline,
+    flightDuration: flightDuration ?? 0,
+    measured: metrics.map((metric) => metric !== null),
+    showsReshuffle,
+  };
 };
 
 export const calculateMultipleDrawAnimationDuration = (
@@ -139,7 +149,7 @@ export const calculateMultipleDrawAnimationDuration = (
 
   const { timeline, measured } = planRefill(playerIndex, handIndices, staggerDelay, baseDelay, reshuffle);
 
-  // Nothing measurable (board not mounted): nothing would animate.
+  // Nothing measurable or shown (board not mounted): nothing would animate.
   return measured.some(Boolean) || timeline.shuffle ? timeline.totalDuration : 0;
 };
 
@@ -166,7 +176,7 @@ export const triggerMultipleDrawAnimations = async (
     return 0;
   }
 
-  const { timeline, flightDuration, measured } = planRefill(
+  const { timeline, flightDuration, measured, showsReshuffle } = planRefill(
     playerIndex,
     handIndices,
     staggerDelay,
@@ -174,7 +184,7 @@ export const triggerMultipleDrawAnimations = async (
     reshuffle,
   );
 
-  if (reshuffle) {
+  if (reshuffle && showsReshuffle) {
     triggerReshuffleAnimations(anim, reshuffle.cards, timeline, flightDuration);
   }
 

@@ -103,8 +103,9 @@ describe('drawAnimationService', () => {
       afterReshuffle?: boolean;
     }[];
     expect(firstDraw).toMatchObject({ initialDelay: 0, afterReshuffle: false });
-    expect(flight.initialDelay).toBe(500);
-    expect(shuffle.initialDelay).toBe(500 + flight.duration);
+    // The Retrait leaves once the first draw has landed, not before.
+    expect(flight.initialDelay).toBe(Math.max(500, firstDraw.duration));
+    expect(shuffle.initialDelay).toBe(flight.initialDelay + flight.duration);
     expect(secondDraw).toMatchObject({ initialDelay: shuffle.initialDelay + shuffle.duration, afterReshuffle: true });
     expect(total).toBe(calculateMultipleDrawAnimationDuration(0, [0, 1], 500, 0, reshuffle));
   });
@@ -115,7 +116,22 @@ describe('drawAnimationService', () => {
     expect(calculateMultipleDrawAnimationDuration(0, [], 500, 0)).toBe(0);
   });
 
-  it('still waits for the Remélange shuffle when no draw can be measured', () => {
+  it('takes no time when neither the draws nor the Remélange can be shown', async () => {
+    const reshuffle = { drawIndex: 1, cards: [{ value: 9, isSkipBo: false }] };
+    const cards = [
+      { value: 4, isSkipBo: false },
+      { value: 5, isSkipBo: false },
+    ];
+
+    expect(calculateMultipleDrawAnimationDuration(0, [0, 1], 500, 0, reshuffle)).toBe(0);
+    expect(await triggerMultipleDrawAnimations({ startAnimation }, 0, cards, [0, 1], 500, 0, reshuffle)).toBe(0);
+    expect(startAnimation).not.toHaveBeenCalled();
+  });
+
+  it('still waits for the Remélange when only the center piles are mounted', () => {
+    const centerArea = document.createElement('div');
+    centerArea.className = 'center-area';
+    document.body.appendChild(centerArea);
     const reshuffle = { drawIndex: 0, cards: [{ value: 9, isSkipBo: false }] };
 
     expect(calculateMultipleDrawAnimationDuration(0, [0], 500, 0, reshuffle)).toBeGreaterThan(0);
