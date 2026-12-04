@@ -46,7 +46,7 @@ See each app/package CLAUDE.md for scoped test commands.
 `DebugStrip` renders only when `import.meta.env.DEV` is true and is wired into both the local and online game screens. Among its actions:
 
 - **Fill build pile** — fills build pile 0 to one card before completion
-- **Drain deck** — leaves one card in the Pioche and moves the rest to the Retrait, to trigger a Remélange on the next refill
+- **Drain deck** — leaves one card in the Pioche and moves the rest to the Retrait, so the next refill of two cards or more triggers a Remélange (a single-card refill just takes the last card)
 - **Win** — immediately ends the game; the winner is whichever player's turn it currently is
 
 In online mode, debug actions are allowed by the server only when `NODE_ENV !== 'production'`.

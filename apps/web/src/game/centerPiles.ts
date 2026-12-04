@@ -25,8 +25,8 @@ export interface CenterPilesView {
  *
  * - a completed build pile lands on the Retrait card by card;
  * - during a Remélange the Retrait empties card by card, top first, and the
- *   Pioche fills as each card lands; the draws dealt after it are counted in
- *   the Pioche until they leave.
+ *   Pioche fills as each card lands;
+ * - every draw is counted in the Pioche until it leaves.
  */
 export const getCenterPilesView = (
   gameState: Pick<GameState, 'deck' | 'completedBuildPiles'>,
@@ -62,8 +62,11 @@ export const getCenterPilesView = (
     activeAnimations.filter((animation) => animation.animationType === 'complete').length + pendingCompletionPlayCount;
 
   const reshuffleFlights = activeAnimations.filter((animation) => animation.animationType === 'reshuffle');
-  const postReshuffleDrawsPending = activeAnimations.filter(
-    (animation) => animation.animationType === 'draw' && animation.afterReshuffle && !animation.hasStarted,
+  // The committed Pioche is already past the refill: a draw still waiting to
+  // leave, from the old Pioche or the reshuffled one, is still in it.
+  const pendingDeckDraws = activeAnimations.filter(
+    (animation) =>
+      animation.animationType === 'draw' && animation.sourceInfo.source === 'deck' && !animation.hasStarted,
   ).length;
 
   // While a Remélange is in flight the real Retrait is whatever has not left
@@ -82,7 +85,7 @@ export const getCenterPilesView = (
     visibleRetreatCount === retreatCards.length ? retreatCards : retreatCards.slice(0, visibleRetreatCount);
   const retreatPreviewStartIndex = Math.max(visibleRetreatCount - RETREAT_PILE_PREVIEW_LIMIT, 0);
 
-  const deckCount = Math.max(gameState.deck.length - reshuffleFlights.length + postReshuffleDrawsPending, 0);
+  const deckCount = Math.max(gameState.deck.length - reshuffleFlights.length + pendingDeckDraws, 0);
   // Keep the deck back visible while draws from the old Pioche are still
   // leaving it. In online mode the server snapshot drops deck.length to 0
   // before the staggered draw animations finish, which would otherwise flash

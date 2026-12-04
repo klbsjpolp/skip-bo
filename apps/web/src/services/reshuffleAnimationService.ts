@@ -64,7 +64,12 @@ export const buildRefillTimeline = ({
   reducedMotion,
 }: RefillTimelineInput): RefillTimeline => {
   const drawIndex = reshuffle ? Math.min(reshuffle.drawIndex, drawDurations.length) : drawDurations.length;
-  const reshuffleStart = baseDelay + drawIndex * staggerDelay;
+  // The Retrait leaves on the next stagger slot, but never before the draws
+  // from the old Pioche have landed: a long draw can outlast the stagger.
+  const reshuffleStart = Math.max(
+    baseDelay + drawIndex * staggerDelay,
+    ...drawDurations.slice(0, drawIndex).map((duration, index) => baseDelay + index * staggerDelay + duration),
+  );
 
   let reshuffleDelays: number[] = [];
   let shuffle: RefillTimeline['shuffle'] = null;
@@ -100,11 +105,11 @@ export const prefersReducedMotion = (): boolean =>
   typeof window.matchMedia === 'function' &&
   window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/** Flight time from the Retrait to the Pioche, or 0 when the board is not mounted. */
-export const getReshuffleFlightDuration = (): number => {
+/** Flight time from the Retrait to the Pioche, or null when the board is not mounted. */
+export const getReshuffleFlightDuration = (): number | null => {
   const centerAreaElement = document.querySelector<HTMLElement>('.center-area');
   if (!centerAreaElement) {
-    return 0;
+    return null;
   }
 
   return calculateAnimationDuration(getRetreatPilePosition(centerAreaElement), getDeckPosition(centerAreaElement));
