@@ -83,20 +83,26 @@
   }
 
   /* Top clearance for the toolbar. In a browser tab this is just the safe-area
-     inset. Installed on iOS 26, the system paints a soft "scroll edge" blur
-     under the status bar that reaches well past the inset (~45pt on a Dynamic
-     Island phone), smearing the New Game / theme buttons; push the content
-     below that band. Only standalone portrait gets it — Safari tabs have no
-     such band, and in landscape iOS hides the status bar (and its blur), so
-     the extra clearance would be dead space the board needs. */
+     inset. Installed on iOS 26 / iPadOS 26, the system paints a soft "scroll
+     edge" blur under the status bar that reaches well past the inset (~45pt on
+     a Dynamic Island phone), smearing the New Game / theme buttons; push the
+     content below that band.
+
+     The band exists only while the status bar is shown, and a shown status bar
+     is exactly what a non-zero top inset reports: iPhone portrait and iPad in
+     both orientations have one, iPhone landscape hides the bar and reports 0.
+     `min(2.75rem, inset * 1000)` turns that into a switch without an
+     orientation or device query — 0 when the inset is 0, the full clearance as
+     soon as it is any positive value. Safari tabs have no such band, hence the
+     standalone + WebKit-touch gate. */
   :root {
     --app-inset-top: env(safe-area-inset-top, 0px);
   }
 
-  @media (display-mode: standalone) and (orientation: portrait) {
+  @media (display-mode: standalone) {
     @supports (-webkit-touch-callout: none) {
       :root {
-        --app-inset-top: calc(env(safe-area-inset-top, 0px) + 2.75rem);
+        --app-inset-top: calc(env(safe-area-inset-top, 0px) + min(2.75rem, env(safe-area-inset-top, 0px) * 1000));
       }
     }
   }
