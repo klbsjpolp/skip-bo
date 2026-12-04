@@ -72,3 +72,12 @@ Dates below are record dates for the log, not guaranteed original implementation
 - Why: it lets the same backend host any turn-based waiting-room game without redeploying game logic, and removes game-core from the server. Trust shifts to the host (acceptable for friendly play; a server-authoritative mode can return for competitive use).
 - Implications: `PROTOCOL_VERSION = 2` (v1 clients rejected at `auth`); the server stores a single opaque host snapshot for host reconnection only; guests resync from the host; hidden-information redaction happens on the host, never the server. Code moved into `packages/realtime-core` (generic protocol/DTOs) and `packages/skipbo-runtime` (Skip-Bo rules + redaction); `packages/multiplayer-protocol` was removed.
 - Related docs: [online-multiplayer.md](online-multiplayer.md), [../protocols/realtime-events.md](../protocols/realtime-events.md), [source-of-truth.md](source-of-truth.md)
+
+## D-008: Drawn Cards Are Read From The Reducer's Result
+
+- Status: accepted
+- Recorded: 2026-12-03
+- Decision: draw animations show the cards the reducer actually dealt, read from the post-move state at the planned hand slots. Refill plans (`planHandRefill`, `planPostPlayRefill`, `planStartOfTurnDraw`) only say _where_ cards land and _whether_ a Remélange (see [GLOSSARY.md](../../GLOSSARY.md)) happens; they never predict _which_ cards, and they never shuffle.
+- Why: the reducer shuffles the Retrait into the Pioche with its own randomness. A plan that shuffled its own copy animated different cards from the ones dealt, so the human player could see one card fly into the hand and another one land. The alternative, carrying the shuffled order inside the action, would put randomness computed outside the reducer into game-core actions and the host runtime.
+- Implications: local callers apply the move first (or compute the next state themselves) and animate from it, exactly like the online path already infers draws from successive views (D-003). The local machine's draw and bot actors return the next state they animated, so the reducer runs once per move.
+- Related docs: [runtime-invariants.md](runtime-invariants.md), [online-multiplayer.md](online-multiplayer.md)
