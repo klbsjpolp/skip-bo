@@ -13,6 +13,7 @@ describe('createDebugActions', () => {
     actions.debugFillHandSkipBo();
     actions.debugClearStockPile();
     actions.debugClearAiStockPile();
+    actions.debugDrainDeck();
     actions.debugWin();
 
     expect(send.mock.calls.map(([action]) => action)).toEqual([
@@ -20,6 +21,7 @@ describe('createDebugActions', () => {
       { type: 'DEBUG_FILL_HAND_SKIPBO' },
       { type: 'DEBUG_CLEAR_STOCK_PILE' },
       { type: 'DEBUG_CLEAR_AI_STOCK_PILE' },
+      { type: 'DEBUG_DRAIN_DECK' },
       { type: 'DEBUG_WIN' },
     ]);
   });

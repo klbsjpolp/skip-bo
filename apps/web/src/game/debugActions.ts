@@ -13,6 +13,7 @@ export interface DebugActions {
   debugFillHandSkipBo: () => void;
   debugClearStockPile: () => void;
   debugClearAiStockPile: () => void;
+  debugDrainDeck: () => void;
   debugWin: () => void;
 }
 
@@ -21,6 +22,7 @@ export const createDebugActions = (send: (action: GameAction) => void): DebugAct
   debugFillHandSkipBo: () => send({ type: 'DEBUG_FILL_HAND_SKIPBO' }),
   debugClearStockPile: () => send({ type: 'DEBUG_CLEAR_STOCK_PILE' }),
   debugClearAiStockPile: () => send({ type: 'DEBUG_CLEAR_AI_STOCK_PILE' }),
+  debugDrainDeck: () => send({ type: 'DEBUG_DRAIN_DECK' }),
   debugWin: () => send({ type: 'DEBUG_WIN' }),
 });
 

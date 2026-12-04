@@ -24,6 +24,19 @@ describe('DEBUG_FILL_BUILD_PILE action', () => {
   });
 });
 
+describe('DEBUG_DRAIN_DECK action', () => {
+  it('leaves one card in the Pioche and moves the rest onto the Retrait', () => {
+    const state = initialGameState();
+    const deck = state.deck.map((card) => ({ ...card }));
+    state.completedBuildPiles = [{ value: 4, isSkipBo: false }];
+
+    const next = gameReducer(state, { type: 'DEBUG_DRAIN_DECK' });
+
+    expect(next.deck).toEqual(deck.slice(0, 1));
+    expect(next.completedBuildPiles).toEqual([{ value: 4, isSkipBo: false }, ...deck.slice(1)]);
+  });
+});
+
 describe('DEBUG_SET_AI_HAND action', () => {
   it('sets the AI hand to provided values and pads to hand size', () => {
     const state = initialGameState();

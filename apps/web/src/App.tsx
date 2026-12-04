@@ -93,6 +93,7 @@ function LocalGameScreen({
     debugFillHandSkipBo,
     debugClearStockPile,
     debugClearAiStockPile,
+    debugDrainDeck,
     debugWin,
     discardCard,
     gameState,
@@ -145,6 +146,7 @@ function LocalGameScreen({
           debugFillHandSkipBo={debugFillHandSkipBo}
           debugClearStockPile={debugClearStockPile}
           debugClearAiStockPile={debugClearAiStockPile}
+          debugDrainDeck={debugDrainDeck}
           debugWin={debugWin}
         />
       }
