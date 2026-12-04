@@ -5,12 +5,16 @@ import type { Card } from '@skipbo/game-core';
 import { CardAnimationContext } from './useCardAnimation';
 import { useAnimationDriver, type AnimationDriver } from '@/services/animationDriver';
 
+export type AnimationSource = 'hand' | 'stock' | 'discard' | 'deck' | 'build' | 'retreat';
+
 export interface CardAnimationData {
   id: string;
   card: Card;
   startPosition: { x: number; y: number };
   endPosition: { x: number; y: number };
-  animationType: 'play' | 'discard' | 'draw' | 'complete';
+  // 'reshuffle' flies a Retrait card to the Pioche during a Remélange;
+  // 'shuffle' is a card-less marker for the Pioche's shuffle that follows.
+  animationType: 'play' | 'discard' | 'draw' | 'complete' | 'reshuffle' | 'shuffle';
   sourceRevealed: boolean; // Whether the card starts face-up or face-down
   targetRevealed: boolean; // Whether the card ends face-up or face-down
   initialDelay: number;
@@ -25,16 +29,18 @@ export interface CardAnimationData {
   targetPileLength?: number;
   // True once AnimatedCard has started the WAAPI travel (initialDelay elapsed).
   hasStarted?: boolean;
+  // A draw dealt from the Pioche after a Remélange in the same refill.
+  afterReshuffle?: boolean;
   // Source information to identify which card should be hidden
   sourceInfo: {
     playerIndex: number;
-    source: 'hand' | 'stock' | 'discard' | 'deck' | 'build';
+    source: AnimationSource;
     index: number;
     discardPileIndex?: number;
   };
   targetInfo?: {
     playerIndex: number;
-    source: 'hand' | 'stock' | 'discard' | 'deck' | 'build';
+    source: AnimationSource;
     index: number;
     discardPileIndex?: number;
   };
@@ -47,7 +53,7 @@ export interface AnimationContextType {
   markAnimationStarted: (id: string) => void;
   isCardBeingAnimated: (
     playerIndex: number,
-    source: 'hand' | 'stock' | 'discard' | 'deck' | 'build',
+    source: AnimationSource,
     index: number,
     discardPileIndex?: number,
   ) => boolean;
@@ -122,12 +128,7 @@ export const CardAnimationProvider: FC<CardAnimationProviderProps> = ({ children
   }, []);
 
   const isCardBeingAnimated = useCallback(
-    (
-      playerIndex: number,
-      source: 'hand' | 'stock' | 'discard' | 'deck' | 'build',
-      index: number,
-      discardPileIndex?: number,
-    ) => {
+    (playerIndex: number, source: AnimationSource, index: number, discardPileIndex?: number) => {
       return activeAnimations.some((animation) => {
         const sourceInfo = animation.sourceInfo;
         return (

@@ -81,6 +81,34 @@ describe('drawAnimationService', () => {
     expect(startAnimation).not.toHaveBeenCalled();
   });
 
+  it('plays the Remélange between the draws the old Pioche covers and the rest', async () => {
+    mountBoard();
+    const retreat = document.createElement('div');
+    retreat.setAttribute('data-retreat-pile', '');
+    setElementRect(retreat, createRect(600, 120, 80, 120));
+    document.querySelector('.center-area')?.appendChild(retreat);
+    const cards = [
+      { value: 4, isSkipBo: false },
+      { value: 5, isSkipBo: false },
+    ];
+    const reshuffle = { drawIndex: 1, cards: [{ value: 9, isSkipBo: false }] };
+
+    const total = await triggerMultipleDrawAnimations({ startAnimation }, 0, cards, [0, 1], 500, 0, reshuffle);
+
+    const calls = startAnimation.mock.calls.map(([animation]) => animation as unknown as Record<string, unknown>);
+    expect(calls.map((animation) => animation.animationType)).toEqual(['reshuffle', 'shuffle', 'draw', 'draw']);
+    const [flight, shuffle, firstDraw, secondDraw] = calls as {
+      initialDelay: number;
+      duration: number;
+      afterReshuffle?: boolean;
+    }[];
+    expect(firstDraw).toMatchObject({ initialDelay: 0, afterReshuffle: false });
+    expect(flight.initialDelay).toBe(500);
+    expect(shuffle.initialDelay).toBe(500 + flight.duration);
+    expect(secondDraw).toMatchObject({ initialDelay: shuffle.initialDelay + shuffle.duration, afterReshuffle: true });
+    expect(total).toBe(calculateMultipleDrawAnimationDuration(0, [0, 1], 500, 0, reshuffle));
+  });
+
   it('rejects mismatched cards/indices input', async () => {
     mountBoard();
     const total = await triggerMultipleDrawAnimations({ startAnimation }, 0, [{ value: 4, isSkipBo: false }], [0, 1]);

@@ -32,8 +32,9 @@ describe('createAnimationDriver', () => {
     expect(driver.animateMove(state, { type: 'PLAY_CARD', buildPile: 0 })).toBe(11);
     expect(triggerAIAnimation).toHaveBeenCalledWith(primitives, state, { type: 'PLAY_CARD', buildPile: 0 }, undefined);
 
-    await expect(driver.animateDraws(0, cards, [0], 500, 100)).resolves.toBe(33);
-    expect(triggerMultipleDrawAnimations).toHaveBeenCalledWith(primitives, 0, cards, [0], 500, 100);
+    const reshuffle = { drawIndex: 0, cards };
+    await expect(driver.animateDraws(0, cards, [0], 500, 100, reshuffle)).resolves.toBe(33);
+    expect(triggerMultipleDrawAnimations).toHaveBeenCalledWith(primitives, 0, cards, [0], 500, 100, reshuffle);
 
     expect(driver.calculateDrawsDuration(0, [0])).toBe(22);
     expect(calculateMultipleDrawAnimationDuration).toHaveBeenCalledWith(0, [0]);

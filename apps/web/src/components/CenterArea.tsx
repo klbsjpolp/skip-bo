@@ -6,7 +6,8 @@ import { BUILD_KEYS } from '@/game/keyboardActions';
 import { cn } from '@/lib/utils';
 import { useCardAnimation } from '@/contexts/useCardAnimation.ts';
 import { useDrag } from '@/contexts/useDrag';
-import { getRetreatPileAngle, RETREAT_PILE_PREVIEW_LIMIT } from '@skipbo/game-core';
+import { getRetreatPileAngle } from '@skipbo/game-core';
+import { getCenterPilesView } from '@/game/centerPiles';
 
 interface CenterAreaProps {
   gameState: GameState;
@@ -18,58 +19,23 @@ export function CenterArea({ gameState, playCard, canPlayCard }: CenterAreaProps
   const { activeAnimations } = useCardAnimation();
   const { session: dragSession } = useDrag();
   const isDragActive = dragSession !== null;
-  // A settled "play" animation whose targetPileLength is 0 means the play
-  // landed on a build pile that was just cleared by completion — i.e. the
-  // card it carries is already in completedBuildPiles in the committed view.
-  // Hide it on the retreat pile until the play animation lands; otherwise it
-  // flashes there before the play animation visually delivers it. This
-  // closes the microtask gap that exists when the snapshot handler registers
-  // the play animation before the completion animations (e.g. in older paths
-  // or any future caller that doesn't batch them in one tick).
-  //
-  // When matching 'complete' animations are already registered for the same
-  // build pile, the play card is conceptually one of the cards being
-  // retreated (it ends up in completedBuildPiles right behind the others),
-  // so it would be double-counted with the 'complete' count below — skip it.
-  const pendingCompletionPlayCount = activeAnimations.filter(
-    (animation) =>
-      animation.animationType === 'play' &&
-      animation.targetSettledInState &&
-      animation.targetInfo?.source === 'build' &&
-      animation.targetPileLength === 0 &&
-      !activeAnimations.some(
-        (other) =>
-          other.animationType === 'complete' &&
-          other.sourceInfo.source === 'build' &&
-          other.sourceInfo.index === animation.targetInfo?.index,
-      ),
-  ).length;
-  const pendingRetreatCardsCount =
-    activeAnimations.filter((animation) => animation.animationType === 'complete').length + pendingCompletionPlayCount;
-  // Keep the deck back visible while draw animations are still leaving the
-  // deck. In online mode the server snapshot drops deck.length to 0 before
-  // the staggered draw animations finish, which would otherwise flash "Vide".
-  const deckIsDealing = activeAnimations.some(
-    (animation) => animation.sourceInfo.source === 'deck' && !animation.hasStarted,
-  );
-  const visibleCompletedBuildPileCount = Math.max(gameState.completedBuildPiles.length - pendingRetreatCardsCount, 0);
-  const visibleCompletedBuildPiles =
-    visibleCompletedBuildPileCount === gameState.completedBuildPiles.length
-      ? gameState.completedBuildPiles
-      : gameState.completedBuildPiles.slice(0, visibleCompletedBuildPileCount);
-  const retreatPreviewStartIndex = Math.max(visibleCompletedBuildPileCount - RETREAT_PILE_PREVIEW_LIMIT, 0);
-  const retreatPreviewCards = visibleCompletedBuildPiles.slice(-RETREAT_PILE_PREVIEW_LIMIT);
+  const { deckCount, showDeckBack, isShuffling, retreatCount, retreatPreviewCards, retreatPreviewStartIndex } =
+    getCenterPilesView(gameState, activeAnimations);
 
   return (
     <div className="center-area" data-testid="center-area">
       <div className="bg-layer" />
       <div className="content-layer flex items-center gap-1 lg:gap-4 h-full flex-wrap">
-        <div className="flex items-center gap-2 lg:gap-4" data-testid="center-deck-section">
+        <div
+          className="flex items-center gap-2 lg:gap-4"
+          data-testid="center-deck-section"
+          data-shuffling={isShuffling ? 'true' : undefined}
+        >
           <h2 className="min-w-fit vertical-text" data-testid="center-deck-title">
-            Pioche ({gameState.deck.length})
+            Pioche ({deckCount})
           </h2>
           <div className="deck">
-            {gameState.deck.length > 0 || deckIsDealing ? (
+            {showDeckBack ? (
               <Card hint="Deck" card={{ value: 0, isSkipBo: false }} isRevealed={false} canBeGrabbed={false} />
             ) : (
               <EmptyCard canDropCard={false} />
@@ -206,13 +172,13 @@ export function CenterArea({ gameState, playCard, canPlayCard }: CenterAreaProps
 
         <div className="flex items-center gap-2 lg:gap-4" data-testid="center-retreat-section">
           <h2 className="min-w-fit vertical-text" data-testid="retreat-pile-title">
-            Retrait ({gameState.completedBuildPiles.length})
+            Retrait ({retreatCount})
           </h2>
           <div
             className="retreat-pile-stack"
             data-retreat-pile
             data-testid="retreat-pile"
-            aria-label={`Pile de retrait (${gameState.completedBuildPiles.length})`}
+            aria-label={`Pile de retrait (${retreatCount})`}
           >
             {retreatPreviewCards.length > 0 ? (
               retreatPreviewCards.map((card, index) => {

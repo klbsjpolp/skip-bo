@@ -161,7 +161,10 @@ describe('gameMachine draw actor across a Remélange', () => {
     const dealt = output.nextG.players[0].hand;
     expect(output.action).toEqual({ type: 'DRAW', count: 5 });
     expect(output.nextG.completedBuildPiles).toEqual([]);
-    expect(driver.animateDraws).toHaveBeenCalledWith(0, dealt, [0, 1, 2, 3, 4]);
+    expect(driver.animateDraws).toHaveBeenCalledWith(0, dealt, [0, 1, 2, 3, 4], 500, 0, {
+      drawIndex: 1,
+      cards: G.completedBuildPiles,
+    });
     expect(dealt[0]).toEqual(card(7));
   });
 });

@@ -70,7 +70,7 @@ export function useSkipBoGame() {
       }
 
       const { completedBuildPileCards } = intent;
-      const refillHandIndices: number[] = intent.refillPlan.handIndices;
+      const { handIndices: refillHandIndices, reshuffle } = intent.refillPlan;
 
       interactionLockRef.current = true;
 
@@ -91,7 +91,13 @@ export function useSkipBoGame() {
       const refillBaseDelay = completedBuildPileCards ? completionAnimationDuration : playAnimationDuration;
       const drawAnimationDuration =
         refillHandIndices.length > 0
-          ? driver.calculateDrawsDuration(currentState.currentPlayerIndex, refillHandIndices, 500, refillBaseDelay)
+          ? driver.calculateDrawsDuration(
+              currentState.currentPlayerIndex,
+              refillHandIndices,
+              500,
+              refillBaseDelay,
+              reshuffle,
+            )
           : 0;
 
       // Dispatch immediately. The xstate machine transitions to
@@ -111,7 +117,14 @@ export function useSkipBoGame() {
       );
       if (refillCards.length > 0) {
         void driver
-          .animateDraws(currentState.currentPlayerIndex, refillCards, refillHandIndices, 500, refillBaseDelay)
+          .animateDraws(
+            currentState.currentPlayerIndex,
+            refillCards,
+            refillHandIndices,
+            500,
+            refillBaseDelay,
+            reshuffle,
+          )
           .catch((error) => {
             console.warn('Draw animation failed, continuing with game logic:', error);
           });
