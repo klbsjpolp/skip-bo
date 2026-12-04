@@ -70,6 +70,16 @@ export const waitForStableUi = async (page: Page, fixture: UiFixtureName) => {
     if ('fonts' in document) {
       await document.fonts.ready;
     }
+    // A web font that just swapped in has already relaid out its text, but
+    // ResizeObserver-driven fixes (GameStatusMessage's fit-to-width scale) only
+    // run in the next rendering update, after layout and before paint. Until
+    // then a forced layout from a test sees the unfitted state, and nothing
+    // orders `fonts.ready` after that update. A rAF callback runs *before* its
+    // frame's observers, so wait for the second one: by then a whole rendering
+    // update, observers included, has completed.
+    await new Promise<void>((resolve) => {
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+    });
   });
 };
 
