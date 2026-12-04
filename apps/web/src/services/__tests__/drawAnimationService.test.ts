@@ -109,6 +109,18 @@ describe('drawAnimationService', () => {
     expect(total).toBe(calculateMultipleDrawAnimationDuration(0, [0, 1], 500, 0, reshuffle));
   });
 
+  it('needs no time when no hand slot is refilled', () => {
+    mountBoard();
+
+    expect(calculateMultipleDrawAnimationDuration(0, [], 500, 0)).toBe(0);
+  });
+
+  it('still waits for the Remélange shuffle when no draw can be measured', () => {
+    const reshuffle = { drawIndex: 0, cards: [{ value: 9, isSkipBo: false }] };
+
+    expect(calculateMultipleDrawAnimationDuration(0, [0], 500, 0, reshuffle)).toBeGreaterThan(0);
+  });
+
   it('rejects mismatched cards/indices input', async () => {
     mountBoard();
     const total = await triggerMultipleDrawAnimations({ startAnimation }, 0, [{ value: 4, isSkipBo: false }], [0, 1]);

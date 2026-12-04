@@ -198,4 +198,35 @@ describe('CenterArea', () => {
     expect(buildPile?.querySelector('.card[data-value="12"]')).toBeNull();
     expect(buildPile?.querySelector('.empty-card')).not.toBeNull();
   });
+
+  test('marks the Pioche as shuffling while the Remélange shuffle is under way', () => {
+    const gameState = { ...createGameState([]), deck: [card(3), card(4)] };
+    const shuffle: CardAnimationData = {
+      id: 'shuffle',
+      card: card(0),
+      startPosition: { x: 0, y: 0 },
+      endPosition: { x: 0, y: 0 },
+      animationType: 'shuffle',
+      sourceRevealed: false,
+      targetRevealed: false,
+      initialDelay: 0,
+      duration: 250,
+      hasStarted: true,
+      sourceInfo: { playerIndex: -1, source: 'deck', index: -1 },
+    };
+
+    const { rerender } = renderCenterArea(gameState, [shuffle]);
+    expect(screen.getByTestId('center-deck-section').getAttribute('data-shuffling')).toBe('true');
+
+    rerender(
+      <CardAnimationContext.Provider value={createAnimationContext([])}>
+        <CenterArea
+          gameState={gameState}
+          playCard={vi.fn(async () => ({ success: true, message: 'ok' }))}
+          canPlayCard={vi.fn(() => false)}
+        />
+      </CardAnimationContext.Provider>,
+    );
+    expect(screen.getByTestId('center-deck-section').hasAttribute('data-shuffling')).toBe(false);
+  });
 });
