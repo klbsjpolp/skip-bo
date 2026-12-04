@@ -1,57 +1,59 @@
 import type { Card, GameState, Player } from '../types/index.js';
+import { getCompletedBuildPileCards } from './retreatPile.js';
 import { shuffleInPlace } from './shuffle.js';
 
-export interface HandRefillAnimationPlan {
+/**
+ * A Remélange the refill triggers: the Retrait is poured into the Pioche and
+ * shuffled once the Pioche runs out mid-draw.
+ */
+export interface HandRefillReshuffle {
+  /** How many draws come out of the Pioche before the Remélange happens. */
+  drawIndex: number;
+  /** The Retrait as it stands when it is poured back, bottom card first. */
   cards: Card[];
+}
+
+/**
+ * Where a refill lands and whether it reshuffles — never *which* cards: the
+ * reducer shuffles with its own randomness, so the dealt cards are read from
+ * its result (`readDrawnCards`). See decision D-008.
+ */
+export interface HandRefillAnimationPlan {
+  /** Hand slots the refill fills, in draw order. */
   handIndices: number[];
+  /** The Remélange this refill triggers, or null when the Pioche suffices. */
+  reshuffle: HandRefillReshuffle | null;
 }
 
 export const planHandRefill = (
-  hand: (Card | null)[],
-  deck: Card[],
-  completedBuildPiles: Card[],
+  hand: readonly (Card | null)[],
+  deck: readonly Card[],
+  completedBuildPiles: readonly Card[],
 ): HandRefillAnimationPlan => {
-  const handCopy = [...hand];
-  const cards: Card[] = [];
-  const handIndices: number[] = [];
-  let remainingToDraw = Math.min(
-    handCopy.filter((card) => card === null).length,
-    deck.length + completedBuildPiles.length,
-  );
+  const emptySlots = hand.flatMap((card, index) => (card === null ? [index] : []));
+  const drawCount = Math.min(emptySlots.length, deck.length + completedBuildPiles.length);
 
-  if (remainingToDraw === 0) {
-    return { cards, handIndices };
+  if (drawCount === 0) {
+    return { handIndices: [], reshuffle: null };
   }
 
-  const deckCopy = [...deck];
+  // refillHand fills empty slots left to right, first from the Pioche, then —
+  // after the Remélange — again from the left, so the slots are simply the
+  // first `drawCount` empty ones.
+  const reshuffle =
+    drawCount > deck.length && completedBuildPiles.length > 0
+      ? { drawIndex: deck.length, cards: completedBuildPiles.map((card) => ({ ...card })) }
+      : null;
 
-  for (let i = 0; i < handCopy.length && remainingToDraw > 0; i++) {
-    if (handCopy[i] === null && deckCopy.length > 0) {
-      const nextCard = deckCopy.shift()!;
-      cards.push(nextCard);
-      handIndices.push(i);
-      handCopy[i] = nextCard;
-      remainingToDraw--;
-    }
-  }
-
-  if (remainingToDraw > 0 && completedBuildPiles.length > 0) {
-    deckCopy.push(...completedBuildPiles);
-    shuffleInPlace(deckCopy);
-
-    for (let i = 0; i < handCopy.length && remainingToDraw > 0; i++) {
-      if (handCopy[i] === null && deckCopy.length > 0) {
-        const nextCard = deckCopy.shift()!;
-        cards.push(nextCard);
-        handIndices.push(i);
-        handCopy[i] = nextCard;
-        remainingToDraw--;
-      }
-    }
-  }
-
-  return { cards, handIndices };
+  return { handIndices: emptySlots.slice(0, drawCount), reshuffle };
 };
+
+/** The cards the reducer dealt into `handIndices`, read from the post-refill hand. */
+export const readDrawnCards = (hand: readonly (Card | null)[], handIndices: readonly number[]): Card[] =>
+  handIndices.flatMap((handIndex) => {
+    const card = hand[handIndex];
+    return card ? [{ ...card }] : [];
+  });
 
 /**
  * True when playing the currently selected card would leave the active
@@ -72,22 +74,24 @@ export const willPlayCardEmptyHand = (state: GameState): boolean => {
 
 /**
  * Refill plan for the hand as it will look after the currently selected hand
- * card has been played. Callers use it to animate the empty-hand refill that
- * the reducer performs inside PLAY_CARD; it is only meaningful when
- * `willPlayCardEmptyHand(state)` is true. Returns an empty plan when the
- * selection is not a hand card.
+ * card has been played on `buildPile`. Callers use it to animate the
+ * empty-hand refill that the reducer performs inside PLAY_CARD; it is only
+ * meaningful when `willPlayCardEmptyHand(state)` is true. A pile this very play
+ * completes joins the Retrait before the refill, so it is part of any
+ * Remélange. Returns an empty plan when the selection is not a hand card.
  */
-export const planPostPlayRefill = (state: GameState): HandRefillAnimationPlan => {
+export const planPostPlayRefill = (state: GameState, buildPile: number): HandRefillAnimationPlan => {
   const selectedCard = state.selectedCard;
   if (!selectedCard || selectedCard.source !== 'hand') {
-    return { cards: [], handIndices: [] };
+    return { handIndices: [], reshuffle: null };
   }
 
   const player = state.players[state.currentPlayerIndex];
   const handAfterPlay = [...player.hand];
   handAfterPlay[selectedCard.index] = null;
+  const completedByPlay = getCompletedBuildPileCards(state, buildPile) ?? [];
 
-  return planHandRefill(handAfterPlay, state.deck, state.completedBuildPiles);
+  return planHandRefill(handAfterPlay, state.deck, [...state.completedBuildPiles, ...completedByPlay]);
 };
 
 /**

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createActor, waitFor } from 'xstate';
+import { createActor, toPromise, waitFor, type AnyActorLogic } from 'xstate';
 
-import type { Card } from '@skipbo/game-core';
+import { initialGameState, type Card, type GameAction, type GameState } from '@skipbo/game-core';
 
 import { gameMachine } from '@/state/gameMachine';
 import type { AnimationDriver } from '@/services/animationDriver';
@@ -140,5 +140,28 @@ describe('gameMachine with an injected AnimationDriver', () => {
     expect(refillCall[2].length).toBeGreaterThan(0); // refilled hand slots
     // The card actually landed on the build pile.
     expect(actor.getSnapshot().context.G.buildPiles[0].length).toBeGreaterThan(0);
+  });
+});
+
+describe('gameMachine draw actor across a Remélange', () => {
+  it('animates exactly the cards the reducer dealt and hands back that state (D-008)', async () => {
+    const driver = makeDriver();
+    const G = initialGameState();
+    G.currentPlayerIndex = 0;
+    G.players[0].hand = [null, null, null, null, null];
+    G.deck = [card(7)];
+    G.completedBuildPiles = Array.from({ length: 12 }, (_, i) => card(i + 1));
+
+    const drawActor = createActor(gameMachine.implementations.actors.drawService as AnyActorLogic, {
+      input: { G, driver, debugAiHand: null },
+    });
+    drawActor.start();
+    const output = (await toPromise(drawActor)) as { action: GameAction; nextG: GameState };
+
+    const dealt = output.nextG.players[0].hand;
+    expect(output.action).toEqual({ type: 'DRAW', count: 5 });
+    expect(output.nextG.completedBuildPiles).toEqual([]);
+    expect(driver.animateDraws).toHaveBeenCalledWith(0, dealt, [0, 1, 2, 3, 4]);
+    expect(dealt[0]).toEqual(card(7));
   });
 });

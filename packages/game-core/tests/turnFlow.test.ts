@@ -19,7 +19,7 @@ describe('planStartOfTurnDraw', () => {
 
     expect(action).toEqual({ type: 'DRAW', count: 3 });
     expect(plan.handIndices).toEqual([1, 2, 4]);
-    expect(plan.cards).toEqual(state.deck);
+    expect(plan.reshuffle).toBeNull();
   });
 
   it('plans a zero-card draw when the hand is already full', () => {
@@ -32,6 +32,6 @@ describe('planStartOfTurnDraw', () => {
     const { action, plan } = planStartOfTurnDraw(state);
 
     expect(action).toEqual({ type: 'DRAW', count: 0 });
-    expect(plan).toEqual({ cards: [], handIndices: [] });
+    expect(plan).toEqual({ handIndices: [], reshuffle: null });
   });
 });

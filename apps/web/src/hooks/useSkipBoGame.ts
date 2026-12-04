@@ -1,6 +1,6 @@
 import React, { useCallback, useRef } from 'react';
 import { useMachine } from '@xstate/react';
-import { canPlayCard, type Card, type GameState, type MoveResult } from '@skipbo/game-core';
+import { canPlayCard, readDrawnCards, type Card, type GameState, type MoveResult } from '@skipbo/game-core';
 import { gameMachine } from '@/state/gameMachine';
 import { useDebugActions } from '@/game/debugActions';
 import { preparePlayCardIntent, prepareDiscardCardIntent } from '@/game/moveIntents';
@@ -70,7 +70,6 @@ export function useSkipBoGame() {
       }
 
       const { completedBuildPileCards } = intent;
-      const refillCards: Card[] = intent.refillPlan.cards;
       const refillHandIndices: number[] = intent.refillPlan.handIndices;
 
       interactionLockRef.current = true;
@@ -104,6 +103,12 @@ export function useSkipBoGame() {
         animationDuration: Math.max(completionAnimationDuration, drawAnimationDuration),
       });
 
+      // The reducer dealt the refill (shuffling the Retrait in if it had to), so
+      // animate the cards it actually dealt rather than predicting them (D-008).
+      const refillCards = readDrawnCards(
+        actorRef.getSnapshot().context.G.players[currentState.currentPlayerIndex].hand,
+        refillHandIndices,
+      );
       if (refillCards.length > 0) {
         void driver
           .animateDraws(currentState.currentPlayerIndex, refillCards, refillHandIndices, 500, refillBaseDelay)
@@ -114,7 +119,7 @@ export function useSkipBoGame() {
       interactionLockRef.current = false;
       return { success: true, message: 'Carte jouée' };
     },
-    [dispatch, isInteractionBlocked, driver],
+    [dispatch, isInteractionBlocked, driver, actorRef],
   );
 
   const discardCard = useCallback(

@@ -24,7 +24,7 @@ export type PlayCardIntent =
       selectedCard: SelectedCard;
       /** Whether this play empties the hand and triggers the reducer's refill. */
       willEmptyHand: boolean;
-      /** Cards/slots the empty-hand refill will fill (empty plan when none). */
+      /** Slots the empty-hand refill will fill, and any Remélange (empty plan when none). */
       refillPlan: HandRefillAnimationPlan;
       /** The 12 cards retreating off the pile when this play completes it, else null. */
       completedBuildPileCards: Card[] | null;
@@ -47,7 +47,7 @@ export const preparePlayCardIntent = (state: GameState, buildPile: number): Play
     valid: true,
     selectedCard: state.selectedCard,
     willEmptyHand,
-    refillPlan: willEmptyHand ? planPostPlayRefill(state) : { cards: [], handIndices: [] },
+    refillPlan: willEmptyHand ? planPostPlayRefill(state, buildPile) : { handIndices: [], reshuffle: null },
     completedBuildPileCards: getCompletedBuildPileCards(state, buildPile),
   };
 };

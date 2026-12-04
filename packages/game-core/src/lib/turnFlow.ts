@@ -5,7 +5,7 @@ import { planHandRefill, type HandRefillAnimationPlan } from './handRefill.js';
 export interface StartOfTurnDraw {
   /** The reducer action that performs the start-of-turn draw. */
   action: Extract<GameAction, { type: 'DRAW' }>;
-  /** The cards/slots that draw will fill, for animation. */
+  /** The slots that draw will fill and any Remélange, for animation. */
   plan: HandRefillAnimationPlan;
 }
 
@@ -21,5 +21,5 @@ export const planStartOfTurnDraw = (state: GameState): StartOfTurnDraw => {
   const activePlayer = state.players[state.currentPlayerIndex];
   const plan = planHandRefill(activePlayer.hand, state.deck, state.completedBuildPiles);
 
-  return { action: { type: 'DRAW', count: plan.cards.length }, plan };
+  return { action: { type: 'DRAW', count: plan.handIndices.length }, plan };
 };
