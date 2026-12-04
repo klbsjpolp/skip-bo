@@ -29,6 +29,61 @@
     /* Cards moving from build pile to retreat pile */
     filter: brightness(1.08) saturate(1.02);
   }
+
+  .animation-reshuffle {
+    /* Retrait cards poured back into the Pioche during a Remélange */
+    filter: brightness(1.05) saturate(0.95);
+  }
+
+  /* The Pioche's shuffle once the last Retrait card has landed (a 'shuffle'
+     marker animation sets data-shuffling). Reduced motion swaps the sideways
+     riffle for a fade-and-pulse of the Pioche and its count. Durations match
+     SHUFFLE_DURATION_MS / REDUCED_MOTION_SHUFFLE_DURATION_MS. */
+  [data-shuffling] .deck > .card {
+    animation: deck-shuffle 250ms ease-in-out;
+
+    @variant motion-reduce {
+      animation: deck-shuffle-reduced 300ms ease-in-out;
+    }
+  }
+
+  [data-shuffling] [data-testid='center-deck-title'] {
+    @variant motion-reduce {
+      animation: deck-shuffle-reduced 300ms ease-in-out;
+    }
+  }
+}
+
+@keyframes deck-shuffle {
+  0%,
+  100% {
+    translate: 0 0;
+    rotate: 0deg;
+  }
+  25% {
+    translate: -12% 0;
+    rotate: -4deg;
+  }
+  50% {
+    translate: 10% 0;
+    rotate: 3deg;
+  }
+  75% {
+    translate: -5% 0;
+    rotate: -1.5deg;
+  }
+}
+
+@keyframes deck-shuffle-reduced {
+  0%,
+  100% {
+    opacity: 1;
+    scale: 1;
+  }
+  50% {
+    opacity: 0.55;
+    scale: 1.04;
+  }
 }
 
 /* Radix popper-content animations (Select, Popover, DropdownMenu, etc.).

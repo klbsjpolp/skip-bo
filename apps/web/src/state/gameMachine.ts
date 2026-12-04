@@ -349,7 +349,7 @@ export const gameMachine = createMachine(
           // Then trigger draw animations for the hand refill, showing the
           // cards the reducer actually dealt.
           if (input.G.selectedCard?.source === 'hand') {
-            const { handIndices } = planPostPlayRefill(input.G, action.buildPile);
+            const { handIndices, reshuffle } = planPostPlayRefill(input.G, action.buildPile);
             const cards = readDrawnCards(nextG.players[input.G.currentPlayerIndex].hand, handIndices);
 
             if (cards.length > 0) {
@@ -361,6 +361,7 @@ export const gameMachine = createMachine(
                   handIndices,
                   500,
                   completionAnimationDuration,
+                  reshuffle,
                 ),
               );
             }
@@ -404,7 +405,14 @@ export const gameMachine = createMachine(
           let animationDuration = 0;
 
           if (cards.length > 0) {
-            animationDuration = await input.driver.animateDraws(gameState.currentPlayerIndex, cards, plan.handIndices);
+            animationDuration = await input.driver.animateDraws(
+              gameState.currentPlayerIndex,
+              cards,
+              plan.handIndices,
+              500,
+              0,
+              plan.reshuffle,
+            );
           }
 
           return { action, nextG, animationDuration } satisfies ActorOutput;

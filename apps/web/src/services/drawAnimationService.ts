@@ -1,4 +1,4 @@
-import type { Card } from '@skipbo/game-core';
+import type { Card, HandRefillReshuffle } from '@skipbo/game-core';
 import {
   calculateAnimationDuration,
   getDeckPosition,
@@ -6,6 +6,13 @@ import {
   getHandSlotLayoutPosition,
 } from '@/utils/cardPositions';
 import type { CardAnimationData } from '@/contexts/CardAnimationContext.tsx';
+import {
+  buildRefillTimeline,
+  getReshuffleFlightDuration,
+  prefersReducedMotion,
+  triggerReshuffleAnimations,
+  type RefillTimeline,
+} from '@/services/reshuffleAnimationService';
 
 type DrawAnimationPrimitives = { startAnimation: (animationData: Omit<CardAnimationData, 'id'>) => string };
 
@@ -59,6 +66,7 @@ const triggerDrawAnimation = (
   card: Card,
   handIndex: number,
   initialDelay: number = 0,
+  afterReshuffle: boolean = false,
 ): { duration: number; animationId: string } => {
   const metrics = getDrawAnimationMetrics(playerIndex, handIndex);
   if (!metrics) {
@@ -76,6 +84,7 @@ const triggerDrawAnimation = (
       animationType: 'draw',
       initialDelay,
       duration: metrics.duration,
+      afterReshuffle,
       sourceInfo: {
         playerIndex,
         source: 'deck',
@@ -92,22 +101,53 @@ const triggerDrawAnimation = (
   return { duration: 0, animationId: '' };
 };
 
+/**
+ * Lay out a refill: the draws (with the flight each one would take) and, when
+ * the refill reshuffles, the Remélange between them. A draw whose DOM cannot
+ * be measured keeps its place in the sequence with a zero flight.
+ */
+const planRefill = (
+  playerIndex: number,
+  handIndices: number[],
+  staggerDelay: number,
+  baseDelay: number,
+  reshuffle: HandRefillReshuffle | null,
+): { timeline: RefillTimeline; flightDuration: number; measured: boolean[] } => {
+  const metrics = handIndices.map((handIndex) => getDrawAnimationMetrics(playerIndex, handIndex));
+  const flightDuration = reshuffle ? getReshuffleFlightDuration() : 0;
+  const timeline = buildRefillTimeline({
+    drawDurations: metrics.map((metric) => metric?.duration ?? 0),
+    reshuffle: reshuffle ? { drawIndex: reshuffle.drawIndex, cardCount: reshuffle.cards.length, flightDuration } : null,
+    staggerDelay,
+    baseDelay,
+    reducedMotion: prefersReducedMotion(),
+  });
+
+  return { timeline, flightDuration, measured: metrics.map((metric) => metric !== null) };
+};
+
 export const calculateMultipleDrawAnimationDuration = (
   playerIndex: number,
   handIndices: number[],
   staggerDelay: number = 500,
   baseDelay: number = 0,
-): number =>
-  handIndices.reduce((maxDuration, handIndex, index) => {
-    const metrics = getDrawAnimationMetrics(playerIndex, handIndex);
-    if (!metrics) {
-      return maxDuration;
-    }
+  reshuffle: HandRefillReshuffle | null = null,
+): number => {
+  if (handIndices.length === 0) {
+    return 0;
+  }
 
-    return Math.max(maxDuration, metrics.duration + baseDelay + index * staggerDelay);
-  }, 0);
+  const { timeline, measured } = planRefill(playerIndex, handIndices, staggerDelay, baseDelay, reshuffle);
 
-// Function to trigger multiple draw animations with staggered start times (no cumulative delays)
+  // Nothing measurable (board not mounted): nothing would animate.
+  return measured.some(Boolean) || timeline.shuffle ? timeline.totalDuration : 0;
+};
+
+/**
+ * Trigger a refill's draw animations with staggered start times (no
+ * cumulative delays). When the refill reshuffles, the Remélange plays after
+ * the draws the old Pioche could cover and before the rest.
+ */
 export const triggerMultipleDrawAnimations = async (
   anim: DrawAnimationPrimitives,
   playerIndex: number,
@@ -115,6 +155,7 @@ export const triggerMultipleDrawAnimations = async (
   handIndices: number[],
   staggerDelay: number = 500,
   baseDelay: number = 0,
+  reshuffle: HandRefillReshuffle | null = null,
 ): Promise<number> => {
   if (cards.length !== handIndices.length) {
     console.warn('Cards and hand indices arrays must have the same length');
@@ -125,17 +166,24 @@ export const triggerMultipleDrawAnimations = async (
     return 0;
   }
 
-  const animationResults = cards.map((card, index) => {
-    const initialDelay = baseDelay + index * staggerDelay;
-    return triggerDrawAnimation(anim, playerIndex, card, handIndices[index], initialDelay);
+  const { timeline, flightDuration, measured } = planRefill(
+    playerIndex,
+    handIndices,
+    staggerDelay,
+    baseDelay,
+    reshuffle,
+  );
+
+  if (reshuffle) {
+    triggerReshuffleAnimations(anim, reshuffle.cards, timeline, flightDuration);
+  }
+
+  cards.forEach((card, index) => {
+    if (measured[index]) {
+      const afterReshuffle = reshuffle !== null && index >= reshuffle.drawIndex;
+      triggerDrawAnimation(anim, playerIndex, card, handIndices[index], timeline.drawDelays[index], afterReshuffle);
+    }
   });
 
-  try {
-    const totalDuration = animationResults.map((result) => result.duration).reduce((a, b) => (a > b ? a : b), 0);
-
-    return totalDuration;
-  } catch (error) {
-    console.error('Error triggering one or more draw animations:', error);
-    return 0;
-  }
+  return measured.some(Boolean) || timeline.shuffle ? timeline.totalDuration : 0;
 };
