@@ -5,6 +5,7 @@ import {
   initialGameState,
   planPostPlayRefill,
   planStartOfTurnDraw,
+  readDrawnCards,
   willPlayCardEmptyHand,
   type Card,
   type GameAction,
@@ -31,6 +32,20 @@ export interface GameMachineInput {
   driver?: AnimationDriver;
   debugAiHand?: Card[] | null;
 }
+
+/**
+ * What the draw and bot actors hand back: the action they performed, the
+ * state the reducer produced for it (which they animated), and how long the
+ * animation takes.
+ */
+interface ActorOutput {
+  action: GameAction;
+  nextG: GameState;
+  animationDuration: number;
+}
+
+const isActorOutput = (event: unknown): event is { output: ActorOutput } =>
+  typeof event === 'object' && event !== null && 'output' in event;
 
 export const gameMachine = createMachine(
   {
@@ -274,23 +289,10 @@ export const gameMachine = createMachine(
         },
       }),
       applyBotAndStoreAnimation: assign({
-        G: ({ context, event }) => {
-          if (event && typeof event === 'object' && 'output' in event) {
-            const { action } = (event as unknown as { output: { action: GameAction; animationDuration: number } })
-              .output;
-            return gameReducer(context.G, action);
-          }
-          return context.G;
-        },
-        animationDuration: ({ event }) => {
-          if (event && typeof event === 'object' && 'output' in event) {
-            const { animationDuration } = (
-              event as unknown as { output: { action: GameAction; animationDuration: number } }
-            ).output;
-            return animationDuration;
-          }
-          return 0;
-        },
+        // The bot actor already ran the reducer to animate the cards it dealt
+        // (D-008); applying the action again would reshuffle differently.
+        G: ({ context, event }) => (isActorOutput(event) ? event.output.nextG : context.G),
+        animationDuration: ({ event }) => (isActorOutput(event) ? event.output.animationDuration : 0),
       }),
       applyAndStoreAnimation: assign({
         G: ({ context, event }) => {
@@ -302,20 +304,9 @@ export const gameMachine = createMachine(
         animationDuration: ({ event }) => event.animationDuration ?? 0,
       }),
       applyDrawAndStoreAnimation: assign({
-        G: ({ context, event }) => {
-          if (event && typeof event === 'object' && 'output' in event) {
-            const action = (event as unknown as { output: GameAction }).output;
-            return gameReducer(context.G, action);
-          }
-          return context.G;
-        },
-        animationDuration: ({ event }) => {
-          if (event && typeof event === 'object' && 'output' in event) {
-            const { animationDuration } = (event as unknown as { output: { animationDuration: number } }).output;
-            return animationDuration;
-          }
-          return 0;
-        },
+        // Same as the bot actor: the draw actor returns the state it animated.
+        G: ({ context, event }) => (isActorOutput(event) ? event.output.nextG : context.G),
+        animationDuration: ({ event }) => (isActorOutput(event) ? event.output.animationDuration : 0),
       }),
     },
     guards: {
@@ -329,6 +320,7 @@ export const gameMachine = createMachine(
       botService: fromPromise(async ({ input }: { input: { G: GameState; driver: AnimationDriver } }) => {
         const { driver } = input;
         const action = await computeBestMove(input.G);
+        const nextG = gameReducer(input.G, action);
         const completedBuildPileCards =
           action.type === 'PLAY_CARD' ? getCompletedBuildPileCards(input.G, action.buildPile) : null;
         let animationDuration = 0;
@@ -354,9 +346,11 @@ export const gameMachine = createMachine(
 
           animationDuration = completionAnimationDuration;
 
-          // Then trigger draw animations for the hand refill.
+          // Then trigger draw animations for the hand refill, showing the
+          // cards the reducer actually dealt.
           if (input.G.selectedCard?.source === 'hand') {
-            const { cards, handIndices } = planPostPlayRefill(input.G);
+            const { handIndices } = planPostPlayRefill(input.G, action.buildPile);
+            const cards = readDrawnCards(nextG.players[input.G.currentPlayerIndex].hand, handIndices);
 
             if (cards.length > 0) {
               animationDuration = Math.max(
@@ -389,7 +383,7 @@ export const gameMachine = createMachine(
           }
         }
 
-        return { action, animationDuration };
+        return { action, nextG, animationDuration } satisfies ActorOutput;
       }),
       drawService: fromPromise(
         async ({ input }: { input: { G: GameState; driver: AnimationDriver; debugAiHand: Card[] | null } }) => {
@@ -398,23 +392,22 @@ export const gameMachine = createMachine(
 
           // Debug override parsed at machine setup (lib/debugOverrides.ts).
           if (player.isAI && input.debugAiHand) {
-            return { type: 'DEBUG_SET_AI_HAND', hand: input.debugAiHand, animationDuration: 0 };
+            const action: GameAction = { type: 'DEBUG_SET_AI_HAND', hand: input.debugAiHand };
+            return { action, nextG: gameReducer(gameState, action), animationDuration: 0 } satisfies ActorOutput;
           }
 
           // The turn-boundary rule (turn starts → current player draws) lives in
           // game-core's planStartOfTurnDraw, shared with the online runtime.
           const { action, plan } = planStartOfTurnDraw(gameState);
+          const nextG = gameReducer(gameState, action);
+          const cards = readDrawnCards(nextG.players[gameState.currentPlayerIndex].hand, plan.handIndices);
           let animationDuration = 0;
 
-          if (plan.cards.length > 0) {
-            animationDuration = await input.driver.animateDraws(
-              gameState.currentPlayerIndex,
-              plan.cards,
-              plan.handIndices,
-            );
+          if (cards.length > 0) {
+            animationDuration = await input.driver.animateDraws(gameState.currentPlayerIndex, cards, plan.handIndices);
           }
 
-          return { ...action, animationDuration };
+          return { action, nextG, animationDuration } satisfies ActorOutput;
         },
       ),
     },

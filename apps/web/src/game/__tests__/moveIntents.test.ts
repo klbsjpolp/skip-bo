@@ -41,7 +41,7 @@ describe('preparePlayCardIntent', () => {
     if (intent.valid) {
       expect(intent.selectedCard).toBe(state.selectedCard);
       expect(intent.willEmptyHand).toBe(false);
-      expect(intent.refillPlan).toEqual({ cards: [], handIndices: [] });
+      expect(intent.refillPlan).toEqual({ handIndices: [], reshuffle: null });
       expect(intent.completedBuildPileCards).toBeNull();
     }
   });
@@ -57,8 +57,7 @@ describe('preparePlayCardIntent', () => {
     expect(intent.valid).toBe(true);
     if (intent.valid) {
       expect(intent.willEmptyHand).toBe(true);
-      expect(intent.refillPlan.cards).toEqual([card(2), card(3)]);
-      expect(intent.refillPlan.handIndices).toEqual([0, 1]);
+      expect(intent.refillPlan).toEqual({ handIndices: [0, 1], reshuffle: null });
     }
   });
 
