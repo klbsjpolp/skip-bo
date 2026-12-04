@@ -177,6 +177,15 @@ describe('triggerReshuffleAnimations', () => {
     expect(calls[3]).toMatchObject({ animationType: 'shuffle', initialDelay: 500, duration: SHUFFLE_DURATION_MS });
   });
 
+  it('skips a departure that has no Retrait card behind it', () => {
+    mountCenterArea();
+
+    triggerReshuffleAnimations({ startAnimation }, [card(7)], { reshuffleDelays: [0, 100], shuffle: null }, 300);
+
+    expect(startAnimation).toHaveBeenCalledTimes(1);
+    expect(startAnimation.mock.calls[0][0].card.value).toBe(7);
+  });
+
   it('fires nothing when the board is not mounted', () => {
     triggerReshuffleAnimations({ startAnimation }, [card(1)], { reshuffleDelays: [0], shuffle: null }, 300);
 

@@ -87,7 +87,7 @@ export const buildRefillTimeline = ({
   const totalDuration = Math.max(
     0,
     ...drawDelays.map((delay, index) => delay + drawDurations[index]),
-    ...reshuffleDelays.map((delay) => delay + (reshuffle?.flightDuration ?? 0)),
+    // The shuffle starts when the last flight lands, so it bounds every flight.
     shuffle ? shuffle.delay + shuffle.duration : 0,
   );
 
