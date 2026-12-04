@@ -12,6 +12,7 @@ import { clearOnlineSession } from '@/state/sessionPersistence';
 import {
   applyOptimisticDiscardView,
   applyOptimisticPlayView,
+  attachReshuffle,
   cloneGameStateFromView,
   collectDrawTransitions,
   createPlaceholderGameState,
@@ -181,6 +182,8 @@ export function useOnlineSkipBoGame(session: CreateRoomResponse | null) {
       if (opponentTransition) {
         mergeOpponentRefillTransition(drawTransitions, previousState, nextState);
       }
+      attachReshuffle(drawTransitions, previousState, nextState, opponentTransition?.completedCards);
+      const hasReshuffle = drawTransitions.some((transition) => transition.reshuffle);
       const turnChanged = previousView.currentPlayerIndex !== incomingView.currentPlayerIndex;
       const holdPreviousTurnPresentation = () => {
         if (!turnChanged) {
@@ -217,23 +220,26 @@ export function useOnlineSkipBoGame(session: CreateRoomResponse | null) {
           targetPileLengthOverride: opponentTransition.targetPileLength,
           targetRevealedOverride: true,
         });
-        if (opponentTransition.completedCards && opponentTransition.completedBuildPileIndex !== undefined) {
-          driver.animateCompletion(
-            previousState,
-            opponentTransition.completedBuildPileIndex,
-            opponentTransition.completedCards,
-            previousState.completedBuildPiles.length,
-            100,
-            opponentAnimationDuration,
-          );
-        }
+        const completionAnimationDuration =
+          opponentTransition.completedCards && opponentTransition.completedBuildPileIndex !== undefined
+            ? driver.animateCompletion(
+                previousState,
+                opponentTransition.completedBuildPileIndex,
+                opponentTransition.completedCards,
+                previousState.completedBuildPiles.length,
+                100,
+                opponentAnimationDuration,
+              )
+            : 0;
 
-        scheduleDrawAnimations(driver, drawTransitions, opponentAnimationDuration);
+        // A Remélange pours the Retrait back, so it has to wait for the
+        // completed pile to have landed there.
+        const drawBaseDelay = hasReshuffle
+          ? Math.max(opponentAnimationDuration, completionAnimationDuration)
+          : opponentAnimationDuration;
+        scheduleDrawAnimations(driver, drawTransitions, drawBaseDelay);
         applyTurnPresentationDelay(
-          Math.max(
-            opponentAnimationDuration,
-            getMaxDrawAnimationDuration(driver, drawTransitions, opponentAnimationDuration),
-          ),
+          Math.max(opponentAnimationDuration, getMaxDrawAnimationDuration(driver, drawTransitions, drawBaseDelay)),
         );
       } else {
         // After the local player's own turn-ending discard, the authoritative
@@ -476,7 +482,21 @@ export function useOnlineSkipBoGame(session: CreateRoomResponse | null) {
 
       setInteractionLocked(true);
 
-      startPlayCardAnimation(currentState, buildPile, intent.completedBuildPileCards, driver);
+      const { playAnimationDuration, completionAnimationDuration } = startPlayCardAnimation(
+        currentState,
+        buildPile,
+        intent.completedBuildPileCards,
+        driver,
+      );
+
+      // The refill this play triggers comes back in the next view. When it
+      // reshuffles, hold it until the play (and any completion) has landed: the
+      // Retrait it pours into the Pioche includes that completed pile.
+      if (intent.refillPlan.reshuffle) {
+        pendingLocalActionAnimationRef.current = intent.completedBuildPileCards
+          ? completionAnimationDuration
+          : playAnimationDuration;
+      }
 
       if (viewRef.current) {
         commitView(applyOptimisticPlayView(viewRef.current, buildPile, intent.willEmptyHand));
