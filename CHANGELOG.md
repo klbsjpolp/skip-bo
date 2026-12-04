@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [2.19.0](https://github.com/klbsjpolp/skip-bo/compare/v2.18.0...v2.19.0) (2026-12-04)
+
+### Features
+
+* add a Drain deck debug action ([269a58e](https://github.com/klbsjpolp/skip-bo/commit/269a58ecdc6d37ec8d4dd002690d12a31c5dba41))
+* **web:** animate the Remélange in online games ([0f33977](https://github.com/klbsjpolp/skip-bo/commit/0f33977767ecbabafe59127d4c6616143729a688))
+* **web:** animate the Remélange when the Pioche refills ([983dd8d](https://github.com/klbsjpolp/skip-bo/commit/983dd8d4b85c5fe3d538b134f4682d67b9cb73f0))
+
+### Bug Fixes
+
+* animate the cards the reducer dealt after a reshuffle ([4734447](https://github.com/klbsjpolp/skip-bo/commit/4734447f62271a428f7ce41c60293fdf73224da5))
+* **web:** address CodeRabbit review on the Remélange timing ([885f5d9](https://github.com/klbsjpolp/skip-bo/commit/885f5d991b1c75ecda2d0d9a892e24ebbde1785d))
+* **web:** key iOS top clearance on a visible status bar ([c912e62](https://github.com/klbsjpolp/skip-bo/commit/c912e62748f32b5f2418d9bd653e192bbda5e0ae))
+
 ## [2.18.0](https://github.com/klbsjpolp/skip-bo/compare/v2.17.2...v2.18.0) (2026-12-03)
 
 ### Features
