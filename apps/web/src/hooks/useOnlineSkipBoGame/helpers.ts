@@ -3,7 +3,9 @@ import {
   type GameAction,
   type GameMessage,
   gameReducer,
+  getCompletedBuildPileCards,
   type GameState,
+  type HandRefillReshuffle,
   initialGameState,
 } from '@skipbo/game-core';
 import { getDefaultPlayerName } from '@klbsjpolp/realtime-core';
@@ -15,6 +17,8 @@ export interface DrawTransition {
   cards: Card[];
   handIndices: number[];
   playerIndex: number;
+  /** The Remélange this refill went through, when it did (see attachReshuffle). */
+  reshuffle?: HandRefillReshuffle;
 }
 
 export interface OpponentTransition {
@@ -93,26 +97,32 @@ export const applyOptimisticPlayView = (
   buildPile: number,
   shouldHideRefilledHand: boolean,
 ): ClientGameView => {
-  const optimisticState = gameReducer(cloneGameStateFromView(currentView), {
-    type: 'PLAY_CARD',
-    buildPile,
-  });
+  const currentState = cloneGameStateFromView(currentView);
 
-  const optimisticStateForView = shouldHideRefilledHand
-    ? {
-        ...optimisticState,
-        players: optimisticState.players.map((player, index) =>
-          index === 0
-            ? {
-                ...player,
-                hand: player.hand.map(() => null),
-              }
-            : player,
-        ),
-      }
-    : optimisticState;
+  if (!shouldHideRefilledHand) {
+    return serializeLocalView(gameReducer(currentState, { type: 'PLAY_CARD', buildPile }), currentView);
+  }
 
-  return serializeLocalView(optimisticStateForView, currentView);
+  // The play empties the hand, so the reducer refills it — and, if the Pioche
+  // ran dry, pours the Retrait into it. Neither is ours to guess: the host
+  // deals the refill. Show the play alone — an empty hand, the Pioche as it
+  // was, and the Retrait plus any pile this play completed — so the next
+  // authoritative view shows the whole refill, Remélange included, as a change
+  // it can animate.
+  const completedByPlay = getCompletedBuildPileCards(currentState, buildPile) ?? [];
+  const optimisticState = gameReducer(currentState, { type: 'PLAY_CARD', buildPile });
+
+  return serializeLocalView(
+    {
+      ...optimisticState,
+      deck: currentState.deck,
+      completedBuildPiles: [...currentState.completedBuildPiles, ...completedByPlay],
+      players: optimisticState.players.map((player, index) =>
+        index === 0 ? { ...player, hand: player.hand.map(() => null) } : player,
+      ),
+    },
+    currentView,
+  );
 };
 
 export const applyOptimisticDiscardView = (currentView: ClientGameView, discardPile: number): ClientGameView =>
@@ -246,6 +256,12 @@ export const inferOpponentTransition = (previousState: GameState, nextState: Gam
       : null;
   }
 
+  // A play that completes a pile and empties the hand can also run the Pioche
+  // dry: the Remélange then pours the Retrait — this pile included — back into
+  // the Pioche, so the next view's Retrait is smaller, not longer.
+  // Only a Remélange can grow the Pioche or shrink the Retrait.
+  const retreatWasReshuffled =
+    nextState.deck.length > previousState.deck.length || nextState.completedBuildPiles.length < previousCompletedCount;
   const buildPile = nextState.buildPiles.findIndex((pile, index) => {
     const previousPile = previousState.buildPiles[index];
 
@@ -253,12 +269,18 @@ export const inferOpponentTransition = (previousState: GameState, nextState: Gam
       pile.length === previousPile.length + 1 ||
       (previousPile.length === previousState.config.CARD_VALUES_MAX - 1 &&
         pile.length === 0 &&
-        completedCards.length > 0)
+        (completedCards.length > 0 || retreatWasReshuffled))
     );
   });
 
   if (buildPile < 0) {
     return null;
+  }
+
+  if (completedCards.length === 0 && nextState.buildPiles[buildPile].length === 0) {
+    completedCards.push(...previousState.buildPiles[buildPile].map((card) => ({ ...card })), {
+      ...previousState.selectedCard.card,
+    });
   }
 
   const animationCard = nextState.buildPiles[buildPile].at(-1) ?? completedCards.at(-1);
@@ -276,6 +298,45 @@ export const inferOpponentTransition = (previousState: GameState, nextState: Gam
   };
 };
 
+/**
+ * Detect a Remélange between two views and attach it to the refill that went
+ * through it. Only a Remélange grows the Pioche, so the Pioche ending up larger
+ * than "before minus what was drawn" means the Retrait was poured into it. The
+ * Retrait poured back is the previous one plus any pile this move completed
+ * (`completedByMove`), which never reached the Retrait in a view of its own.
+ *
+ * The refill that triggered it belongs to the player now to play (the one who
+ * refilled after emptying their hand, or the one starting their turn); it
+ * drew whatever the old Pioche still held before the Remélange.
+ *
+ * Mutates `drawTransitions` in place and returns it.
+ */
+export const attachReshuffle = (
+  drawTransitions: DrawTransition[],
+  previousState: GameState,
+  nextState: GameState,
+  completedByMove: Card[] = [],
+): DrawTransition[] => {
+  const drawnCount = drawTransitions.reduce((count, transition) => count + transition.cards.length, 0);
+  if (drawnCount === 0 || nextState.deck.length + drawnCount <= previousState.deck.length) {
+    return drawTransitions;
+  }
+
+  const retreatCards = [...previousState.completedBuildPiles, ...completedByMove].map((card) => ({ ...card }));
+  if (retreatCards.length === 0) {
+    return drawTransitions;
+  }
+
+  const transition =
+    drawTransitions.find((candidate) => candidate.playerIndex === nextState.currentPlayerIndex) ?? drawTransitions[0];
+  transition.reshuffle = {
+    drawIndex: Math.min(previousState.deck.length, transition.cards.length),
+    cards: retreatCards,
+  };
+
+  return drawTransitions;
+};
+
 export const scheduleDrawAnimations = (
   driver: Pick<AnimationDriver, 'animateDraws'>,
   drawTransitions: DrawTransition[],
@@ -283,7 +344,14 @@ export const scheduleDrawAnimations = (
 ): void => {
   drawTransitions.forEach((drawTransition) => {
     void driver
-      .animateDraws(drawTransition.playerIndex, drawTransition.cards, drawTransition.handIndices, 500, baseDelay)
+      .animateDraws(
+        drawTransition.playerIndex,
+        drawTransition.cards,
+        drawTransition.handIndices,
+        500,
+        baseDelay,
+        drawTransition.reshuffle ?? null,
+      )
       .catch((error) => {
         console.warn('Draw animation failed during online transition:', error);
       });
@@ -299,7 +367,13 @@ export const getMaxDrawAnimationDuration = (
     (maxDuration, drawTransition) =>
       Math.max(
         maxDuration,
-        driver.calculateDrawsDuration(drawTransition.playerIndex, drawTransition.handIndices, 500, baseDelay),
+        driver.calculateDrawsDuration(
+          drawTransition.playerIndex,
+          drawTransition.handIndices,
+          500,
+          baseDelay,
+          drawTransition.reshuffle ?? null,
+        ),
       ),
     0,
   );

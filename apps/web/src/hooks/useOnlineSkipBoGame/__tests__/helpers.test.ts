@@ -6,7 +6,9 @@ import { serializeClientGameView } from '@skipbo/skipbo-runtime';
 
 import {
   applyOptimisticPlayView,
+  attachReshuffle,
   getMaxDrawAnimationDuration,
+  inferOpponentTransition,
   mergeOpponentRefillTransition,
   resolveSelectableCard,
   scheduleDrawAnimations,
@@ -23,7 +25,7 @@ describe('scheduleDrawAnimations', () => {
 
     scheduleDrawAnimations(driver, [transition], 250);
 
-    expect(driver.animateDraws).toHaveBeenCalledWith(1, transition.cards, [0], 500, 250);
+    expect(driver.animateDraws).toHaveBeenCalledWith(1, transition.cards, [0], 500, 250, null);
   });
 
   it('warns instead of throwing when a draw animation rejects', async () => {
@@ -44,7 +46,7 @@ describe('getMaxDrawAnimationDuration', () => {
     const max = getMaxDrawAnimationDuration(driver, [transition, { ...transition, playerIndex: 0 }], 100);
 
     expect(max).toBe(800);
-    expect(driver.calculateDrawsDuration).toHaveBeenCalledWith(1, [0], 500, 100);
+    expect(driver.calculateDrawsDuration).toHaveBeenCalledWith(1, [0], 500, 100, null);
   });
 });
 
@@ -178,6 +180,130 @@ describe('applyOptimisticPlayView', () => {
 
     expect(optimistic.gameIsOver).toBe(false);
     expect(optimistic.room.currentSeatIndex).toBe(0);
+  });
+});
+
+describe('applyOptimisticPlayView for a hand-emptying play', () => {
+  it('deals nothing and leaves the Pioche and Retrait for the host, completed pile included', () => {
+    const state = initialGameState();
+    state.currentPlayerIndex = 0;
+    state.buildPiles = [Array.from({ length: 11 }, (_, i) => card(i + 1)), [], [], []];
+    state.completedBuildPiles = [card(3)];
+    state.deck = [card(8)];
+    state.players[0].hand = [card(12), null, null, null, null];
+    state.players[1].isAI = false;
+    state.selectedCard = { card: card(12), source: 'hand', index: 0 };
+    const view = serializeClientGameView({
+      gameState: state,
+      room: {
+        connectedSeats: [0, 1],
+        currentSeatIndex: 0,
+        disconnectedSeats: [],
+        expiresAt: '2026-04-05T12:00:00.000Z',
+        hostSeatIndex: 0,
+        lobbySeats: [],
+        roomCode: 'ABC',
+        seatCapacity: 2,
+        status: 'ACTIVE',
+        version: 1,
+      },
+      viewerSeatIndex: 0,
+    });
+
+    const optimistic = applyOptimisticPlayView(view, 0, true);
+
+    expect(optimistic.players[0].hand).toEqual([null, null, null, null, null]);
+    expect(optimistic.deck).toHaveLength(1);
+    expect(optimistic.buildPiles[0]).toEqual([]);
+    expect(optimistic.completedBuildPiles).toEqual([card(3), ...state.buildPiles[0], card(12)]);
+  });
+});
+
+describe('attachReshuffle', () => {
+  const states = (): [GameState, GameState] => {
+    const previousState = initialGameState();
+    previousState.deck = [card(1), card(2)];
+    previousState.completedBuildPiles = [card(9), card(10), card(11)];
+    previousState.currentPlayerIndex = 0;
+    const nextState = initialGameState();
+    // 2 + 3 reshuffled - 5 drawn = 0 left.
+    nextState.deck = [];
+    nextState.completedBuildPiles = [];
+    nextState.currentPlayerIndex = 1;
+    return [previousState, nextState];
+  };
+  const drawOf = (playerIndex: number, count: number): DrawTransition => ({
+    cards: Array.from({ length: count }, (_, i) => card(i + 1)),
+    handIndices: Array.from({ length: count }, (_, i) => i),
+    playerIndex,
+  });
+
+  it('attaches the Remélange to the refill of the player now to play', () => {
+    const [previousState, nextState] = states();
+    const transitions = [drawOf(0, 0), drawOf(1, 5)].filter((t) => t.cards.length > 0);
+
+    attachReshuffle(transitions, previousState, nextState);
+
+    expect(transitions[0].reshuffle).toEqual({ drawIndex: 2, cards: [card(9), card(10), card(11)] });
+  });
+
+  it('adds the pile the move completed to the Retrait poured back', () => {
+    const [previousState, nextState] = states();
+    nextState.deck = Array.from({ length: 12 }, () => card(0));
+    const transitions = [drawOf(1, 5)];
+
+    attachReshuffle(transitions, previousState, nextState, [card(1), card(12)]);
+
+    expect(transitions[0].reshuffle?.cards).toEqual([card(9), card(10), card(11), card(1), card(12)]);
+  });
+
+  it('attaches nothing when the Pioche only shrank by what was drawn', () => {
+    const [previousState, nextState] = states();
+    nextState.deck = [card(2)];
+    nextState.completedBuildPiles = previousState.completedBuildPiles;
+    const transitions = [drawOf(1, 1)];
+
+    attachReshuffle(transitions, previousState, nextState);
+
+    expect(transitions[0].reshuffle).toBeUndefined();
+    expect(attachReshuffle([], previousState, nextState)).toEqual([]);
+  });
+
+  it('attaches nothing without a Retrait to pour back', () => {
+    const [previousState, nextState] = states();
+    previousState.completedBuildPiles = [];
+    nextState.deck = [card(1), card(2), card(3)];
+    const transitions = [drawOf(1, 1)];
+
+    attachReshuffle(transitions, previousState, nextState);
+
+    expect(transitions[0].reshuffle).toBeUndefined();
+  });
+});
+
+describe('inferOpponentTransition across a Remélange', () => {
+  it('still sees the completing play when the Remélange emptied the Retrait', () => {
+    const eleven = Array.from({ length: 11 }, (_, i) => card(i + 1));
+    const previousState = initialGameState();
+    previousState.currentPlayerIndex = 1;
+    previousState.buildPiles = [[], eleven, [], []];
+    previousState.completedBuildPiles = [];
+    previousState.deck = [card(4)];
+    previousState.selectedCard = { card: card(12), source: 'hand', index: 0 };
+    const nextState = initialGameState();
+    nextState.currentPlayerIndex = 1;
+    nextState.buildPiles = [[], [], [], []];
+    nextState.completedBuildPiles = [];
+    // 1 + 12 reshuffled - 5 drawn.
+    nextState.deck = Array.from({ length: 8 }, () => card(0));
+    nextState.players[1].discardPiles = previousState.players[1].discardPiles;
+
+    const transition = inferOpponentTransition(previousState, nextState);
+
+    expect(transition?.action).toEqual({ type: 'PLAY_CARD', buildPile: 1 });
+    expect(transition?.completedBuildPileIndex).toBe(1);
+    expect(transition?.completedCards).toEqual([...eleven, card(12)]);
+    expect(transition?.animationCard).toEqual(card(12));
   });
 });
 
