@@ -47,6 +47,7 @@ export const skipboActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('DEBUG_FILL_HAND_SKIPBO') }),
   z.object({ type: z.literal('DEBUG_CLEAR_STOCK_PILE') }),
   z.object({ type: z.literal('DEBUG_CLEAR_AI_STOCK_PILE') }),
+  z.object({ type: z.literal('DEBUG_DRAIN_DECK') }),
   z.object({ type: z.literal('DEBUG_WIN') }),
 ]);
 

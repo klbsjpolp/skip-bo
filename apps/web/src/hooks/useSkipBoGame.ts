@@ -29,8 +29,14 @@ export function useSkipBoGame() {
     dispatch({ type: 'INIT' });
   }, [dispatch]);
 
-  const { debugFillBuildPile, debugFillHandSkipBo, debugClearStockPile, debugClearAiStockPile, debugWin } =
-    useDebugActions(dispatch);
+  const {
+    debugFillBuildPile,
+    debugFillHandSkipBo,
+    debugClearStockPile,
+    debugClearAiStockPile,
+    debugDrainDeck,
+    debugWin,
+  } = useDebugActions(dispatch);
 
   // Animations are decoupled from the interaction lock: the user can keep
   // selecting and playing cards while previous animations are still in flight.
@@ -186,6 +192,7 @@ export function useSkipBoGame() {
     debugFillHandSkipBo,
     debugClearStockPile,
     debugClearAiStockPile,
+    debugDrainDeck,
     debugWin,
     selectCard,
     playCard,

@@ -50,6 +50,13 @@ export const gameReducer = produce((draft: GameState, action: GameAction) => {
       return;
     }
 
+    case 'DEBUG_DRAIN_DECK': {
+      // Leave one card in the Pioche and move the rest to the Retrait, so the
+      // next refill of two cards or more triggers a Remélange.
+      draft.completedBuildPiles.push(...draft.deck.splice(1));
+      break;
+    }
+
     case 'DEBUG_FILL_BUILD_PILE': {
       if (action.buildPile < 0 || action.buildPile >= draft.buildPiles.length) {
         draft.message = { code: 'INVALID_MOVE' };

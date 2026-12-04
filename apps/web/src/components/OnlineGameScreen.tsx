@@ -50,6 +50,7 @@ function OnlineGameScreen({
     debugFillHandSkipBo,
     debugClearStockPile,
     debugClearAiStockPile,
+    debugDrainDeck,
     debugWin,
     discardCard,
     disconnectedSeats,
@@ -191,6 +192,7 @@ function OnlineGameScreen({
             debugFillHandSkipBo={debugFillHandSkipBo}
             debugClearStockPile={debugClearStockPile}
             debugClearAiStockPile={debugClearAiStockPile}
+            debugDrainDeck={debugDrainDeck}
             debugWin={debugWin}
           />
         }

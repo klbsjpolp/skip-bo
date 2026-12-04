@@ -22,4 +22,5 @@ export type GameAction =
   | { type: 'DEBUG_FILL_HAND_SKIPBO' }
   | { type: 'DEBUG_CLEAR_STOCK_PILE' }
   | { type: 'DEBUG_CLEAR_AI_STOCK_PILE' }
+  | { type: 'DEBUG_DRAIN_DECK' }
   | { type: 'DEBUG_WIN' };

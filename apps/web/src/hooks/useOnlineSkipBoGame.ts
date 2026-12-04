@@ -410,8 +410,14 @@ export function useOnlineSkipBoGame(session: CreateRoomResponse | null) {
     };
   }, [session?.roomCode, session?.seatCapacity, turnPresentationOverride, view]);
 
-  const { debugFillBuildPile, debugFillHandSkipBo, debugClearStockPile, debugClearAiStockPile, debugWin } =
-    useDebugActions(sendAction);
+  const {
+    debugFillBuildPile,
+    debugFillHandSkipBo,
+    debugClearStockPile,
+    debugClearAiStockPile,
+    debugDrainDeck,
+    debugWin,
+  } = useDebugActions(sendAction);
 
   const startGame = useCallback(() => {
     sendRaw({ type: 'startGame', clientVersion: roomMetaRef.current?.version ?? viewRef.current?.room.version });
@@ -595,6 +601,7 @@ export function useOnlineSkipBoGame(session: CreateRoomResponse | null) {
     debugFillHandSkipBo,
     debugClearStockPile,
     debugClearAiStockPile,
+    debugDrainDeck,
     debugWin,
     disconnectedSeats,
     gameState,

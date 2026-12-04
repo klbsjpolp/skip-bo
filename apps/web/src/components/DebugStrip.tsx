@@ -5,6 +5,7 @@ interface DebugStripProps {
   debugFillHandSkipBo: () => void;
   debugClearStockPile: () => void;
   debugClearAiStockPile: () => void;
+  debugDrainDeck: () => void;
   debugWin: () => void;
 }
 
@@ -49,6 +50,11 @@ export function DebugStrip(props: DebugStripProps) {
           data-testid="debug-clear-ai-stock-pile-button"
         >
           Clear AI stock pile
+        </Button>
+      ) : null}
+      {props.debugDrainDeck ? (
+        <Button variant="destructive" size="xs" onClick={props.debugDrainDeck} data-testid="debug-drain-deck-button">
+          Drain deck
         </Button>
       ) : null}
       {props.debugWin ? (
