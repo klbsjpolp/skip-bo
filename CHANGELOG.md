@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [2.19.3](https://github.com/klbsjpolp/skip-bo/compare/v2.19.2...v2.19.3) (2026-12-06)
+
+### Bug Fixes
+
+* **web:** reorder Picado card colours for adjacent contrast ([b7f200d](https://github.com/klbsjpolp/skip-bo/commit/b7f200dcca8ff230960aa5e10e3ec21e172b4496))
+
 ## [2.19.2](https://github.com/klbsjpolp/skip-bo/compare/v2.19.1...v2.19.2) (2026-12-04)
 
 ## [2.19.1](https://github.com/klbsjpolp/skip-bo/compare/v2.19.0...v2.19.1) (2026-12-04)
