@@ -145,41 +145,43 @@
     &.normal-card {
       --picado-c: #7d3fa3;
 
+      /* Hues are ordered so consecutive values never sit side by side on the
+         colour wheel: every adjacent pair is at least ΔE2000 ≈ 41 apart. */
       &[data-value='1'] {
         --picado-c: #7d3fa3; /* violet */
       }
       &[data-value='2'] {
-        --picado-c: #cf5f1c; /* orange */
-      }
-      &[data-value='3'] {
-        --picado-c: #c42f68; /* rose mexicano */
-      }
-      &[data-value='4'] {
-        --picado-c: #b8302a; /* red */
-      }
-      &[data-value='5'] {
         --picado-c: #b07a10; /* marigold ochre */
       }
-      &[data-value='6'] {
-        --picado-c: #5f8f1f; /* lime */
-      }
-      &[data-value='7'] {
-        --picado-c: #237f4f; /* green */
-      }
-      &[data-value='8'] {
-        --picado-c: #2563a8; /* blue */
-      }
-      &[data-value='9'] {
-        --picado-c: #4248a8; /* indigo */
-      }
-      &[data-value='10'] {
+      &[data-value='3'] {
         --picado-c: #a52d7e; /* magenta */
       }
+      &[data-value='4'] {
+        --picado-c: #237f4f; /* green */
+      }
+      &[data-value='5'] {
+        --picado-c: #b8302a; /* red */
+      }
+      &[data-value='6'] {
+        --picado-c: #1e8a83; /* teal */
+      }
+      &[data-value='7'] {
+        --picado-c: #c42f68; /* rose mexicano */
+      }
+      &[data-value='8'] {
+        --picado-c: #5f8f1f; /* lime */
+      }
+      &[data-value='9'] {
+        --picado-c: #2563a8; /* blue */
+      }
+      &[data-value='10'] {
+        --picado-c: #cf5f1c; /* orange */
+      }
       &[data-value='11'] {
-        --picado-c: #7a5230; /* cacao */
+        --picado-c: #4248a8; /* indigo */
       }
       &[data-value='12'] {
-        --picado-c: #1e8a83; /* teal */
+        --picado-c: #7a5230; /* cacao */
       }
 
       color: var(--picado-bone);
