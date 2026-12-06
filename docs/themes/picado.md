@@ -16,7 +16,7 @@
 ## Palette & Typography
 
 - Black table `#141113`, lacquer zones `#1e1a1d`, bone text `#f6efe2`, gold leaf `#c9a15a` / `#ecd39a`.
-- Twelve face colours, one per value, each deep enough for a white digit to clear the 3:1 readability threshold: 1 violet, 2 orange, 3 rose, 4 red, 5 marigold ochre, 6 lime, 7 green, 8 blue, 9 indigo, 10 magenta, 11 cacao, 12 teal. `--card-g1..g3` are still set for the contract.
+- Twelve face colours, one per value, each deep enough for a white digit to clear the 3:1 readability threshold: 1 violet, 2 marigold ochre, 3 magenta, 4 green, 5 red, 6 teal, 7 rose, 8 lime, 9 blue, 10 orange, 11 indigo, 12 cacao — ordered so consecutive values never share a hue family. `--card-g1..g3` are still set for the contract.
 - `Rye` (ornamental Tuscan) for headings and the Skip-Bo wordmark, `Alfa Slab One` for card digits, `Outfit` for body text.
 
 ## Current Features
