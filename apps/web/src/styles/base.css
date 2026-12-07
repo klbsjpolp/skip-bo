@@ -79,36 +79,38 @@
        or texture on `body` — glass, rainbow, cinema… — need this to stay
        transparent so that artwork still shows through the board. */
     background-color: var(--board-bg, transparent);
-    padding: var(--app-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   }
 
-  /* Top clearance for the toolbar. In a browser tab this is just the safe-area
-     inset. Installed on iOS 26 / iPadOS 26, the system paints a soft "scroll
-     edge" blur under the status bar that reaches well past the inset (~45pt on
-     a Dynamic Island phone), smearing the New Game / theme buttons; push the
-     content below that band.
+  /* iOS 27 home-screen web apps paint a progressive "scroll edge" blur under
+     the status bar that reaches well past it and smears the toolbar. It is not
+     tied to the safe-area inset (the installed app reports
+     `safe-area-inset-top: 0` while the bar still takes ~62pt on a Dynamic
+     Island iPhone), so no inset-based clearance can switch on for it.
 
-     Only a tall status bar casts a band worth clearing, and the top inset *is*
-     the status bar's height: iPhone portrait reports 44–62pt (notch / Dynamic
-     Island), iPad reports 20–24pt in both orientations and shows no visible
-     blur past it, iPhone landscape hides the bar and reports 0. Neither the
-     inset being non-zero (catches iPad) nor orientation (iPad keeps its bar in
-     landscape) nor viewport width (iPad split view / windows) is the right
-     signal — the inset's size is. `min(2.75rem, max(0, inset - 34px) * 1000)`
-     turns it into a switch with no device query: 0 up to 34px (iPad, iPhone
-     SE, landscape), the full clearance past it. Safari tabs have no such
-     band, hence the standalone + WebKit-touch gate. */
-  :root {
-    --app-inset-top: env(safe-area-inset-top, 0px);
+     WebKit drops the blur, and tints the status bar solid, as soon as an opaque
+     fixed element touches the top edge of the screen. This strip is that
+     element: `background-clip: text` with no text keeps it invisible on the
+     page while WebKit still samples its `background-color` for the bar, so
+     it takes the theme tint rather than going white. No device, orientation
+     or inset detection is needed, and it adds no space above the toolbar.
+     The strip lives in `index.html`, outside React, so it is there from the
+     first paint. Safari tabs keep their own bar, hence the standalone gate. */
+  .status-bar-strip {
+    display: none;
   }
 
   @media (display-mode: standalone) {
-    @supports (-webkit-touch-callout: none) {
-      :root {
-        --app-inset-top: calc(
-          env(safe-area-inset-top, 0px) + min(2.75rem, max(0px, env(safe-area-inset-top, 0px) - 34px) * 1000)
-        );
-      }
+    .status-bar-strip {
+      display: block;
+      position: fixed;
+      inset: 0 0 auto;
+      height: 11px;
+      z-index: 2147483647;
+      pointer-events: none;
+      background-color: var(--theme-color, var(--background));
+      -webkit-background-clip: text;
+      background-clip: text;
     }
   }
 
