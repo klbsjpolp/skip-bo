@@ -88,13 +88,16 @@
      a Dynamic Island phone), smearing the New Game / theme buttons; push the
      content below that band.
 
-     The band exists only while the status bar is shown, and a shown status bar
-     is exactly what a non-zero top inset reports: iPhone portrait and iPad in
-     both orientations have one, iPhone landscape hides the bar and reports 0.
-     `min(2.75rem, inset * 1000)` turns that into a switch without an
-     orientation or device query — 0 when the inset is 0, the full clearance as
-     soon as it is any positive value. Safari tabs have no such band, hence the
-     standalone + WebKit-touch gate. */
+     Only a tall status bar casts a band worth clearing, and the top inset *is*
+     the status bar's height: iPhone portrait reports 44–62pt (notch / Dynamic
+     Island), iPad reports 20–24pt in both orientations and shows no visible
+     blur past it, iPhone landscape hides the bar and reports 0. Neither the
+     inset being non-zero (catches iPad) nor orientation (iPad keeps its bar in
+     landscape) nor viewport width (iPad split view / windows) is the right
+     signal — the inset's size is. `min(2.75rem, max(0, inset - 34px) * 1000)`
+     turns it into a switch with no device query: 0 up to 34px (iPad, iPhone
+     SE, landscape), the full clearance past it. Safari tabs have no such
+     band, hence the standalone + WebKit-touch gate. */
   :root {
     --app-inset-top: env(safe-area-inset-top, 0px);
   }
@@ -102,7 +105,9 @@
   @media (display-mode: standalone) {
     @supports (-webkit-touch-callout: none) {
       :root {
-        --app-inset-top: calc(env(safe-area-inset-top, 0px) + min(2.75rem, env(safe-area-inset-top, 0px) * 1000));
+        --app-inset-top: calc(
+          env(safe-area-inset-top, 0px) + min(2.75rem, max(0px, env(safe-area-inset-top, 0px) - 34px) * 1000)
+        );
       }
     }
   }
