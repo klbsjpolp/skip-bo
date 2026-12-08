@@ -418,6 +418,38 @@ const readFlightTiming = (page: Page) =>
     };
   });
 
+/**
+ * What the frozen flight asks the compositor for besides its animated pieces,
+ * which should be nothing. At rest a card has a 3D translate and its face
+ * layers `will-change: transform`, a compositor layer each; in flight the
+ * cards inside the faces are drawn in 2D and ask for no layer, and the edge
+ * slots the slab does not use are taken out of the layout. The transform is
+ * read through the typed OM: `getComputedStyle` resolves a 3D translate with
+ * no depth, like the one a card has at rest, to a 2D `matrix()`.
+ */
+const readLayerRequests = (page: Page) =>
+  page.evaluate(() => {
+    const root = document.querySelector<HTMLElement>('[data-flip-frozen]');
+    if (!root) throw new Error('no frozen flight');
+    const cards = Array.from(root.querySelectorAll('.card'));
+    const faceLayers = Array.from(
+      root.querySelectorAll('.card .card-inner, .card .card-inner-2, .card .card-inner > *, .card .card-inner-2 > *'),
+    );
+    const slots = Array.from(root.querySelectorAll('.animated-card-edge'));
+    return {
+      cards: cards.length,
+      cardsDrawnIn3d: cards.filter((card) => {
+        const transform = card.computedStyleMap().get('transform');
+        return transform instanceof CSSTransformValue && !transform.is2D;
+      }).length,
+      faceLayersAskingForALayer: faceLayers
+        .map((layer) => getComputedStyle(layer).willChange)
+        .filter((willChange) => willChange !== 'auto'),
+      edgeSlots: slots.length,
+      edgeSlotsLaidOut: slots.filter((slot) => getComputedStyle(slot).display !== 'none').length,
+    };
+  });
+
 /** Moves the frozen flight to `flightMs` after its take-off and measures it in the card's own axis. */
 const measureAt = (page: Page, flightMs: number) =>
   page.evaluate(async (time) => {
@@ -440,9 +472,11 @@ const measureAt = (page: Page, flightMs: number) =>
     const style = getComputedStyle(root);
     const scaleXOf = (piece: Element) => new DOMMatrixReadOnly(getComputedStyle(piece).transform).a;
     const pieces = Array.from(root.querySelectorAll('.animated-card-face, .animated-card-edge'))
-      // A collapsed piece is `scaleX(0)`: it has no width and paints nothing.
-      // A mirrored one (a negative scale) is painted like any other.
-      .filter((piece) => scaleXOf(piece) !== 0);
+      // An edge slot the slab does not use is out of the layout: no box, and
+      // a transform the browser does not resolve. A collapsed piece is
+      // `scaleX(0)`: it has no width and paints nothing. A mirrored one (a
+      // negative scale) is painted like any other.
+      .filter((piece) => getComputedStyle(piece).display !== 'none' && scaleXOf(piece) !== 0);
     const boxes = pieces.map((piece) => piece.getBoundingClientRect());
     const faces = pieces.filter((piece) => piece.classList.contains('animated-card-face'));
     const shadow = root.querySelector('.animated-card-shadow');
@@ -853,6 +887,16 @@ const expectSlabThroughTheFlip = async (
   // The root never turns, so it must not cast the flight shadow: a card
   // edge-on would leave a full-card shadow behind.
   expect(before.rootBoxShadow, `${where}: the root casts no shadow`).toBe('none');
+  // Dozens of cards fly at once in a Remélange: none asks the compositor for
+  // more layers than its animated pieces.
+  const requests = await readLayerRequests(page);
+  expect(requests.cards, `${where}: one card on each face`).toBe(2);
+  expect(requests.cardsDrawnIn3d, `${where}: cards drawn in 3D inside the flight`).toBe(0);
+  expect(requests.faceLayersAskingForALayer, `${where}: will-change inside the faces`).toEqual([]);
+  expect(requests.edgeSlotsLaidOut, `${where}: edge slots laid out (one per pixel of thickness)`).toBe(
+    expectedCardThickness(theme, page.viewportSize()?.width ?? 0),
+  );
+  expect(requests.edgeSlots, `${where}: edge slots mounted`).toBeGreaterThan(requests.edgeSlotsLaidOut);
 
   for (const instant of FLIP_INSTANTS) {
     const at = `${where}: flip progress ${instant}`;
