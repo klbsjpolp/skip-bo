@@ -157,6 +157,22 @@
     @apply absolute left-0 top-0 w-card h-card origin-center;
   }
 
+  /* The card inside a piece asks for no compositor layer of its own. At rest
+     `.card` gets one from its 3D translate and its face layers from
+     `will-change: transform`; in flight what moves is the pieces around it,
+     each already a layer while it is animated, and dozens of cards fly at
+     once in a Remélange. Same transform, in 2D. */
+  .card {
+    transform: translate(0, var(--card-translate-y)) scale(calc(var(--card-scale) * var(--card-press, 1)))
+      rotate(var(--card-rotate));
+  }
+  .card .card-inner,
+  .card .card-inner-2,
+  .card .card-inner > *,
+  .card .card-inner-2 > * {
+    will-change: auto;
+  }
+
   /* The flight shadow, on a piece of its own so it can narrow with the slab.
      The root cannot carry it: the root does not turn. */
   .animated-card-shadow {

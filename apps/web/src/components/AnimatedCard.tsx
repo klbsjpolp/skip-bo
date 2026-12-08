@@ -22,8 +22,8 @@ interface AnimatedCardProps {
 
 // The slab's thickness is a CSS token, readable only once the card is in the
 // DOM — too late to decide how many edge layers to render. A fixed number is
-// mounted instead; the ones a thinner slab does not use are never animated and
-// keep their collapsed base style.
+// mounted instead; the ones a thinner slab does not use are never animated,
+// and are taken out of the layout before the first frame (see the flip).
 const EDGE_LAYER_SLOTS = Array.from({ length: MAX_SLAB_EDGE_LAYERS }, (_, slot) => slot);
 
 export const AnimatedCard: React.FC<AnimatedCardProps> = ({ animation }) => {
@@ -215,6 +215,13 @@ export const AnimatedCard: React.FC<AnimatedCardProps> = ({ animation }) => {
         if (layer && cutsTheSide) layer.style.clipPath = startOutline;
         animatePiece(layer, buildEdgeLayerKeyframes(depth, slab), 'none');
       });
+      // The slots this slab does not use get no box at all. Collapsed by their
+      // base style they were still composited, squashed into a layer of their
+      // own beside the animated ones, on every flying card. This runs before
+      // the first frame, and every flight mounts slots of its own.
+      for (const unused of edgeLayerRefs.current.slice(depthsBackToFront.length)) {
+        if (unused) unused.style.display = 'none';
+      }
 
       // The layers lie behind the visible face, which only an opaque face
       // hides. A theme whose faces are translucent clips the window they are

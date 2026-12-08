@@ -788,6 +788,26 @@ describe('AnimatedCard', () => {
       expect(startedOn('.animated-card-face-end')[0].keyframes).toEqual(buildFaceKeyframes('end', describeSlab(70, 4)));
     });
 
+    it.each([
+      ['2px', 2],
+      ['3px', 3],
+      ['4px', 4],
+      [`${MAX_SLAB_EDGE_LAYERS}px`, MAX_SLAB_EDGE_LAYERS],
+      ['no', 0],
+    ])('takes the edge slots a %s slab does not use out of the layout', (thickness, used) => {
+      if (used === 0) delete tokens['--card-thickness'];
+      else tokens['--card-thickness'] = thickness;
+      renderWithSpies(createFlip());
+      const slots = Array.from(document.querySelectorAll<HTMLElement>('.animated-card-edge'));
+
+      // Collapsed by their base style, the slots it does not use were still
+      // composited; with no box they cost nothing. The ones it uses are laid
+      // out and animated.
+      expect(slots).toHaveLength(MAX_SLAB_EDGE_LAYERS);
+      expect(slots.map((slot) => slot.style.display)).toEqual(slots.map((_, slot) => (slot < used ? '' : 'none')));
+      expect(startedOn('.animated-card-edge').map((animation) => animation.target)).toEqual(slots.slice(0, used));
+    });
+
     it('still flips, as a sheet with no side, when the thickness token is missing', () => {
       delete tokens['--card-thickness'];
       renderWithSpies(createFlip());

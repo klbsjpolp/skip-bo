@@ -365,6 +365,10 @@ given session; the other six are pure cost.
 > `.animated-card` where motion actually is imminent. Measure before/after — the promoted layers may
 > be masking a paint cost that then needs its own fix.
 
+A card in flight no longer has them: inside `.animated-card`, `.card` is translated in 2D and nothing
+in its faces has `will-change` (measured on production builds: see `apps/web/CLAUDE.md`). Every card
+at rest still does.
+
 ### A15 — Every in-flight card is put behind a `filter` (§11)
 
 The four `.animation-*` classes apply `filter: brightness()/saturate()`
