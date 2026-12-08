@@ -2,6 +2,7 @@ import type { Card as CardType, GameState, MoveResult, Player } from '@skipbo/ga
 import type { CSSProperties, MouseEventHandler } from 'react';
 
 import { Card } from '@/components/Card';
+import { CountLabel } from '@/components/CountLabel';
 import { EmptyCard } from '@/components/EmptyCard.tsx';
 import { KeyHint } from '@/components/KeyHint';
 import { useCardAnimation } from '@/contexts/useCardAnimation.ts';
@@ -63,7 +64,7 @@ export function StockPile({
 
   return (
     <div className="flex items-center relative gap-2" style={{ '--card-rotate': '0deg' } as CSSProperties}>
-      <h2 className="vertical-text">Talon ({player.stockPile.length})</h2>
+      <CountLabel label="Talon" count={player.stockPile.length} maxDigits={2} />
       {player.stockPile.length > 0 ? (
         <div className="relative h-card w-card stock-pile">
           {/* Placeholder slot behind the stock top card so the slot stays
