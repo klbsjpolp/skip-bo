@@ -40,6 +40,12 @@
     --card-width: 46px;
     --card-height: 66px;
     --stack-diff: 16px;
+    /* A flying card that changes side is a slab (utils/cardFlip.ts): how thick
+       it is and what its side looks like. `--card-thickness` is read from
+       JavaScript, so it must stay a plain px length — no calc(). The colour
+       default is a shaded card stock; every theme declares its own. */
+    --card-thickness: 2px;
+    --card-edge-color: color-mix(in srgb, var(--card-front-color) 80%, var(--foreground));
     --active-turn-color: var(--primary);
     --card-front-color: white;
     --skipbo-bg: var(--card-front-color);
@@ -112,6 +118,7 @@
       --card-width: 70px;
       --card-height: 100px;
       --stack-diff: 20px;
+      --card-thickness: 3px;
     }
   }
 
