@@ -332,14 +332,28 @@ export const pieceTransform = (depth: number, phiDeg: number): string => {
  * solid — measured in Chrome at 1×, between 52 % and 95 % of the slab was
  * painted, depending on where the card happened to sit on the pixel grid. One
  * box per layer has two edges, whatever the angle and the thickness.
+ *
+ * While the end `face` shows, the layer is mirrored: a negative `scaleX`, the
+ * same box on screen. That half of the flip sees the slab from its other side,
+ * and past 90° `rotateY` projects to exactly that, a mirror image. A plain
+ * layer looks the same either way. A layer cut like the card — `AnimatedCard`
+ * gives the layers the outline of the face the card leaves with — then has
+ * its cut where the end face has it, since the back of a card is its front
+ * mirrored, whichever way the card turns over.
  */
-export const edgeLayerTransform = (depth: number, { cardWidth, thickness }: Slab, phiDeg: number): string => {
+export const edgeLayerTransform = (
+  depth: number,
+  { cardWidth, thickness }: Slab,
+  phiDeg: number,
+  face: FlipFace = 'start',
+): string => {
   const phi = toRadians(phiDeg);
   const faceDepth = thickness / 2;
   const centre = ((faceDepth + depth) / 2) * Math.sin(phi);
   // Without a measurable card there is nothing to stretch against: a plain sheet.
   const stretch = cardWidth > 0 ? ((faceDepth - depth) * Math.abs(Math.sin(phi))) / cardWidth : 0;
-  return `translateX(${round4(centre)}px) scaleX(${round4(Math.cos(phi) + stretch)})`;
+  const side = face === 'end' ? -1 : 1;
+  return `translateX(${round4(centre)}px) scaleX(${round4(side * (Math.cos(phi) + stretch))})`;
 };
 
 /**
@@ -362,13 +376,20 @@ export const buildFaceKeyframes = (
     : [{ offset: 0, transform: HIDDEN_PIECE_TRANSFORM }, hiddenAtEdgeOn, ...visible];
 };
 
-/** Keyframes of the edge layer starting at `depth` (one of `slab.layerDepths`); it follows whichever face is showing. */
+/**
+ * Keyframes of the edge layer starting at `depth` (one of `slab.layerDepths`).
+ * It follows whichever face is showing, mirrored while the end face does (see
+ * {@link edgeLayerTransform}).
+ */
 export const buildEdgeLayerKeyframes = (
   depth: number,
   slab: Slab,
   steps: number = FLIP_KEYFRAME_SAMPLES,
 ): FlipKeyframe[] =>
-  sampleFlip(steps).map(({ offset, phiDeg }) => ({ offset, transform: edgeLayerTransform(depth, slab, phiDeg) }));
+  sampleFlip(steps).map(({ offset, face, phiDeg }) => ({
+    offset,
+    transform: edgeLayerTransform(depth, slab, phiDeg, face),
+  }));
 
 /** Keyframes of the flight shadow: a card-sized box squeezed to the slab's silhouette. */
 export const buildShadowKeyframes = (
