@@ -27,6 +27,7 @@
 - Victory pattern is a 24px crosshatch grid (two repeating linear gradients at 90°) with 0.12 opacity, animated at 16s.
 - Victory burst pieces are 11×11px squares (0 border-radius) in yellow / red / cyan / green.
 - Winner player area drops its shadow (`box-shadow: none`) to stay flat.
+- A card in flight casts no drop shadow (`.animated-card-shadow`), the same call as `--card-shadow: none` at rest. Turning over, it shows a 2px light-grey side at every size (`--card-thickness`, `--card-edge-color`): the white sheet shaded 15%, the grey of the theme's `border-black/15` ring.
 
 ## Improvement Ideas
 

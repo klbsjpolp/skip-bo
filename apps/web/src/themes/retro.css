@@ -18,6 +18,8 @@
   --card-border-color: #e76f51;
   --card-shadow: 3px 3px 0 var(--card-border-color);
   --card-radius: 15px;
+  /* Side of a card turning over in flight: the coral of the hard offset shadow, which already reads as the card side. */
+  --card-edge-color: var(--card-border-color);
   --card-back-color: var(--secondary);
   --retro-back-transparent-size: calc(var(--card-height) / 50);
   --retro-back-stripe-size: calc(var(--card-height) / 10);

@@ -30,6 +30,8 @@
   --card-back-color-2: #1a2150;
   --selected-border-color: #f4dca0;
   --card-radius: 10px;
+  /* Side of a card turning over in flight: gilt edge. */
+  --card-edge-color: var(--card-border-color);
   --card-shadow: 0 8px 18px rgb(0 0 0 / 0.5), 0 1px 0 rgb(255 255 255 / 0.06);
 
   --victory-border: #f4dca0;

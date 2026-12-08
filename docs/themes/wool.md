@@ -29,6 +29,7 @@
 - Empty cards use inset shadows to read as embossed cutouts.
 - Skip-Bo card has a 3-color diagonal stripe (`--card-g1 / g2 / g3` at 135°); corner number hidden so the stripes read as a dedicated yarn block.
 - Victory pattern is a woven-rope SVG on a slow 12s drift.
+- A card turning over in flight shows felt in shade as its side (`--card-edge-color`) and is one pixel thicker than the default slab (`--card-thickness`: 3px, 4px on desktop).
 
 ## Improvement Ideas
 

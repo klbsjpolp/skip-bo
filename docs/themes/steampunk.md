@@ -29,6 +29,7 @@
 - Empty cards use a dashed brass outline with an ornate shadow.
 - Normal cards overlay a compass-rose SVG (50% opacity) with inset panel seams and domed rivets.
 - Victory tokens use brass / copper / patina / plum but no custom burst shape.
+- A card turning over in flight shows the cut side of a brass plate (`--card-edge-color`) and is one pixel thicker than the default slab (`--card-thickness`: 3px, 4px on desktop).
 
 ## Current Strengths
 

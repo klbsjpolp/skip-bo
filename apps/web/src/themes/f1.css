@@ -40,6 +40,8 @@
   --card-border-color: var(--card-back-color);
   --card-color: #ffffff;
   --card-radius: 2px;
+  /* Side of a card turning over in flight: brushed aluminium, bright on the asphalt, weaker over light hand cards and bright liveries. */
+  --card-edge-color: color-mix(in srgb, var(--card-back-color) 20%, var(--foreground));
   /* Drop shadow plus a faint outer light ring; the ring is what actually
      separates a dark card from the dark panel (a dark shadow can't). */
   --card-shadow: 0 6px 16px rgb(0 0 0 / 0.5), 0 0 0 1px rgb(255 255 255 / 0.08);

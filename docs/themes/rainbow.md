@@ -27,6 +27,7 @@
 - Skip-Bo card uses a radial spectrum ring overlay with computed band widths.
 - Discard piles have a hover glow with a purple hue.
 - Victory pattern uses a custom stars SVG; burst pieces are yellow / orange / blue / purple.
+- A card turning over in flight shows a lavender side pulled towards the back colour (`--card-edge-color`); the pale outline alone disappears on the sky.
 
 ## Improvement Ideas
 
