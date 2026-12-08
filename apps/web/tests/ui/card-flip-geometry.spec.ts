@@ -43,9 +43,11 @@ import { LG_BREAKPOINT_PX, expectedCardThickness } from './helpers.ts';
  * `BOTH_SIDES_OF_THE_RULE`). The Retrait card is short on the phone and long
  * on the desktop board (see `REMELANGE_FLIGHT`).
  *
- * Every flight is checked to turn the same way: the side of the slab shows
- * on the left of the face it leaves with and on the right of the face it
- * lands on, whichever face that is.
+ * Every flight is checked to turn its own way. The AI's discard and the
+ * human's draw turn face up: the side of the slab shows on the left of the
+ * face they leave with, then on the right of the face they land on. The
+ * Retrait card turns face down the other way, as a draw played backwards: the
+ * side shows on the right of its front, then on the left of its back.
  *
  * A card the AI plays from its hand is not measured here: that it is timed
  * like the others is left to the unit tests (`AnimatedCard.test.tsx` times
@@ -109,15 +111,27 @@ const PAINTED_INSTANTS = [0.45, 0.4999, 0.5001, 0.55];
 /** Which side of the card shows: its back, or its front with the value. */
 type Side = 'back' | 'front';
 
-/** The side a flight leaves with and the side it lands on. */
+/**
+ * The side a flight leaves with and the side it lands on, and on which side of
+ * the face it leaves with the side of the slab shows (it shows on the other
+ * side of the face it lands on).
+ */
 interface Turn {
   leavesAs: Side;
   landsAs: Side;
+  sideShowsFirstOn: 'left' | 'right';
 }
-/** The AI's discard and the human's draw. */
-const TURNS_FACE_UP: Turn = { leavesAs: 'back', landsAs: 'front' };
-/** A Retrait card poured back into the Pioche. */
-const TURNS_FACE_DOWN: Turn = { leavesAs: 'front', landsAs: 'back' };
+/** The AI's discard and the human's draw: the left edge comes toward the viewer. */
+const TURNS_FACE_UP: Turn = { leavesAs: 'back', landsAs: 'front', sideShowsFirstOn: 'left' };
+/**
+ * A Retrait card poured back into the Pioche: the time-reverse of a draw, the
+ * right edge coming toward the viewer. Flying left to the Pioche (desktop
+ * board) it rolls with its travel; on the phone it flies straight up.
+ */
+const TURNS_FACE_DOWN: Turn = { leavesAs: 'front', landsAs: 'back', sideShowsFirstOn: 'right' };
+
+/** Where the side of the slab shows while the face a flight lands on shows. */
+const sideShowsThenOn = (turn: Turn) => (turn.sideShowsFirstOn === 'left' ? 'right' : 'left');
 
 /** The side a flight shows at an instant of its flip (either at edge-on itself). */
 const sideAt = (turn: Turn, instant: number): Side => (instant < EDGE_ON ? turn.leavesAs : turn.landsAs);
@@ -883,10 +897,13 @@ const expectSlabThroughTheFlip = async (
     // and off, with the card flat: nothing more to say about them there.
     if (instant > 0 && instant < 1) {
       expect(pose.edgeLayers, `${at}: the slab has a side`).toBeGreaterThan(0);
-      // Every flight turns the same way, whichever side it lands on: its side
-      // shows on the left of the face it leaves with, then on the right of
-      // the face it lands on. At edge-on either face may show, with its side.
-      expect(pose.sideShowsOn, `${at}: the side of the slab`).toBe(pose.endFaceShows ? 'right' : 'left');
+      // Each flight turns its own way: a card turning face up shows its side
+      // on the left of the face it leaves with, then on the right of the face
+      // it lands on; a card turning face down the other way round. At
+      // edge-on either face may show, with its side.
+      expect(pose.sideShowsOn, `${at}: the side of the slab`).toBe(
+        pose.endFaceShows ? sideShowsThenOn(turn) : turn.sideShowsFirstOn,
+      );
       if (instant !== EDGE_ON) expect(pose.endFaceShows, `${at}: the face it lands on shows`).toBe(instant > EDGE_ON);
       // The layers are cut like the face the card leaves with (most themes
       // cut nothing), and mirrored, cut and all, while the other face shows.
