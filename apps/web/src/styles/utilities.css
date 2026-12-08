@@ -75,3 +75,23 @@
     @apply w-10 lg:w-12;
   }
 }
+
+/*
+  Count inside a vertical pile label (see CountLabel). The visible text and an
+  invisible copy of the widest possible label share one grid cell, so the label
+  is always as long as its widest count and a count gaining a digit cannot
+  resize the board row. `tabular-nums` makes every digit as wide as the
+  reserved zeros. The `/ ""` alt text keeps the copy out of the accessibility
+  tree.
+*/
+@utility count-label {
+  @apply grid justify-items-center tabular-nums;
+  & > span,
+  &::after {
+    grid-area: 1 / 1;
+  }
+  &::after {
+    content: attr(data-reserve) / '';
+    visibility: hidden;
+  }
+}
