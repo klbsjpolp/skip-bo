@@ -34,10 +34,15 @@ const parse = (transform: string) => {
   return { translateX: Number(match[1]), scaleX: Number(match[2]) };
 };
 
-/** Left and right edge of a piece, in px from the card centre. */
+/**
+ * Left and right edge of a piece, in px from the card centre. A mirrored
+ * piece (a negative scale: the edge layers while the end face shows) covers
+ * the same box as an upright one.
+ */
 const edgesOf = (transform: string, cardWidth: number) => {
   const { translateX, scaleX } = parse(transform);
-  return { left: translateX - (cardWidth / 2) * scaleX, right: translateX + (cardWidth / 2) * scaleX };
+  const halfWidth = (cardWidth / 2) * Math.abs(scaleX);
+  return { left: translateX - halfWidth, right: translateX + halfWidth };
 };
 
 /**
@@ -101,9 +106,9 @@ const worstSamplingError = (steps: number, cardWidth: number, thickness: number,
   const tracks = depths.map((depth) =>
     mid === undefined
       ? buildEdgeLayerKeyframes(depth, slab, steps)
-      : sampleFlip(steps, mid).map(({ offset, phiDeg }) => ({
+      : sampleFlip(steps, mid).map(({ offset, face, phiDeg }) => ({
           offset,
-          transform: edgeLayerTransform(depth, slab, phiDeg),
+          transform: edgeLayerTransform(depth, slab, phiDeg, face),
         })),
   );
   const shadowTrack = mid === undefined ? buildShadowKeyframes(slab, steps) : null;
@@ -114,7 +119,12 @@ const worstSamplingError = (steps: number, cardWidth: number, thickness: number,
     if (progress === 0.5) continue; // the instantaneous jump has no single pose
     const { phiDeg } = flipPoseAt(progress, mid);
     depths.forEach((depth, layer) => {
-      const { translateX, scaleX } = interpolate(tracks[layer], progress);
+      const interpolated = interpolate(tracks[layer], progress);
+      const translateX = interpolated.translateX;
+      // A mirrored layer (the second half) covers the same box. The sign
+      // only changes at 0.5, between two keyframes at the same offset, so
+      // it never takes part in an interpolation.
+      const scaleX = Math.abs(interpolated.scaleX);
       const exact = exactLayer(depth, thickness, phiDeg, cardWidth);
       edge = Math.max(
         edge,
@@ -750,6 +760,32 @@ describe('edgeLayerTransform', () => {
   it('falls back to a plain sheet when the card width is not measurable', () => {
     expect(edgeLayerTransform(-1.5, describeSlab(0, 3), 60)).toBe('translateX(0px) scaleX(0.5)');
   });
+
+  it('is mirrored while the end face shows: the same box, drawn the other way round', () => {
+    for (const depth of slab.layerDepths) {
+      for (const phiDeg of [0, 30, 89, -89, -45, -5]) {
+        const upright = edgeLayerTransform(depth, slab, phiDeg, 'start');
+        const mirrored = edgeLayerTransform(depth, slab, phiDeg, 'end');
+        expect(parse(mirrored).translateX).toBe(parse(upright).translateX);
+        expect(parse(mirrored).scaleX).toBe(-parse(upright).scaleX);
+        expect(edgesOf(mirrored, 70)).toEqual(edgesOf(upright, 70));
+      }
+    }
+    // By hand at -30°, the layer that starts at -0.5 behind the end face:
+    // centred on -0.25px, 61.62px wide (0.8803 of the card), mirrored.
+    expect(edgeLayerTransform(-0.5, slab, -30, 'end')).toBe('translateX(-0.25px) scaleX(-0.8803)');
+    // Without a face, the start face's: upright.
+    expect(edgeLayerTransform(-0.5, slab, 30)).toBe(edgeLayerTransform(-0.5, slab, 30, 'start'));
+  });
+
+  it('is what rotateY projects to past 90°: a sheet at the face is scaled by cos θ, negative', () => {
+    // The end face shows from θ = 90° to 180°, at φ = θ - 180°.
+    for (const theta of [91, 100, 135, 170, 180]) {
+      const { scaleX } = parse(edgeLayerTransform(slab.thickness / 2, slab, theta - 180, 'end'));
+      expect(scaleX).toBeCloseTo(cos(theta), 3);
+      expect(scaleX).toBeLessThan(0);
+    }
+  });
 });
 
 describe('keyframe builders', () => {
@@ -816,23 +852,42 @@ describe('keyframe builders', () => {
     const [frontBefore, frontAfter] = layers[0].filter((keyframe) => keyframe.offset === 0.5);
     expect(parse(frontBefore.transform).translateX).toBeCloseTo(sin(89), 3);
     expect(parse(frontAfter.transform).translateX).toBeCloseTo(-sin(89), 3);
-    expect(parse(frontBefore.transform).scaleX).toBe(parse(frontAfter.transform).scaleX);
+    // Just as wide, and mirrored from then on: the slab is seen from its other side.
+    expect(parse(frontAfter.transform).scaleX).toBe(-parse(frontBefore.transform).scaleX);
 
-    // The last one is the silhouette itself: the swap changes nothing about it.
+    // The last one is the silhouette itself: the swap changes nothing about
+    // where it is, only which way round it is drawn.
     const [backBefore, backAfter] = layers[layers.length - 1].filter((keyframe) => keyframe.offset === 0.5);
-    expect(backBefore).toEqual(backAfter);
     expect(parse(backBefore.transform).translateX).toBe(0);
+    expect(parse(backAfter.transform).translateX).toBe(0);
+    expect(parse(backAfter.transform).scaleX).toBe(-parse(backBefore.transform).scaleX);
   });
 
   it('never collapses an edge layer inside the window — that is the base style’s job outside it', () => {
     for (const layer of layers) {
       for (const keyframe of layer) {
-        expect(parse(keyframe.transform).scaleX).toBeGreaterThanOrEqual(0.0175);
+        expect(Math.abs(parse(keyframe.transform).scaleX)).toBeGreaterThanOrEqual(0.0175);
       }
       // Flat behind the face at both ends of the window: nothing protrudes
       // when the animation takes over from, and hands back to, `scaleX(0)`.
+      // At the end it is mirrored, behind the end face.
       expect(layer[0].transform).toBe('translateX(0px) scaleX(1)');
-      expect(layer[layer.length - 1].transform).toBe('translateX(0px) scaleX(1)');
+      expect(layer[layer.length - 1].transform).toBe('translateX(0px) scaleX(-1)');
+    }
+  });
+
+  it('draws every edge layer upright while the start face shows and mirrored while the end face does', () => {
+    // So a layer cut like the face the card leaves with is cut like the
+    // other face from mid-flip on: a card's back is its front mirrored.
+    const samples = sampleFlip();
+    for (const layer of layers) {
+      expect(layer.map((keyframe) => keyframe.offset)).toEqual(samples.map((sample) => sample.offset));
+      layer.forEach((keyframe, index) => {
+        const { face } = samples[index];
+        expect(Math.sign(parse(keyframe.transform).scaleX), `${face} face, offset ${keyframe.offset}`).toBe(
+          face === 'end' ? -1 : 1,
+        );
+      });
     }
   });
 

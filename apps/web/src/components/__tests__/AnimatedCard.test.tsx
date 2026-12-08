@@ -68,6 +68,24 @@ const createDraw = (overrides: Partial<CardAnimationData> = {}): CardAnimationDa
     ...overrides,
   });
 
+/**
+ * A Remélange: the Retrait's bottom card flying back to the Pioche, face up
+ * turning face down, from the tilt it lay at in the Retrait to none.
+ */
+const createReshuffle = (overrides: Partial<CardAnimationData> = {}): CardAnimationData =>
+  createAnimation(0, {
+    id: 'reshuffled-card',
+    card: { value: 12, isSkipBo: false },
+    animationType: 'reshuffle',
+    sourceRevealed: true,
+    targetRevealed: false,
+    duration: 800,
+    startAngleDeg: -2.5,
+    endAngleDeg: 0,
+    sourceInfo: { playerIndex: -1, source: 'retreat', index: 0 },
+    ...overrides,
+  });
+
 /** The fanned hand a draw is portaled into; removed again by the returned function. */
 const mountHandArea = () => {
   const area = document.createElement('div');
@@ -233,6 +251,49 @@ describe('AnimatedCard', () => {
       expect(startFace.querySelector('[aria-label^="Skip-Bo wild card"]')).toBeNull();
       expect(container.querySelector('.animated-card')?.hasAttribute('aria-hidden')).toBe(false);
     });
+
+    it('turns a Retrait card face down: its face first, the back it lands as second', () => {
+      const { container } = renderWithSpies(createReshuffle());
+      const pieces = Array.from(container.querySelector('.animated-card')?.children ?? []).map(
+        (piece) => piece.className,
+      );
+
+      // The same slab as a card turning face up, in the same order.
+      expect(pieces).toEqual([
+        'animated-card-shadow',
+        'animated-card-edge-window',
+        'animated-card-face',
+        'animated-card-face animated-card-face-end',
+      ]);
+      expect(container.querySelectorAll('.animated-card-edge')).toHaveLength(MAX_SLAB_EDGE_LAYERS);
+      const [startFace, endFace] = Array.from(container.querySelectorAll('.animated-card-face'));
+      expect(startFace.querySelector(':scope > .card.animation-reshuffle.normal-card .card-number')?.textContent).toBe(
+        '12',
+      );
+      expect(startFace.querySelector('.back')).toBeNull();
+      expect(endFace.querySelector(':scope > .card.animation-reshuffle > .back')).not.toBeNull();
+      expect(endFace.querySelector('.card-number')).toBeNull();
+    });
+
+    it('keeps a card turning face down out of the accessibility tree, both of its faces', () => {
+      const { container } = renderWithSpies(createReshuffle({ card: { value: 0, isSkipBo: true } }));
+      const [startFace, endFace] = Array.from(container.querySelectorAll('.animated-card-face'));
+
+      // The face it leaves with is collapsed from mid-flight on, but stays in
+      // the DOM: it must not read as the card all the way into the Pioche.
+      expect(startFace.querySelector('[aria-label^="Skip-Bo wild card"]')).not.toBeNull();
+      expect(startFace.getAttribute('aria-hidden')).toBe('true');
+      expect(endFace.getAttribute('aria-hidden')).toBe('true');
+      expect(container.querySelector('.animated-card')?.hasAttribute('aria-hidden')).toBe(false);
+    });
+
+    it('leaves the face of a card that keeps its side in the accessibility tree', () => {
+      const { container } = renderWithSpies(createAnimation(0, { card: { value: 0, isSkipBo: true } }));
+      const [face] = Array.from(container.querySelectorAll('.animated-card-face'));
+
+      expect(face.hasAttribute('aria-hidden')).toBe(false);
+      expect(face.querySelector('[aria-label^="Skip-Bo wild card"]')).not.toBeNull();
+    });
   });
 
   describe('without the Web Animations API (jsdom)', () => {
@@ -290,7 +351,16 @@ describe('AnimatedCard', () => {
     let tokens: Record<string, string>;
     /** What the theme computes for the edge window: `none` everywhere but glass. `undefined`: no such property. */
     let edgeWindowClipPath: string | undefined;
+    /** What the theme computes for a card's front and its back: `none` everywhere but origami. */
+    let cardOutline: { front: string; back: string };
     const prototype = Element.prototype as { animate?: unknown };
+
+    const clipPathOf = (element: Element) => {
+      if (element.matches('.animated-card-edge-window')) return edgeWindowClipPath;
+      if (element.matches('.card'))
+        return element.querySelector(':scope > .back') ? cardOutline.back : cardOutline.front;
+      return 'none';
+    };
 
     beforeEach(() => {
       started = [];
@@ -300,11 +370,12 @@ describe('AnimatedCard', () => {
       vi.mocked(flipWindowFor).mockReset();
       tokens = { '--card-width': '70px', '--card-height': '100px', '--card-thickness': '3px' };
       edgeWindowClipPath = 'none';
+      cardOutline = { front: 'none', back: 'none' };
       vi.spyOn(window, 'getComputedStyle').mockImplementation(
         (element) =>
           ({
             getPropertyValue: (name: string) => tokens[name] ?? '',
-            clipPath: element.matches('.animated-card-edge-window') ? edgeWindowClipPath : 'none',
+            clipPath: clipPathOf(element),
           }) as CSSStyleDeclaration,
       );
       prototype.animate = function (this: Element, keyframes: Keyframe[], options: KeyframeAnimationOptions) {
@@ -426,17 +497,26 @@ describe('AnimatedCard', () => {
     };
 
     /**
-     * The three kinds of flight that turn a card over. Their timing must not
-     * depend on the kind: an AI discard and an AI play fly in the animation
-     * layer, the human's draw is portaled into the hand.
+     * The four kinds of flight that turn a card over, with the side each
+     * leaves with and the side it lands on, restated rather than read from the
+     * animation. Their timing must not depend on the kind: an AI discard, an
+     * AI play and a Retrait card poured back into the Pioche fly in the
+     * animation layer, the human's draw is portaled into the hand. The Retrait
+     * card is the one flight that turns face down, and it leaves tilted.
      */
-    const FLIPPING_KINDS: [kind: string, flight: (duration: number) => CardAnimationData][] = [
-      ['an AI play', (duration) => createFlip({ duration })],
-      ['an AI discard', (duration) => createFlip({ duration, animationType: 'discard' })],
-      ['a draw into the hand', (duration) => createDraw({ duration })],
+    const FLIPPING_KINDS: [
+      kind: string,
+      flight: (duration: number) => CardAnimationData,
+      leavesAs: 'front' | 'back',
+      landsAs: 'front' | 'back',
+    ][] = [
+      ['an AI play', (duration) => createFlip({ duration }), 'back', 'front'],
+      ['an AI discard', (duration) => createFlip({ duration, animationType: 'discard' }), 'back', 'front'],
+      ['a draw into the hand', (duration) => createDraw({ duration }), 'back', 'front'],
+      ['a Retrait card poured back into the Pioche', (duration) => createReshuffle({ duration }), 'front', 'back'],
     ];
 
-    describe.each(FLIPPING_KINDS)('%s', (_kind, flightOf) => {
+    describe.each(FLIPPING_KINDS)('%s', (_kind, flightOf, leavesAs, landsAs) => {
       let unmountHandArea: () => void;
       beforeEach(() => {
         // Only a draw looks for it; the others ignore it.
@@ -444,6 +524,92 @@ describe('AnimatedCard', () => {
         edgeWindowClipPath = 'inset(0px)';
       });
       afterEach(() => unmountHandArea());
+
+      const sideOf = (face: Element | undefined) =>
+        face?.querySelector(':scope > .card > .back') ? 'back' : face?.querySelector('.card-number') ? 'front' : 'none';
+
+      it(`leaves as its ${leavesAs}, lands as its ${landsAs}, and keeps a face it is turning away from out of the accessibility tree`, () => {
+        renderWithSpies(flightOf(500));
+        const root = document.querySelector('.animated-card');
+        const [startFace, endFace] = Array.from(root?.querySelectorAll('.animated-card-face') ?? []);
+
+        expect(sideOf(startFace)).toBe(leavesAs);
+        expect(sideOf(endFace)).toBe(landsAs);
+        expect(endFace.classList.contains('animated-card-face-end')).toBe(true);
+        // The face it lands on is not shown before mid-flight; the face it
+        // leaves with is not shown after. A back reads as nothing, a front
+        // as the card: only a front the card turns away from is hidden.
+        expect(endFace.getAttribute('aria-hidden')).toBe('true');
+        expect(startFace.getAttribute('aria-hidden')).toBe(leavesAs === 'front' ? 'true' : null);
+        // Each face turns by its own keyframes, whatever it shows.
+        expect(startedOn('.animated-card-face:not(.animated-card-face-end)')[0].keyframes).toEqual(
+          buildFaceKeyframes('start', describeSlab(70, 3)),
+        );
+        expect(startedOn('.animated-card-face-end')[0].keyframes).toEqual(
+          buildFaceKeyframes('end', describeSlab(70, 3)),
+        );
+      });
+
+      it('tilts on the root only: no piece of the slab turns in its own plane', () => {
+        const flight = flightOf(500);
+        renderWithSpies(flight);
+        const [travel] = startedOn('.animated-card');
+
+        expect(travel.keyframes.map((keyframe) => keyframe.transform)).toEqual([
+          expect.stringMatching(new RegExp(`rotateZ\\(${flight.startAngleDeg ?? 0}deg\\)$`)),
+          expect.stringMatching(new RegExp(`rotateZ\\(${flight.endAngleDeg ?? 0}deg\\)$`)),
+        ]);
+        // So the side of the slab stays on the card's own axis, whatever tilt
+        // the card leaves or lands at.
+        for (const piece of started.filter((animation) => animation !== travel)) {
+          for (const keyframe of piece.keyframes) {
+            expect(String(keyframe.transform)).toMatch(/^translateX\(-?[\d.]+px\) scaleX\(-?[\d.]+\)$/);
+          }
+        }
+      });
+
+      it('cuts the side of the slab like the face it leaves with, where the theme cuts its cards', () => {
+        // Origami cuts a corner off its cards: top right on the front, top
+        // left on the back (the same corner, seen from the other side).
+        cardOutline = {
+          front: 'polygon(0px 0px, calc(100% - 16px) 0px, 100% 16px, 100% 100%, 0px 100%)',
+          back: 'polygon(16px 0px, 100% 0px, 100% 100%, 0px 100%, 0px 16px)',
+        };
+        renderWithSpies(flightOf(500));
+        const layers = Array.from(document.querySelectorAll<HTMLElement>('.animated-card-edge'));
+
+        // The three layers a 3px slab uses take that outline; the rest stay as they are.
+        expect(layers.map((layer) => layer.style.clipPath)).toEqual([
+          cardOutline[leavesAs],
+          cardOutline[leavesAs],
+          cardOutline[leavesAs],
+          '',
+          '',
+          '',
+        ]);
+        // From mid-flip they are mirrored, so the cut moves to where the
+        // other face has it, and nothing else about them changes.
+        startedOn('.animated-card-edge').forEach((layer) => {
+          const scales = layer.keyframes.map((keyframe) =>
+            Number(/scaleX\((-?[\d.]+)\)/.exec(String(keyframe.transform))?.[1]),
+          );
+          // The second of the two keyframes at 0.5 is the first of the second half.
+          const turned = layer.keyframes.findIndex(
+            (keyframe, index) => keyframe.offset === 0.5 && layer.keyframes[index - 1]?.offset === 0.5,
+          );
+          expect(turned).toBeGreaterThan(0);
+          expect(scales.slice(0, turned).every((scale) => scale > 0)).toBe(true);
+          expect(scales.slice(turned).every((scale) => scale < 0)).toBe(true);
+        });
+      });
+
+      it('leaves the side of the slab uncut where the theme does not cut its cards', () => {
+        renderWithSpies(flightOf(500));
+
+        for (const layer of document.querySelectorAll<HTMLElement>('.animated-card-edge')) {
+          expect(layer.style.clipPath).toBe('');
+        }
+      });
 
       // Every slab a theme has (2, 3 and 4px), and the most edge layers the
       // component mounts, so that no layer slot goes untimed.
@@ -573,12 +739,13 @@ describe('AnimatedCard', () => {
       // The back of the slab is first in the DOM. Edge-on it is the whole
       // silhouette, 46·cos 89° + 2·sin 89° = 2.8px, in one box — where a
       // sheet as thin as the face (0.8px) one pixel from the next would
-      // leave the board showing between them.
-      expect(edgeOn(layers[0])).toEqual(['translateX(0px) scaleX(0.0609)', 'translateX(0px) scaleX(0.0609)']);
+      // leave the board showing between them. From the end face on, the
+      // same box is drawn mirrored.
+      expect(edgeOn(layers[0])).toEqual(['translateX(0px) scaleX(0.0609)', 'translateX(0px) scaleX(-0.0609)']);
       // The layer nearer the face is the half of it on the face's side.
       expect(edgeOn(layers[1])).toEqual([
         'translateX(0.4999px) scaleX(0.0392)',
-        'translateX(-0.4999px) scaleX(0.0392)',
+        'translateX(-0.4999px) scaleX(-0.0392)',
       ]);
     });
 

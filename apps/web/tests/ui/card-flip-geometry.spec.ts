@@ -26,16 +26,26 @@ import { LG_BREAKPOINT_PX, expectedCardThickness } from './helpers.ts';
  *
  * Deliberately NOT through `gotoApp`: that helper injects
  * `stable-screenshot.css`, which sets `.animated-card { display: none }`, and
- * a hidden card has no boxes to measure.
+ * a hidden card has no boxes to measure. It also asks for reduced motion,
+ * under which a Remélange flies no card at all.
  *
- * Two flights are measured, and they exercise different layouts:
+ * Three flights are measured, and they exercise different layouts:
  * - the AI's discard, a card leaving its hand in the fixed animation layer;
  * - the human's start-of-turn draw, portaled into the fanned hand — where the
- *   flying `.card` is `position: absolute`, and while the card is tilted.
+ *   flying `.card` is `position: absolute`, and while the card is tilted;
+ * - in a test of its own, a Retrait card poured back into the Pioche by a
+ *   Remélange: the one flight that turns face down, leaving at the tilt it
+ *   lay at in the Retrait, among dozens of others in the air.
  *
- * They also differ in length, which decides how long the flip lasts: between
- * them, on either board, they are a flight short enough for the minimum flip
- * and one long enough for a flip of 40 % (see `BOTH_SIDES_OF_THE_RULE`).
+ * The first two also differ in length, which decides how long the flip
+ * lasts: between them, on either board, they are a flight short enough for
+ * the minimum flip and one long enough for a flip of 40 % (see
+ * `BOTH_SIDES_OF_THE_RULE`). The Retrait card is short on the phone and long
+ * on the desktop board (see `REMELANGE_FLIGHT`).
+ *
+ * Every flight is checked to turn the same way: the side of the slab shows
+ * on the left of the face it leaves with and on the right of the face it
+ * lands on, whichever face that is.
  *
  * A card the AI plays from its hand is not measured here: that it is timed
  * like the others is left to the unit tests (`AnimatedCard.test.tsx` times
@@ -96,12 +106,32 @@ const EDGE_ON = 0.5;
  */
 const PAINTED_INSTANTS = [0.45, 0.4999, 0.5001, 0.55];
 
+/** Which side of the card shows: its back, or its front with the value. */
+type Side = 'back' | 'front';
+
+/** The side a flight leaves with and the side it lands on. */
+interface Turn {
+  leavesAs: Side;
+  landsAs: Side;
+}
+/** The AI's discard and the human's draw. */
+const TURNS_FACE_UP: Turn = { leavesAs: 'back', landsAs: 'front' };
+/** A Retrait card poured back into the Pioche. */
+const TURNS_FACE_DOWN: Turn = { leavesAs: 'front', landsAs: 'back' };
+
+/** The side a flight shows at an instant of its flip (either at edge-on itself). */
+const sideAt = (turn: Turn, instant: number): Side => (instant < EDGE_ON ? turn.leavesAs : turn.landsAs);
+
 /**
  * A see-through front (glass) is unpainted by design, so the two-backdrop
  * measure only means something while the opaque back is the visible face, or
- * when the card is so nearly edge-on that there is no face to speak of.
+ * when the card is so nearly edge-on that there is no face to speak of: the
+ * instant further out on the front's side is left out.
  */
-const PAINTED_INSTANTS_SEE_THROUGH_FRONT = [0.45, 0.4999, 0.5001];
+const paintedInstantsOf = (seeThroughFront: boolean, turn: Turn) =>
+  PAINTED_INSTANTS.filter(
+    (instant) => !seeThroughFront || Math.abs(instant - EDGE_ON) < 0.01 || sideAt(turn, instant) === 'back',
+  );
 
 /**
  * How many CSS px of the slab's width may go unpainted. A solid slab that
@@ -197,11 +227,19 @@ const expectedSilhouette = (cardWidth: number, thickness: number, progress: numb
 };
 
 /**
- * The two flights the spec measures, by where they fly:
+ * The flights the spec measures, by where they fly:
  * - `layer`: the AI's discard, in the fixed animation layer;
- * - `hand`: the human's draw, portaled into the fanned hand.
+ * - `hand`: the human's draw, portaled into the fanned hand;
+ * - `retrait`: a Retrait card poured back into the Pioche, in the layer too.
  */
-type Where = 'layer' | 'hand';
+type Where = 'layer' | 'hand' | 'retrait';
+
+/** The card each flight carries, by the class its kind of flight gives it. */
+const FLYING_CARD: Record<Where, string> = {
+  layer: '.card.animation-discard',
+  hand: '.card.animation-draw',
+  retrait: '.card.animation-reshuffle',
+};
 
 const humanArea = (page: Page) => page.getByTestId('local-player-area');
 
@@ -210,7 +248,9 @@ const gotoLocalGame = async (page: Page, theme: Theme) => {
     window.localStorage.setItem('theme', activeTheme);
   }, theme);
   await page.goto('/');
-  await expect(page.getByTestId('app-main')).toBeVisible();
+  // The dev server compiles the app on a first load, which on a busy machine
+  // takes longer than an assertion's default 5s.
+  await expect(page.getByTestId('app-main')).toBeVisible({ timeout: 30_000 });
   await expect(page.locator('html')).toHaveClass(new RegExp(`(^|\\s)${theme}(\\s|$)`));
   await expect(humanArea(page)).toHaveAttribute('data-player-state', 'active');
   await page.waitForFunction(() => document.querySelectorAll('.animated-card').length === 0);
@@ -236,23 +276,29 @@ interface FlipTrapScope {
  * `BOTH_SIDES_OF_THE_RULE`). A card the AI *plays* from its hand flips in the
  * layer too, over another distance; it is left alone. With `only`, so is a
  * flight whose flip is not of that length: it flies on, and the trap stays
- * armed for the next one.
+ * armed for the next one. With `nth`, the trap lets the first flights of the
+ * kind go and takes the nth to leave: a Remélange flies a whole Retrait.
  *
  * The flight's animations are kept in `window.__flipFlight`. They cannot be
  * looked up again later: `getAnimations()` forgets an edge layer's animation
  * (no fill) once it has been stepped to the end of the flip window, and the
  * layer would then be left out of every pose set afterwards.
  */
-const armFlipTrap = (page: Page, where: Where, only?: FlipLength) =>
+const armFlipTrap = (page: Page, where: Where, { only, nth = 1 }: { only?: FlipLength; nth?: number } = {}) =>
   page.evaluate(
-    ({ target, only, stretchedBelowMs }) => {
+    ({ target, card, only, nth, stretchedBelowMs }) => {
       const scope = window as unknown as FlipTrapScope;
       scope.__flipFrozen = new Promise<void>((resolve) => {
+        // Flights the trap would take, in the order they left (a Remélange
+        // mounts its cards in the order they leave).
+        const seen = new Set<Element>();
         const freeze = () => {
           for (const root of document.querySelectorAll('.animated-card')) {
+            // Taken in turn already: it was not the one, and never will be.
+            if (seen.has(root)) continue;
             if (root.querySelectorAll('.animated-card-face').length !== 2) continue;
-            if ((root.closest('.hand-area') ? 'hand' : 'layer') !== target) continue;
-            if (!root.querySelector(target === 'hand' ? '.card.animation-draw' : '.card.animation-discard')) continue;
+            if (Boolean(root.closest('.hand-area')) !== (target === 'hand')) continue;
+            if (!root.querySelector(card)) continue;
             // The flight's own animations; themes also run CSS animations on the faces.
             const flight = root
               .getAnimations({ subtree: true })
@@ -261,6 +307,8 @@ const armFlipTrap = (page: Page, where: Where, only?: FlipLength) =>
             const travel = flight.find((animation) => (animation.effect as KeyframeEffect).target === root);
             const stretched = Number(travel?.effect?.getComputedTiming().duration) < stretchedBelowMs;
             if (only && stretched !== (only === 'stretched')) continue;
+            seen.add(root);
+            if ([...seen].indexOf(root) !== nth - 1) continue;
             for (const animation of flight) animation.pause();
             scope.__flipFlight = flight;
             root.setAttribute('data-flip-frozen', target);
@@ -276,7 +324,7 @@ const armFlipTrap = (page: Page, where: Where, only?: FlipLength) =>
         freeze();
       });
     },
-    { target: where, only, stretchedBelowMs: FLIP_STRETCHED_BELOW_MS },
+    { target: where, card: FLYING_CARD[where], only, nth, stretchedBelowMs: FLIP_STRETCHED_BELOW_MS },
   );
 
 const flipFrozen = (page: Page) => page.evaluate(() => (window as unknown as FlipTrapScope).__flipFrozen);
@@ -379,7 +427,8 @@ const measureAt = (page: Page, flightMs: number) =>
     const scaleXOf = (piece: Element) => new DOMMatrixReadOnly(getComputedStyle(piece).transform).a;
     const pieces = Array.from(root.querySelectorAll('.animated-card-face, .animated-card-edge'))
       // A collapsed piece is `scaleX(0)`: it has no width and paints nothing.
-      .filter((piece) => scaleXOf(piece) > 0);
+      // A mirrored one (a negative scale) is painted like any other.
+      .filter((piece) => scaleXOf(piece) !== 0);
     const boxes = pieces.map((piece) => piece.getBoundingClientRect());
     const faces = pieces.filter((piece) => piece.classList.contains('animated-card-face'));
     const shadow = root.querySelector('.animated-card-shadow');
@@ -416,8 +465,28 @@ const measureAt = (page: Page, flightMs: number) =>
           Math.max(0, silhouetteRight - windowBox.right) * Number(face.right < silhouetteRight - 0.01)
         : 0;
 
+    // Which way the card turns: the side of the slab sticks out on the left
+    // or on the right of the visible face.
+    const sideShowsOn = !face
+      ? 'nowhere'
+      : face.left - silhouetteLeft > 0.1
+        ? 'left'
+        : silhouetteRight - face.right > 0.1
+          ? 'right'
+          : 'nowhere';
+    // A theme that cuts its cards (origami) has the side cut too, like the
+    // face the card leaves with, and mirrored while the face it lands on shows.
+    const outlineOf = (element: Element | null) => (element ? getComputedStyle(element).clipPath : 'none');
+    const endFaceShows = faces.length === 1 && faces[0].classList.contains('animated-card-face-end');
+    const edgePieces = pieces.filter((piece) => piece.classList.contains('animated-card-edge'));
+
     const silhouetteCentre = (silhouetteLeft + silhouetteRight) / 2;
     const result = {
+      sideShowsOn,
+      leavingOutline: outlineOf(root.querySelector('.animated-card-face:not(.animated-card-face-end) > .card')),
+      edgeOutlines: edgePieces.map(outlineOf),
+      endFaceShows,
+      mirroredEdgeLayers: edgePieces.filter((piece) => scaleXOf(piece) < 0).length,
       unseen: [...pieces, ...(shadow ? [shadow] : [])].map(unseen).filter((reason) => reason !== null),
       rootBoxShadow: style.boxShadow,
       // The root is the card's own box and, un-tilted, is centred on the card.
@@ -668,10 +737,72 @@ const expectFlipTimedByTheRule = (
 };
 
 /**
- * Measures the frozen flight through its flip and returns how long the flight
- * lasts, in milliseconds.
+ * A `polygon()` clip-path as the browser computes it, as points in px of a
+ * `width` × `height` box: px, % and `calc(a ± b)` of those. `null` for
+ * `none`; anything else fails the test, so that a new shape is looked at.
  */
-const expectSlabThroughTheFlip = async (page: Page, theme: Theme, where: Where, clipsEdgeWindow: boolean) => {
+const polygonPoints = (clipPath: string, width: number, height: number) => {
+  if (clipPath === 'none') return null;
+  const body = /^polygon\((.*)\)$/.exec(clipPath)?.[1];
+  if (body === undefined) throw new Error(`not a polygon: ${clipPath}`);
+  const length = (text: string, of: number): number => {
+    const sum = /^calc\((.+) ([+-]) (.+)\)$/.exec(text);
+    if (sum) return length(sum[1], of) + (sum[2] === '+' ? 1 : -1) * length(sum[3], of);
+    if (text.endsWith('%')) return (parseFloat(text) / 100) * of;
+    if (text.endsWith('px') || text === '0') return parseFloat(text);
+    throw new Error(`length ${text} in ${clipPath}`);
+  };
+  return body.split(',').map((point) => {
+    const [x, y] = point.trim().split(/ (?![^(]*\))/);
+    return [length(x, width), length(y, height)];
+  });
+};
+
+/**
+ * Checks, on the flight just frozen, that a theme which cuts its cards cuts
+ * the back as the front mirrored, as a real card is. The side of the slab is
+ * cut like the face the card leaves with and mirrored from mid-flip, so it is
+ * right beside the other face only if that holds.
+ */
+const expectBackCutAsTheFrontMirrored = async (page: Page, where: Where) => {
+  const outlines = await page.evaluate(() => {
+    const root = document.querySelector<HTMLElement>('[data-flip-frozen]');
+    const card = (selector: string) => root?.querySelector(selector);
+    const front = card('.animated-card-face > .card:not(:has(> .back))');
+    const back = card('.animated-card-face > .card:has(> .back)');
+    if (!(front instanceof HTMLElement) || !(back instanceof HTMLElement)) return null;
+    return {
+      front: getComputedStyle(front).clipPath,
+      back: getComputedStyle(back).clipPath,
+      width: front.offsetWidth,
+      height: front.offsetHeight,
+    };
+  });
+  expect(outlines, `${where}: a card that turns over has a front and a back`).not.toBeNull();
+  if (!outlines) return;
+  const front = polygonPoints(outlines.front, outlines.width, outlines.height);
+  const back = polygonPoints(outlines.back, outlines.width, outlines.height);
+  expect(front === null, `${where}: a theme cuts both faces of its cards or neither`).toBe(back === null);
+  if (!front || !back) return;
+  const key = ([x, y]: number[]) => `${Math.round(x * 100) / 100} ${Math.round(y * 100) / 100}`;
+  const mirroredFront = front.map(([x, y]) => [outlines.width - x, y]);
+  expect(new Set(back.map(key)), `${where}: the back is cut as the front mirrored`).toEqual(
+    new Set(mirroredFront.map(key)),
+  );
+};
+
+/**
+ * Measures the frozen flight through its flip and returns how long the flight
+ * lasts, in milliseconds. `turn` is the side it leaves with and the side it
+ * lands on.
+ */
+const expectSlabThroughTheFlip = async (
+  page: Page,
+  theme: Theme,
+  where: Where,
+  clipsEdgeWindow: boolean,
+  turn: Turn = TURNS_FACE_UP,
+) => {
   // When the flip happens: what the browser was told for each piece, against
   // the rule. Everything below then steps the flight through the window the
   // *rule* gives — so pieces timed any other way are also in the wrong pose.
@@ -686,10 +817,11 @@ const expectSlabThroughTheFlip = async (page: Page, theme: Theme, where: Where, 
 
   // Pixels first, while the flight has only been frozen (see `paintedSlabWidths`).
   // The themes that clip the edge window are the ones with a see-through face.
-  const paintedInstants = clipsEdgeWindow ? PAINTED_INSTANTS_SEE_THROUGH_FRONT : PAINTED_INSTANTS;
+  const paintedInstants = paintedInstantsOf(clipsEdgeWindow, turn);
   const painted = await paintedSlabWidths(page, paintedInstants.map(flipTime));
+  await expectBackCutAsTheFrontMirrored(page, where);
 
-  // Before the window: one flat face-down card, and no slab behind it.
+  // Before the window: one flat card on the side it leaves with, and no slab behind it.
   const before = await measureAt(page, startsAt / 2);
   const { cardWidth, cardHeight, thickness } = before;
   expect(cardWidth, 'card width token').toBeGreaterThan(0);
@@ -698,7 +830,11 @@ const expectSlabThroughTheFlip = async (page: Page, theme: Theme, where: Where, 
   expect(thickness, `${theme} card thickness token`).toBe(
     expectedCardThickness(theme, page.viewportSize()?.width ?? 0),
   );
-  expect(before, `${where}: before the flip window`).toMatchObject({ faces: ['back'], edgeLayers: 0, unseen: [] });
+  expect(before, `${where}: before the flip window`).toMatchObject({
+    faces: [turn.leavesAs],
+    edgeLayers: 0,
+    unseen: [],
+  });
   expect(before.silhouette).toBeCloseTo(cardWidth, 1);
   // The root never turns, so it must not cast the flight shadow: a card
   // edge-on would leave a full-card shadow behind.
@@ -730,13 +866,14 @@ const expectSlabThroughTheFlip = async (page: Page, theme: Theme, where: Where, 
     // alone would not notice a card swinging about one of its edges.
     expect(Math.abs(pose.offCentre), `${at}: the slab is centred on the card`).toBeLessThan(0.5);
     expect(Math.abs(pose.shadowOffCentre), `${at}: the shadow is centred on the slab`).toBeLessThan(0.5);
-    // Exactly one face shows — the back up to edge-on, the front after — on a
-    // slab whose pieces are still card-sized boxes (the hand-area portal used
-    // to collapse an auto-sized wrapper to zero height). Edge-on is the middle
-    // of the window the rule gives, which is the middle of the flight: the
-    // two instants that bracket it are the face changing at half the flight.
+    // Exactly one face shows — the side it leaves with up to edge-on, the
+    // side it lands on after — on a slab whose pieces are still card-sized
+    // boxes (the hand-area portal used to collapse an auto-sized wrapper to
+    // zero height). Edge-on is the middle of the window the rule gives, which
+    // is the middle of the flight: the two instants that bracket it are the
+    // face changing at half the flight.
     if (instant === EDGE_ON) expect(pose.faces, `${at}: one face, either one`).toHaveLength(1);
-    else expect(pose.faces, at).toEqual([instant < EDGE_ON ? 'back' : 'front']);
+    else expect(pose.faces, at).toEqual([sideAt(turn, instant)]);
     expect(pose.minHeight, `${at}: every piece keeps the card height`).toBeCloseTo(cardHeight, 1);
     expect(pose.maxHeight, `${at}: every piece keeps the card height`).toBeCloseTo(cardHeight, 1);
     // The flight shadow narrows with the slab instead of staying card-sized.
@@ -746,6 +883,19 @@ const expectSlabThroughTheFlip = async (page: Page, theme: Theme, where: Where, 
     // and off, with the card flat: nothing more to say about them there.
     if (instant > 0 && instant < 1) {
       expect(pose.edgeLayers, `${at}: the slab has a side`).toBeGreaterThan(0);
+      // Every flight turns the same way, whichever side it lands on: its side
+      // shows on the left of the face it leaves with, then on the right of
+      // the face it lands on. At edge-on either face may show, with its side.
+      expect(pose.sideShowsOn, `${at}: the side of the slab`).toBe(pose.endFaceShows ? 'right' : 'left');
+      if (instant !== EDGE_ON) expect(pose.endFaceShows, `${at}: the face it lands on shows`).toBe(instant > EDGE_ON);
+      // The layers are cut like the face the card leaves with (most themes
+      // cut nothing), and mirrored, cut and all, while the other face shows.
+      expect(pose.edgeOutlines, `${at}: the side is cut like the face the card leaves with`).toEqual(
+        pose.edgeOutlines.map(() => pose.leavingOutline),
+      );
+      expect(pose.mirroredEdgeLayers, `${at}: edge layers mirrored behind the face it lands on`).toBe(
+        pose.endFaceShows ? pose.edgeLayers : 0,
+      );
       if (clipsEdgeWindow) {
         // The window lets the side of the slab through, and nothing that
         // lies under the see-through face.
@@ -768,9 +918,14 @@ const expectSlabThroughTheFlip = async (page: Page, theme: Theme, where: Where, 
     ).toBeLessThanOrEqual(MAX_UNPAINTED_PX);
   }
 
-  // After the window: the revealed face alone, flat, edge layers collapsed again.
+  // After the window: the side it lands on alone, flat, edge layers collapsed
+  // again — for a Retrait card, the back it joins the face-down Pioche as.
   const after = await measureAt(page, flight.flightMs - startsAt / 2);
-  expect(after, `${where}: after the flip window`).toMatchObject({ faces: ['front'], edgeLayers: 0, unseen: [] });
+  expect(after, `${where}: after the flip window`).toMatchObject({
+    faces: [turn.landsAs],
+    edgeLayers: 0,
+    unseen: [],
+  });
   expect(after.silhouette).toBeCloseTo(cardWidth, 1);
 
   return flight.flightMs;
@@ -806,7 +961,7 @@ const expectSlabThroughTheFlip = async (page: Page, theme: Theme, where: Where, 
  * the rule is not broken — but one side of it is no longer measured, and the
  * spec fails to say so: pick other flights.
  */
-const BOTH_SIDES_OF_THE_RULE: Record<'phone' | 'desktop', Record<Where, FlipLength>> = {
+const BOTH_SIDES_OF_THE_RULE: Record<'phone' | 'desktop', Record<'layer' | 'hand', FlipLength>> = {
   phone: { layer: 'stretched', hand: 'proportional' },
   desktop: { layer: 'proportional', hand: 'stretched' },
 };
@@ -823,6 +978,113 @@ const expectFlightOnItsSideOfTheMinimum = (flightMs: number, flip: FlipLength, w
     );
   }
 };
+
+/**
+ * How long a Retrait card takes back to the Pioche, by board. On the phone the
+ * two piles are next to each other (300ms, the shortest flight there is); on
+ * the desktop board they are at either end of the centre row (800ms, the
+ * longest). So the phone measures a stretched flip and the desktop board a
+ * proportional one.
+ */
+const REMELANGE_FLIGHT: Record<'phone' | 'desktop', FlipLength> = { phone: 'stretched', desktop: 'proportional' };
+
+/**
+ * Sets up a Remélange of nearly the whole Pioche during the human's turn,
+ * with the DEV debug strip: Drain deck leaves one card in the Pioche and the
+ * rest in the Retrait, and Fill hand Skip-Bo deals the human five wild cards,
+ * four of which it plays on a build pile. Returns how many cards the Retrait
+ * holds and the play that pours them back: the fifth wild card empties the
+ * hand, and its refill of five takes the Pioche's last card, then reshuffles
+ * the Retrait into it. No AI turn is needed.
+ *
+ * The debug strip is wider than the phone board, and a real pointer's click on
+ * its buttons lands on whatever is drawn over them: they are clicked by their
+ * own event.
+ */
+const setUpARemelange = async (page: Page) => {
+  const retraitTitle = page.getByTestId('retreat-pile-title');
+  await page.getByTestId('debug-drain-deck-button').dispatchEvent('click');
+  await expect(retraitTitle).not.toHaveText('Retrait (0)');
+  const retraitCards = Number(/\((\d+)\)/.exec((await retraitTitle.textContent()) ?? '')?.[1]);
+  await page.getByTestId('debug-fill-hand-skipbo-button').dispatchEvent('click');
+
+  const wildCardsInHand = () =>
+    page.evaluate(
+      () =>
+        document.querySelectorAll('[data-testid="local-player-area"] .hand-area .card.skipbo-text:not(.opacity-0)')
+          .length,
+    );
+  await expect.poll(wildCardsInHand).toBe(5);
+  const playWildCard = async (slot: number) => {
+    await humanArea(page).locator(`[data-card-index="${slot}"] .card`).first().click();
+    await page.locator('[data-build-pile="0"]').click();
+  };
+  for (const slot of [0, 1, 2, 3]) {
+    await playWildCard(slot);
+    await expect.poll(wildCardsInHand).toBe(4 - slot);
+    await page.waitForFunction(() => document.querySelectorAll('.animated-card').length === 0);
+  }
+  return { retraitCards, pourTheRetraitBack: () => playWildCard(4) };
+};
+
+/** What the shuffle watch leaves in the page. */
+interface ShuffleWatchScope {
+  /** Resolves with the page's clock when the Pioche starts to shuffle. */
+  __shuffledAt?: Promise<number>;
+}
+
+/** Watches for the Pioche's shuffle; armed before what makes it shuffle. */
+const armShuffleWatch = (page: Page) =>
+  page.evaluate(() => {
+    const scope = window as unknown as ShuffleWatchScope;
+    scope.__shuffledAt = new Promise<number>((resolve) => {
+      const observer = new MutationObserver(() => {
+        if (!document.querySelector('[data-shuffling]')) return;
+        observer.disconnect();
+        resolve(performance.now());
+      });
+      observer.observe(document.body, { attributes: true, attributeFilter: ['data-shuffling'], subtree: true });
+    });
+  });
+/** When the Pioche started to shuffle, on the page's clock; waits for it. */
+const piocheShuffledAt = (page: Page) =>
+  page.evaluate(() => (window as unknown as ShuffleWatchScope).__shuffledAt ?? Promise.reject(new Error('no watch')));
+
+/**
+ * The refill's stagger, restated: `useSkipBoGame` deals a refill one card
+ * every 500ms, and the cards dealt from the reshuffled Pioche keep that
+ * stagger from the moment the Pioche is free, however late that is.
+ */
+const REFILL_STAGGER_MS = 500;
+
+/** What the deal watch leaves in the page. */
+interface DealWatchScope {
+  /** When each card dealt into a hand left, on the animation clock, in the order they left. */
+  __dealtAt?: Promise<number>[];
+}
+
+/** Records when each card dealt from the Pioche leaves; armed before the refill. */
+const armDealWatch = (page: Page) =>
+  page.evaluate(() => {
+    const dealtAt: Promise<number>[] = [];
+    (window as unknown as DealWatchScope).__dealtAt = dealtAt;
+    const observer = new MutationObserver((mutations) => {
+      for (const mutation of mutations) {
+        for (const node of mutation.addedNodes) {
+          if (!(node instanceof HTMLElement) || !node.matches('.animated-card')) continue;
+          if (!node.querySelector('.card.animation-draw')) continue;
+          // A card is mounted when it leaves, and its travel is started in the
+          // same task: the browser dates it on the next frame.
+          const travel = node.getAnimations().find((animation) => (animation.effect as KeyframeEffect).target === node);
+          if (travel) dealtAt.push(travel.ready.then((ready) => Number(ready.startTime)));
+        }
+      }
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+  });
+/** When each card dealt since the watch was armed left; waits for every one to have left. */
+const cardsDealtAt = (page: Page) =>
+  page.evaluate(() => Promise.all((window as unknown as DealWatchScope).__dealtAt ?? []));
 
 test.describe('Card flip geometry', () => {
   // A whole AI turn is played in real time between the two measurements, and
@@ -844,7 +1106,7 @@ test.describe('Card flip geometry', () => {
       await gotoLocalGame(page, theme);
 
       // An AI discard whose flip is of the length this board is here to show.
-      await armFlipTrap(page, 'layer', sides.layer);
+      await armFlipTrap(page, 'layer', { only: sides.layer });
       await discardUntilTheAiDiscardIsTrapped(page, SLOT_DRAWN_INTO[board]);
 
       await flipFrozen(page);
@@ -872,6 +1134,82 @@ test.describe('Card flip geometry', () => {
       // the travel animation, which this test paused and resumed.
       await releaseFlight(page);
       await page.waitForFunction(() => document.querySelectorAll('.animated-card').length === 0);
+    });
+
+    test(`@desktop @mobile ${theme} a Retrait card turning face down on its way back to the Pioche is a slab too`, async ({
+      page,
+    }) => {
+      const clipsEdgeWindow = THEMES_CLIPPING_THE_EDGE_WINDOW.includes(theme);
+      const board = (page.viewportSize()?.width ?? 0) < LG_BREAKPOINT_PX ? 'phone' : 'desktop';
+      expectRestatedTempo();
+      expectRestatedTiming();
+      await gotoLocalGame(page, theme);
+      const { retraitCards, pourTheRetraitBack } = await setUpARemelange(page);
+
+      // The last card to leave: dozens are in the air before it, all below
+      // it and all landed before it, so nothing passes over it while it is
+      // measured. The Pioche's shuffle, and the cards dealt after it, wait
+      // for it to land.
+      await armFlipTrap(page, 'retrait', { nth: retraitCards });
+      await armShuffleWatch(page);
+      await armDealWatch(page);
+      await pourTheRetraitBack();
+      // A Remélange of about ninety cards takes three seconds or more, much
+      // more on a busy machine; a card that does not turn over as a slab is
+      // never frozen.
+      await expect(page.locator('[data-flip-frozen]'), 'the last Retrait card turns over as a slab').toHaveCount(1, {
+        timeout: 30_000,
+      });
+      await flipFrozen(page);
+      await page.waitForFunction(() =>
+        Array.from(document.querySelectorAll('.animated-card')).every((root) => root.hasAttribute('data-flip-frozen')),
+      );
+
+      const flightMs = await expectSlabThroughTheFlip(page, theme, 'retrait', clipsEdgeWindow, TURNS_FACE_DOWN);
+      expectFlightOnItsSideOfTheMinimum(flightMs, REMELANGE_FLIGHT[board], 'the Retrait card');
+      // It leaves at the angle it lay at in the Retrait, and turns over all
+      // the same about its own axis (the poses above are measured along it).
+      const tiltAtTakeOff = (await measureAt(page, 0)).tiltDeg;
+      expect(Math.abs(tiltAtTakeOff), 'the Retrait card leaves tilted').toBeGreaterThan(1);
+      test.info().annotations.push({
+        type: 'flights measured',
+        description: `Retrait card ${flightMs}ms, the last of ${retraitCards}, leaving at ${tiltAtTakeOff.toFixed(1)}deg`,
+      });
+
+      // The Pioche shuffles once the last Retrait card has landed, not while
+      // it is still in the air — however long that is — and the refill is
+      // then dealt from it.
+      const releasedAt = await page.evaluate(() => performance.now());
+      await releaseFlight(page);
+      const shuffledAt = await piocheShuffledAt(page);
+      expect(shuffledAt, 'the Pioche shuffles after the last Retrait card').toBeGreaterThan(releasedAt);
+      await page.waitForFunction(
+        () => document.querySelectorAll('.animated-card').length === 0 && !document.querySelector('[data-shuffling]'),
+      );
+      await expect(page.getByTestId('retreat-pile-title')).toHaveText('Retrait (0)');
+
+      // Of the five cards of the refill, the first came from the old Pioche,
+      // before the Remélange. The other four come from the reshuffled one:
+      // after the shuffle, and still one stagger apart although the frozen
+      // card held the Remélange up for many seconds (released at once, they
+      // used to leave in one frame). Each is allowed one stagger of lateness
+      // against the first: a page stalled that long is not what is checked.
+      const dealtAt = await cardsDealtAt(page);
+      expect(dealtAt, 'the refill deals five cards').toHaveLength(5);
+      const fromTheReshuffledPioche = dealtAt.slice(1);
+      expect(fromTheReshuffledPioche[0], 'dealt from the Pioche once it has shuffled').toBeGreaterThan(shuffledAt);
+      fromTheReshuffledPioche.forEach((leftAt, nth) => {
+        expect(
+          leftAt - fromTheReshuffledPioche[0],
+          `card ${nth + 1} of 4 dealt from the reshuffled Pioche keeps its place in the stagger`,
+        ).toBeGreaterThanOrEqual((nth - 1) * REFILL_STAGGER_MS);
+      });
+      test.info().annotations.push({
+        type: 'cards dealt after the Remélange',
+        description:
+          fromTheReshuffledPioche.map((leftAt) => Math.round(leftAt - shuffledAt)).join(', ') +
+          'ms after the shuffle started',
+      });
     });
   }
 });

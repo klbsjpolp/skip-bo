@@ -244,24 +244,13 @@
     }
   }
 
-  /* The side of a card turning over in flight is a stack of card-shaped
-     layers behind the visible face (see `animated-card` in styles/card.css).
-     A plain rectangle would show through the corner the faces have cut off,
-     so the layers are cut too — at BOTH top corners. The cut is top-left on
-     the back and top-right on the front, and the layers only ever stick out
-     on the side the visible face is cut on; the other cut stays hidden
-     behind that face. One static shape is therefore right for both halves
-     of the flip. */
-  .animated-card-edge {
-    clip-path: polygon(
-      var(--plied-corner-size) 0,
-      calc(100% - var(--plied-corner-size)) 0,
-      100% var(--plied-corner-size),
-      100% 100%,
-      0 100%,
-      0 var(--plied-corner-size)
-    );
-  }
+  /* The side of a card turning over in flight (`.animated-card-edge`, see
+     `animated-card` in styles/card.css) needs no rule here: the flip gives it
+     the clip-path of the face the card leaves with and mirrors it with the
+     card, so it is cut at the corner the visible face is cut at — top-right
+     beside the front, top-left beside the back — whichever way the card
+     turns over. That relies on the back being cut as the front mirrored,
+     as above. */
 
   .empty-card,
   .placeholder {

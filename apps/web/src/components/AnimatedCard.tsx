@@ -121,6 +121,10 @@ export const AnimatedCard: React.FC<AnimatedCardProps> = ({ animation }) => {
     // are read here, before anything below writes a style: reading them later
     // would cost a second style recalculation.
     const thickness = parseFloat(style.getPropertyValue('--card-thickness')) || 0;
+    // So is the outline of the face the card leaves with, which a theme that
+    // cuts its cards (origami) gives the side of the slab as well.
+    const startCard = needsFlip ? startFaceRef.current?.firstElementChild : null;
+    const startOutline = startCard ? getComputedStyle(startCard).clipPath : '';
     const halfW = cardW / 2;
     const halfH = cardH / 2;
 
@@ -193,8 +197,17 @@ export const AnimatedCard: React.FC<AnimatedCardProps> = ({ animation }) => {
       // collapsed base style, so nothing sits behind a translucent face
       // (glass) while the card is simply travelling.
       const depthsBackToFront = [...slab.layerDepths].reverse();
+      // A card cut by its theme (origami cuts a corner off, the back's
+      // mirrored from the front's) is cut through its whole thickness: the
+      // layers take the outline of the face the card leaves with, and their
+      // keyframes mirror them while the other face shows. So the side is cut
+      // where the visible face is, whichever way the card turns over — one
+      // fixed shape on the layers was right for one way only.
+      const cutsTheSide = Boolean(startOutline) && startOutline !== 'none';
       depthsBackToFront.forEach((depth, slot) => {
-        animatePiece(edgeLayerRefs.current[slot], buildEdgeLayerKeyframes(depth, slab), 'none');
+        const layer = edgeLayerRefs.current[slot];
+        if (layer && cutsTheSide) layer.style.clipPath = startOutline;
+        animatePiece(layer, buildEdgeLayerKeyframes(depth, slab), 'none');
       });
 
       // The layers lie behind the visible face, which only an opaque face
@@ -311,7 +324,17 @@ export const AnimatedCard: React.FC<AnimatedCardProps> = ({ animation }) => {
           filtered element *inside* the transformed face wrapper, as a
           descendant of the flip rather than an ancestor of it — the other way
           round flashed the card's unstyled white background mid-flip. */}
-      <div ref={startFaceRef} className="animated-card-face">
+      {/* A card that leaves face up and turns face down (a Retrait card
+          poured back into the Pioche) keeps its revealed face in the DOM for
+          the whole flight, collapsed from mid-flight on: that face is kept
+          out of the accessibility tree too, or the card would read as its
+          value all the way into the Pioche. Such a flight has nothing in the
+          tree; the Pioche says where the cards went. */}
+      <div
+        ref={startFaceRef}
+        className="animated-card-face"
+        aria-hidden={needsFlip && animation.sourceRevealed ? 'true' : undefined}
+      >
         {renderFace(animation.sourceRevealed)}
       </div>
       {/* The face the card lands on is in the DOM for the whole flight but

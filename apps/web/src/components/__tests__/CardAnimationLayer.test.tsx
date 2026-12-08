@@ -147,7 +147,7 @@ describe('CardAnimationLayer', () => {
         </CardAnimationProvider>,
       );
 
-    it('flies the Retrait card and never renders one for the shuffle', () => {
+    it('flies the Retrait card as a slab and never renders one for the shuffle', () => {
       vi.useFakeTimers();
       const { container } = renderLayer();
 
@@ -156,8 +156,10 @@ describe('CardAnimationLayer', () => {
         shuffle(300);
       });
 
-      // One card in the air.
+      // One card in the air, turning over: two faces and the side of a slab.
       expect(container.querySelectorAll('.animated-card')).toHaveLength(1);
+      expect(container.querySelectorAll('.animated-card-face')).toHaveLength(2);
+      expect(container.querySelectorAll('.animated-card-edge').length).toBeGreaterThan(0);
       expect(container.querySelector('.card.animation-reshuffle')).not.toBeNull();
 
       // Once it has landed, the shuffle plays with nothing in the layer at all.
@@ -165,7 +167,11 @@ describe('CardAnimationLayer', () => {
         vi.advanceTimersByTime(300);
       });
       expect(shuffleOf()?.hasStarted).toBe(true);
-      expect(container.querySelectorAll('.animated-card, .card')).toHaveLength(0);
+      expect(
+        container.querySelectorAll(
+          '.animated-card, .animated-card-face, .animated-card-edge, .animated-card-shadow, .animated-card-edge-window',
+        ),
+      ).toHaveLength(0);
       expect(container.querySelector('.card-animation-layer')?.childElementCount).toBe(0);
     });
 
