@@ -18,13 +18,14 @@ import {
   edgeWindowOffset,
   flipAngleAt,
   flipPoseAt,
+  flipTurnFor,
   flipWindowFor,
   pieceTransform,
   sampleFlip,
   slabLayerDepths,
   slabSilhouetteWidth,
 } from '@/utils/cardFlip';
-import type { FlipKeyframe, FlipWindow } from '@/utils/cardFlip';
+import type { FlipKeyframe, FlipTurn, FlipWindow } from '@/utils/cardFlip';
 
 const PIECE_TRANSFORM = /^translateX\((-?\d+(?:\.\d+)?)px\) scaleX\((-?\d+(?:\.\d+)?)\)$/;
 
@@ -97,16 +98,17 @@ const exactLayer = (depth: number, thickness: number, phiDeg: number, cardWidth:
  *
  * Without `mid` it measures the keyframes the component really uses, the
  * flight shadow's included; with one, the same sampling of the curve at that
- * mid speed.
+ * mid speed. `turn` is the way the card turns over (every angle negated for
+ * a card turning face down).
  */
-const worstSamplingError = (steps: number, cardWidth: number, thickness: number, mid?: number) => {
-  const slab = describeSlab(cardWidth, thickness);
+const worstSamplingError = (steps: number, cardWidth: number, thickness: number, mid?: number, turn: FlipTurn = 1) => {
+  const slab = describeSlab(cardWidth, thickness, { turn });
   // A layer that starts at the face's own depth is the face.
   const depths = [thickness / 2, ...slab.layerDepths];
   const tracks = depths.map((depth) =>
     mid === undefined
       ? buildEdgeLayerKeyframes(depth, slab, steps)
-      : sampleFlip(steps, mid).map(({ offset, face, phiDeg }) => ({
+      : sampleFlip(steps, mid, turn).map(({ offset, face, phiDeg }) => ({
           offset,
           transform: edgeLayerTransform(depth, slab, phiDeg, face),
         })),
@@ -117,7 +119,7 @@ const worstSamplingError = (steps: number, cardWidth: number, thickness: number,
   for (let i = 0; i <= 4000; i++) {
     const progress = i / 4000;
     if (progress === 0.5) continue; // the instantaneous jump has no single pose
-    const { phiDeg } = flipPoseAt(progress, mid);
+    const phiDeg = turn * flipPoseAt(progress, mid).phiDeg;
     depths.forEach((depth, layer) => {
       const interpolated = interpolate(tracks[layer], progress);
       const translateX = interpolated.translateX;
@@ -607,9 +609,24 @@ describe('slabLayerDepths', () => {
 
 describe('describeSlab', () => {
   it('gathers what the builders need to know about one card', () => {
-    expect(describeSlab(70, 3)).toEqual({ cardWidth: 70, thickness: 3, layerDepths: [0.5, -0.5, -1.5] });
+    expect(describeSlab(70, 3)).toEqual({ cardWidth: 70, thickness: 3, layerDepths: [0.5, -0.5, -1.5], turn: 1 });
     expect(describeSlab(46, 2).layerDepths).toEqual([0, -1]);
-    expect(describeSlab(70, 9, 2)).toEqual({ cardWidth: 70, thickness: 9, layerDepths: [0, -4.5] });
+    expect(describeSlab(70, 9, { maxLayers: 2 })).toEqual({
+      cardWidth: 70,
+      thickness: 9,
+      layerDepths: [0, -4.5],
+      turn: 1,
+    });
+  });
+
+  it('carries the way the card turns, face up unless it is told otherwise', () => {
+    expect(describeSlab(70, 3, { turn: -1 })).toEqual({
+      cardWidth: 70,
+      thickness: 3,
+      layerDepths: [0.5, -0.5, -1.5],
+      turn: -1,
+    });
+    expect(describeSlab(70, 3, { turn: 1 })).toEqual(describeSlab(70, 3));
   });
 });
 
@@ -1061,6 +1078,167 @@ describe('edge window', () => {
   });
 });
 
+describe('which way the card turns', () => {
+  const cardWidth = 70;
+  const thickness = 3;
+  const faceUp = describeSlab(cardWidth, thickness);
+  const faceDown = describeSlab(cardWidth, thickness, { turn: -1 });
+  /** Instants inside the flip, on both sides of edge-on but not on it. */
+  const INSTANTS = [0.05, 0.15, 0.25, 0.35, 0.42, 0.48, 0.52, 0.58, 0.65, 0.75, 0.85, 0.95];
+
+  /** Where the visible face and the back of the slab are at `progress`, in px from the card centre. */
+  const poseAt = (slab: typeof faceUp, progress: number) => {
+    const face = progress < 0.5 ? 'start' : 'end';
+    const faceAt = interpolate(buildFaceKeyframes(face, slab), progress);
+    const backAt = interpolate(buildEdgeLayerKeyframes(Math.min(...slab.layerDepths), slab), progress);
+    const box = ({ translateX, scaleX }: { translateX: number; scaleX: number }) => ({
+      left: translateX - (slab.cardWidth / 2) * Math.abs(scaleX),
+      right: translateX + (slab.cardWidth / 2) * Math.abs(scaleX),
+    });
+    return { face: box(faceAt), back: box(backAt), backMirrored: backAt.scaleX < 0 };
+  };
+  /** The side of the slab sticks out on the left or on the right of the visible face. */
+  const sideShowsOn = (slab: typeof faceUp, progress: number) => {
+    const { face, back } = poseAt(slab, progress);
+    if (back.left < face.left - ROUNDING) return 'left';
+    if (back.right > face.right + ROUNDING) return 'right';
+    return 'nowhere';
+  };
+
+  it('turns a card going face down the other way, every other card the way a draw does', () => {
+    expect(flipTurnFor(true, false)).toBe(-1);
+    expect(flipTurnFor(false, true)).toBe(1);
+    // A card that keeps its side never turns over; nothing reads its turn.
+    expect(flipTurnFor(true, true)).toBe(1);
+    expect(flipTurnFor(false, false)).toBe(1);
+  });
+
+  it('shows the side of a card turning face up left of the face it leaves with, then right of the face it lands on', () => {
+    for (const progress of INSTANTS) {
+      expect(sideShowsOn(faceUp, progress), `at ${progress}`).toBe(progress < 0.5 ? 'left' : 'right');
+    }
+  });
+
+  it('shows the side of a card turning face down right of the face it leaves with, then left of the face it lands on', () => {
+    for (const progress of INSTANTS) {
+      expect(sideShowsOn(faceDown, progress), `at ${progress}`).toBe(progress < 0.5 ? 'right' : 'left');
+    }
+  });
+
+  it('samples the same instants and faces either way, with every angle negated for a card turning face down', () => {
+    const up = sampleFlip();
+    const down = sampleFlip(FLIP_KEYFRAME_SAMPLES, undefined, -1);
+    expect(down.map(({ offset, face }) => ({ offset, face }))).toEqual(
+      up.map(({ offset, face }) => ({ offset, face })),
+    );
+    down.forEach((sample, index) => expect(sample.phiDeg, `sample ${index}`).toBe(-up[index].phiDeg || 0));
+    // No negative zero: it would be printed into a transform as "-0".
+    expect(down.filter((sample) => Object.is(sample.phiDeg, -0))).toEqual([]);
+  });
+
+  it('holds the clamp on the other side: -89° on the start face, then +89° on the end face, two keyframes at 0.5', () => {
+    const down = sampleFlip(FLIP_KEYFRAME_SAMPLES, undefined, -1);
+    expect(down.filter((sample) => sample.offset === 0.5)).toEqual([
+      { offset: 0.5, face: 'start', phiDeg: -FLIP_MAX_EDGE_ON_DEG },
+      { offset: 0.5, face: 'end', phiDeg: FLIP_MAX_EDGE_ON_DEG },
+    ]);
+    expect(Math.max(...down.map((sample) => Math.abs(sample.phiDeg)))).toBe(FLIP_MAX_EDGE_ON_DEG);
+    const { window, stack } = buildEdgeWindowKeyframes(faceDown);
+    for (const keyframes of [
+      buildFaceKeyframes('start', faceDown),
+      buildFaceKeyframes('end', faceDown),
+      buildShadowKeyframes(faceDown),
+      window,
+      stack,
+      ...faceDown.layerDepths.map((depth) => buildEdgeLayerKeyframes(depth, faceDown)),
+    ]) {
+      expect(keyframes.filter((keyframe) => keyframe.offset === 0.5)).toHaveLength(2);
+    }
+  });
+
+  it('turns a card going face down as a draw played backwards: at p it is where a draw is at 1 - p, faces swapped', () => {
+    const upWindow = buildEdgeWindowKeyframes(faceUp).window;
+    const downWindow = buildEdgeWindowKeyframes(faceDown).window;
+    for (const progress of INSTANTS) {
+      const at = `at ${progress}`;
+      const backwards = 1 - progress;
+      const down = interpolate(buildFaceKeyframes(progress < 0.5 ? 'start' : 'end', faceDown), progress);
+      const up = interpolate(buildFaceKeyframes(progress < 0.5 ? 'end' : 'start', faceUp), backwards);
+      expect(down.translateX, at).toBeCloseTo(up.translateX, 3);
+      expect(down.scaleX, at).toBeCloseTo(up.scaleX, 3);
+      // Every edge layer covers the same box. Its drawing is mirrored where
+      // the draw's is not, and the other way round: each takes the outline of
+      // the face it leaves with, which is the other face for the draw.
+      for (const depth of faceDown.layerDepths) {
+        const downLayer = interpolate(buildEdgeLayerKeyframes(depth, faceDown), progress);
+        const upLayer = interpolate(buildEdgeLayerKeyframes(depth, faceUp), backwards);
+        expect(downLayer.translateX, `${at}, layer at ${depth}`).toBeCloseTo(upLayer.translateX, 3);
+        expect(Math.abs(downLayer.scaleX), `${at}, layer at ${depth}`).toBeCloseTo(Math.abs(upLayer.scaleX), 3);
+        expect(Math.sign(downLayer.scaleX), `${at}, layer at ${depth}`).toBe(-Math.sign(upLayer.scaleX));
+      }
+      expect(interpolate(downWindow, progress).translateX, `${at}, edge window`).toBeCloseTo(
+        interpolate(upWindow, backwards).translateX,
+        3,
+      );
+    }
+  });
+
+  it('draws the edge layers upright while the start face shows and mirrored while the end face does, either way', () => {
+    for (const progress of INSTANTS) {
+      expect(poseAt(faceDown, progress).backMirrored, `at ${progress}`).toBe(progress > 0.5);
+      expect(poseAt(faceUp, progress).backMirrored, `at ${progress}`).toBe(progress > 0.5);
+    }
+  });
+
+  it('keeps the edge window on the side of the slab: beside the card on that side even while it is still flat', () => {
+    // A card turning face down shows its side on the right first: the window
+    // starts right of the card and ends left of it — never sweeping across
+    // the see-through face in between.
+    expect(edgeWindowOffset(faceDown, { face: 'start', phiDeg: 0 })).toBe(cardWidth);
+    expect(edgeWindowOffset(faceDown, { face: 'end', phiDeg: 0 })).toBe(-cardWidth);
+    expect(edgeWindowOffset(faceUp, { face: 'start', phiDeg: 0 })).toBe(-cardWidth);
+    expect(edgeWindowOffset(faceUp, { face: 'end', phiDeg: 0 })).toBe(cardWidth);
+    for (let i = 0; i <= 200; i++) {
+      const progress = i / 200;
+      if (progress === 0.5) continue;
+      const x = interpolate(buildEdgeWindowKeyframes(faceDown).window, progress).translateX;
+      expect(Math.sign(x), `at ${progress}`).toBe(progress < 0.5 ? 1 : -1);
+    }
+    // Edge-on, by hand: (1.5 + 1)·sin(-90°) + 35·(1 + cos 90°) = 32.5, i.e. the
+    // window's left edge at -2.5 when the face (zero-width there) is at -1.5:
+    // one pixel under the face, on the face's right this time.
+    const edgeOn = edgeWindowOffset(faceDown, { face: 'start', phiDeg: -90 });
+    expect(edgeOn).toBeCloseTo(32.5, 10);
+    expect(-thickness / 2 - (edgeOn - cardWidth / 2)).toBeCloseTo(EDGE_WINDOW_OVERLAP, 10);
+  });
+
+  it('casts the same shadow either way: the silhouette is centred and as wide', () => {
+    expect(buildShadowKeyframes(faceDown)).toEqual(buildShadowKeyframes(faceUp));
+  });
+
+  it('leaves a card turning face up as it was: the turn it gets when none is given', () => {
+    // Printed before the turn existed: at the first keyframe of the hold, the
+    // start face, the edge layer nearest the face and the edge window of a
+    // 3px slab. Turning face down, they move the other way by as much.
+    const entry = sampleFlip().findIndex((sample) => sample.phiDeg === FLIP_MAX_EDGE_ON_DEG);
+    const pinned = (slab: typeof faceUp) => [
+      buildFaceKeyframes('start', slab)[entry].transform,
+      buildEdgeLayerKeyframes(0.5, slab)[entry].transform,
+      buildEdgeWindowKeyframes(slab).window[entry].transform,
+    ];
+    expect(pinned(faceUp)).toEqual([
+      'translateX(1.4998px) scaleX(0.0175)',
+      'translateX(0.9998px) scaleX(0.0317)',
+      'translateX(-33.1112px) scaleX(1)',
+    ]);
+    expect(pinned(faceDown)).toEqual([
+      'translateX(-1.4998px) scaleX(0.0175)',
+      'translateX(-0.9998px) scaleX(0.0317)',
+      'translateX(33.1112px) scaleX(1)',
+    ]);
+  });
+});
+
 describe('sampling error', () => {
   // The surges are where a straight line between two keyframes strays most:
   // the face is still wide there and turning at 1.76 × its mean speed.
@@ -1090,6 +1268,14 @@ describe('sampling error', () => {
     expect(worstSamplingError(FLIP_KEYFRAME_SAMPLES, 70, 4, DOUBLE_SURGE_MID_SPEED)).toEqual(
       worstSamplingError(FLIP_KEYFRAME_SAMPLES, 70, 4),
     );
+  });
+
+  it('is the same on a card turning face down, whose every pose is mirrored', () => {
+    for (const thickness of [2, 3, 4]) {
+      expect(worstSamplingError(FLIP_KEYFRAME_SAMPLES, 70, thickness, undefined, -1)).toEqual(
+        worstSamplingError(FLIP_KEYFRAME_SAMPLES, 70, thickness),
+      );
+    }
   });
 
   it('holds wherever the mid speed is set between a full stop and no slowdown', () => {

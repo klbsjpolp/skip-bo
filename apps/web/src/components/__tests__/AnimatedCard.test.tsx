@@ -15,6 +15,7 @@ import {
   describeSlab,
   flipWindowFor,
 } from '@/utils/cardFlip';
+import type { FlipTurn } from '@/utils/cardFlip';
 
 // The real module, with `flipWindowFor` watched: the tests need to see how
 // often the component asks when the flip happens, and to hand it an answer no
@@ -498,25 +499,27 @@ describe('AnimatedCard', () => {
 
     /**
      * The four kinds of flight that turn a card over, with the side each
-     * leaves with and the side it lands on, restated rather than read from the
-     * animation. Their timing must not depend on the kind: an AI discard, an
-     * AI play and a Retrait card poured back into the Pioche fly in the
-     * animation layer, the human's draw is portaled into the hand. The Retrait
-     * card is the one flight that turns face down, and it leaves tilted.
+     * leaves with, the side it lands on and the way it turns, restated rather
+     * than read from the animation. Their timing must not depend on the kind:
+     * an AI discard, an AI play and a Retrait card poured back into the Pioche
+     * fly in the animation layer, the human's draw is portaled into the hand.
+     * The Retrait card is the one flight that turns face down, and it leaves
+     * tilted; it turns the other way (-1), as a draw played backwards.
      */
     const FLIPPING_KINDS: [
       kind: string,
       flight: (duration: number) => CardAnimationData,
       leavesAs: 'front' | 'back',
       landsAs: 'front' | 'back',
+      turn: FlipTurn,
     ][] = [
-      ['an AI play', (duration) => createFlip({ duration }), 'back', 'front'],
-      ['an AI discard', (duration) => createFlip({ duration, animationType: 'discard' }), 'back', 'front'],
-      ['a draw into the hand', (duration) => createDraw({ duration }), 'back', 'front'],
-      ['a Retrait card poured back into the Pioche', (duration) => createReshuffle({ duration }), 'front', 'back'],
+      ['an AI play', (duration) => createFlip({ duration }), 'back', 'front', 1],
+      ['an AI discard', (duration) => createFlip({ duration, animationType: 'discard' }), 'back', 'front', 1],
+      ['a draw into the hand', (duration) => createDraw({ duration }), 'back', 'front', 1],
+      ['a Retrait card poured back into the Pioche', (duration) => createReshuffle({ duration }), 'front', 'back', -1],
     ];
 
-    describe.each(FLIPPING_KINDS)('%s', (_kind, flightOf, leavesAs, landsAs) => {
+    describe.each(FLIPPING_KINDS)('%s', (_kind, flightOf, leavesAs, landsAs, turn) => {
       let unmountHandArea: () => void;
       beforeEach(() => {
         // Only a draw looks for it; the others ignore it.
@@ -543,11 +546,39 @@ describe('AnimatedCard', () => {
         expect(startFace.getAttribute('aria-hidden')).toBe(leavesAs === 'front' ? 'true' : null);
         // Each face turns by its own keyframes, whatever it shows.
         expect(startedOn('.animated-card-face:not(.animated-card-face-end)')[0].keyframes).toEqual(
-          buildFaceKeyframes('start', describeSlab(70, 3)),
+          buildFaceKeyframes('start', describeSlab(70, 3, { turn })),
         );
         expect(startedOn('.animated-card-face-end')[0].keyframes).toEqual(
-          buildFaceKeyframes('end', describeSlab(70, 3)),
+          buildFaceKeyframes('end', describeSlab(70, 3, { turn })),
         );
+      });
+
+      it(`turns ${turn === 1 ? 'like every card turning face up' : 'the other way, as a draw played backwards'}, with every piece of the slab`, () => {
+        // The theme clips the edge window here (see beforeEach), so the window
+        // and its stack are animated too and must follow the same turn.
+        renderWithSpies(flightOf(500));
+        const slab = describeSlab(70, 3, { turn });
+        const otherWay = describeSlab(70, 3, { turn: turn === 1 ? -1 : 1 });
+        const { window: windowKeyframes, stack: stackKeyframes } = buildEdgeWindowKeyframes(slab);
+
+        expect(startedOn('.animated-card-face:not(.animated-card-face-end)')[0].keyframes).toEqual(
+          buildFaceKeyframes('start', slab),
+        );
+        expect(startedOn('.animated-card-face-end')[0].keyframes).toEqual(buildFaceKeyframes('end', slab));
+        expect(startedOn('.animated-card-shadow')[0].keyframes).toEqual(buildShadowKeyframes(slab));
+        // A draw is portaled into the hand: look for the layers in the whole document.
+        const layers = Array.from(document.querySelectorAll('.animated-card-edge'));
+        const depthsBackToFront = [...slab.layerDepths].reverse();
+        expect(startedOn('.animated-card-edge')).toHaveLength(depthsBackToFront.length);
+        startedOn('.animated-card-edge').forEach((animation, index) => {
+          expect(animation.target).toBe(layers[index]);
+          expect(animation.keyframes).toEqual(buildEdgeLayerKeyframes(depthsBackToFront[index], slab));
+        });
+        expect(startedOn('.animated-card-edge-window')[0].keyframes).toEqual(windowKeyframes);
+        expect(startedOn('.animated-card-edge-stack')[0].keyframes).toEqual(stackKeyframes);
+        // The two ways are not the same keyframes: the check above tells them apart.
+        expect(buildFaceKeyframes('start', slab)).not.toEqual(buildFaceKeyframes('start', otherWay));
+        expect(windowKeyframes).not.toEqual(buildEdgeWindowKeyframes(otherWay).window);
       });
 
       it('tilts on the root only: no piece of the slab turns in its own plane', () => {

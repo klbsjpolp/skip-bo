@@ -11,6 +11,7 @@ import {
   buildFaceKeyframes,
   buildShadowKeyframes,
   describeSlab,
+  flipTurnFor,
   flipWindowFor,
 } from '@/utils/cardFlip';
 import type { FlipKeyframe } from '@/utils/cardFlip';
@@ -179,7 +180,12 @@ export const AnimatedCard: React.FC<AnimatedCardProps> = ({ animation }) => {
     // There is no 3D anywhere (no perspective, preserve-3d or backface-
     // visibility): the `filter` on the flying `.card` would flatten it anyway.
     if (needsFlip) {
-      const slab = describeSlab(cardW, thickness);
+      // A card turning face down (a Retrait card) turns the other way from one
+      // turning face up: the time-reverse of a draw. The slab carries that
+      // turn to every builder below, so no piece can turn on its own.
+      const slab = describeSlab(cardW, thickness, {
+        turn: flipTurnFor(animation.sourceRevealed, animation.targetRevealed),
+      });
       // When the flip starts and how long it lasts is worked out once, from
       // the flight's duration, and `animatePiece` is the only way a piece gets
       // animated: faces, edge layers, shadow, edge window and stack cannot be

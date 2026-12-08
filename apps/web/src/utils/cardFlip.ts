@@ -132,7 +132,33 @@ export const MAX_SLAB_EDGE_LAYERS = 6;
 
 export type FlipFace = 'start' | 'end';
 
-/** Which face is showing and its signed angle: `0…89` for the start face, `-89…0` for the end face. */
+/**
+ * Which way a card turns over, as the sign every angle φ of its flip is given.
+ *
+ * - `1`, a card turning face up (a draw, the AI's plays and discards): its
+ *   left edge comes toward the viewer. The side of the slab shows on the left
+ *   of the face it leaves with, then on the right of the face it lands on.
+ * - `-1`, a card turning face down (a Retrait card a Remélange pours back into
+ *   the Pioche): the exact time-reverse of a draw. Its right edge comes toward
+ *   the viewer, and the side shows on the right first, then on the left.
+ *
+ * A Retrait card flies left to the Pioche on the desktop board, a tablet and
+ * a phone in landscape: turning this way it rolls with its travel, its
+ * trailing edge passing over its leading one, where the other way it would
+ * lift its leading edge and turn against it. On a phone in portrait it flies
+ * straight up, and either way looks the same.
+ */
+export type FlipTurn = 1 | -1;
+
+/** The way a flight from a face that is `sourceRevealed` to one that is `targetRevealed` turns (see {@link FlipTurn}). */
+export const flipTurnFor = (sourceRevealed: boolean, targetRevealed: boolean): FlipTurn =>
+  sourceRevealed && !targetRevealed ? -1 : 1;
+
+/**
+ * Which face is showing and its signed angle. Turning face up (see
+ * {@link FlipTurn}), `0…89` for the start face and `-89…0` for the end face;
+ * turning face down, the same angles negated.
+ */
 export interface FlipPose {
   face: FlipFace;
   phiDeg: number;
@@ -253,12 +279,20 @@ export interface Slab {
   thickness: number;
   /** Depth each edge layer starts at, front to back (see {@link slabLayerDepths}). */
   layerDepths: number[];
+  /** Which way the card turns over: every keyframe builder follows it (see {@link FlipTurn}). */
+  turn: FlipTurn;
 }
 
-export const describeSlab = (cardWidth: number, thickness: number, maxLayers: number = MAX_SLAB_EDGE_LAYERS): Slab => ({
+/** `turn` defaults to a card turning face up, `maxLayers` to the layers the component mounts. */
+export const describeSlab = (
+  cardWidth: number,
+  thickness: number,
+  { turn = 1, maxLayers = MAX_SLAB_EDGE_LAYERS }: { turn?: FlipTurn; maxLayers?: number } = {},
+): Slab => ({
   cardWidth,
   thickness,
   layerDepths: slabLayerDepths(thickness, maxLayers),
+  turn,
 });
 
 /** Inverse of {@link flipAngleAt} on the first half of the flip (the curve never goes backwards). */
@@ -283,11 +317,15 @@ const progressAtAngle = (thetaDeg: number, mid?: number): number => {
  * - **two** entries at 0.5 — the start face at +89°, then the end face at
  *   -89° — which is what makes the swap across edge-on instantaneous.
  *
+ * A card turning face down (`turn` -1, see {@link FlipTurn}) has every angle
+ * negated, the clamp and the two entries at 0.5 included: -89° on the start
+ * face, then +89° on the end face. Offsets and faces are the same either way.
+ *
  * `mid` is the knob of {@link doubleSurge}, handed on to it untouched. It is
  * a parameter so that the sampling can be checked over the whole range of the
  * knob; the component never passes it.
  */
-export const sampleFlip = (steps: number = FLIP_KEYFRAME_SAMPLES, mid?: number): FlipSample[] => {
+export const sampleFlip = (steps: number = FLIP_KEYFRAME_SAMPLES, mid?: number, turn: FlipTurn = 1): FlipSample[] => {
   const half = Math.max(1, Math.round(steps / 2));
   const clampEntry = progressAtAngle(FLIP_MAX_EDGE_ON_DEG, mid);
 
@@ -305,12 +343,15 @@ export const sampleFlip = (steps: number = FLIP_KEYFRAME_SAMPLES, mid?: number):
     .reverse()
     .map(({ offset, phiDeg }) => ({ offset: 1 - offset, face: 'end', phiDeg: phiDeg === 0 ? 0 : -phiDeg }));
 
-  return [
+  const samples: FlipSample[] = [
     ...startSamples,
     { offset: 0.5, face: 'start', phiDeg: FLIP_MAX_EDGE_ON_DEG },
     { offset: 0.5, face: 'end', phiDeg: -FLIP_MAX_EDGE_ON_DEG },
     ...endSamples,
   ];
+  return turn === 1
+    ? samples
+    : samples.map((sample) => ({ ...sample, phiDeg: sample.phiDeg === 0 ? 0 : -sample.phiDeg }));
 };
 
 /** 2D pose of a card-sized sheet lying `depth` px in front of the slab's centre plane: a face. */
@@ -362,10 +403,10 @@ export const edgeLayerTransform = (
  */
 export const buildFaceKeyframes = (
   face: FlipFace,
-  { thickness }: Slab,
+  { thickness, turn }: Slab,
   steps: number = FLIP_KEYFRAME_SAMPLES,
 ): FlipKeyframe[] => {
-  const samples = sampleFlip(steps);
+  const samples = sampleFlip(steps, undefined, turn);
   const visible = samples
     .filter((sample) => sample.face === face)
     .map(({ offset, phiDeg }) => ({ offset, transform: pieceTransform(thickness / 2, phiDeg) }));
@@ -386,17 +427,21 @@ export const buildEdgeLayerKeyframes = (
   slab: Slab,
   steps: number = FLIP_KEYFRAME_SAMPLES,
 ): FlipKeyframe[] =>
-  sampleFlip(steps).map(({ offset, face, phiDeg }) => ({
+  sampleFlip(steps, undefined, slab.turn).map(({ offset, face, phiDeg }) => ({
     offset,
     transform: edgeLayerTransform(depth, slab, phiDeg, face),
   }));
 
-/** Keyframes of the flight shadow: a card-sized box squeezed to the slab's silhouette. */
+/**
+ * Keyframes of the flight shadow: a card-sized box squeezed to the slab's
+ * silhouette. The silhouette is centred on the card and as wide whichever way
+ * the card turns, so the shadow is the same for both (see {@link FlipTurn}).
+ */
 export const buildShadowKeyframes = (
-  { cardWidth, thickness }: Slab,
+  { cardWidth, thickness, turn }: Slab,
   steps: number = FLIP_KEYFRAME_SAMPLES,
 ): FlipKeyframe[] =>
-  sampleFlip(steps).map(({ offset, phiDeg }) => ({
+  sampleFlip(steps, undefined, turn).map(({ offset, phiDeg }) => ({
     offset,
     transform: `translateX(0px) scaleX(${
       cardWidth > 0 ? round4(slabSilhouetteWidth(cardWidth, thickness, phiDeg) / cardWidth) : 1
@@ -418,12 +463,15 @@ export const EDGE_WINDOW_OVERLAP = 1;
  * invisible as long as that face is opaque. A translucent face (glass) shows
  * them through. Such a theme clips the layers to a window that slides along
  * the trailing edge of the visible face — the side the slab's edge shows on —
- * so that only what is beside the face is painted: left of the start face in
- * the first half, right of the end face in the second.
+ * so that only what is beside the face is painted. A card turning face up has
+ * it left of the start face in the first half and right of the end face in the
+ * second; a card turning face down the other way round (see {@link FlipTurn}).
+ * The side is the slab's `turn`, not the sign of `phiDeg`: the window must
+ * already be on its side when the card is still flat, at 0°.
  */
-export const edgeWindowOffset = ({ cardWidth, thickness }: Slab, { face, phiDeg }: FlipPose): number => {
+export const edgeWindowOffset = ({ cardWidth, thickness, turn }: Slab, { face, phiDeg }: FlipPose): number => {
   const phi = toRadians(phiDeg);
-  const side = face === 'start' ? -1 : 1;
+  const side = (face === 'start' ? -1 : 1) * turn;
   return (thickness / 2 + EDGE_WINDOW_OVERLAP) * Math.sin(phi) + side * (cardWidth / 2) * (1 + Math.cos(phi));
 };
 
@@ -437,7 +485,7 @@ export const buildEdgeWindowKeyframes = (
   slab: Slab,
   steps: number = FLIP_KEYFRAME_SAMPLES,
 ): { window: FlipKeyframe[]; stack: FlipKeyframe[] } => {
-  const offsets = sampleFlip(steps).map((sample) => ({
+  const offsets = sampleFlip(steps, undefined, slab.turn).map((sample) => ({
     offset: sample.offset,
     x: round4(edgeWindowOffset(slab, sample)),
   }));
