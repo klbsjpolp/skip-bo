@@ -10,7 +10,7 @@ interface AnimatedCardProps {
 }
 
 export const AnimatedCard: React.FC<AnimatedCardProps> = ({ animation }) => {
-  const { removeAnimation, markAnimationStarted } = useCardAnimation();
+  const { activeAnimations, removeAnimation, markAnimationStarted } = useCardAnimation();
   const rootRef = useRef<HTMLDivElement>(null);
   const flipRef = useRef<HTMLDivElement>(null);
 
@@ -27,7 +27,22 @@ export const AnimatedCard: React.FC<AnimatedCardProps> = ({ animation }) => {
     );
   }, [animation.animationType, animation.sourceInfo.playerIndex]);
   // Card is invisible during the initial delay — same UX as before
-  const [isVisible, setIsVisible] = useState(animation.initialDelay === 0);
+  const [delayElapsed, setDelayElapsed] = useState(animation.initialDelay === 0);
+  // A card dealt from the reshuffled Pioche also waits for the Pioche to be
+  // done: every Retrait card landed and the shuffle over. Its delay says when
+  // that is due, but the Remélange runs late under load, and the shuffle waits
+  // for the last card (see `TimedMarker`). Once the card has started it flies
+  // on whatever else starts.
+  const waitsForThePioche =
+    animation.afterReshuffle === true &&
+    !animation.hasStarted &&
+    activeAnimations.some((other) => other.animationType === 'reshuffle' || other.animationType === 'shuffle');
+  // From the moment the Pioche is free, such a card still keeps its place in
+  // the refill's stagger: it leaves `afterReshuffleDelay` after that moment.
+  // Without this, every card held back would leave in the same frame.
+  const delayOnceThePiocheIsFree = animation.afterReshuffleDelay ?? 0;
+  const [keptItsPlace, setKeptItsPlace] = useState(delayOnceThePiocheIsFree === 0);
+  const isVisible = delayElapsed && keptItsPlace && !waitsForThePioche;
   // For flip animations: tracks which face is currently showing
   const [isRevealed, setIsRevealed] = useState(animation.sourceRevealed);
   const needsFlip = animation.sourceRevealed !== animation.targetRevealed;
@@ -39,9 +54,18 @@ export const AnimatedCard: React.FC<AnimatedCardProps> = ({ animation }) => {
   // a fresh AnimatedCard per animation.id), so this runs exactly once on mount.
   useEffect(() => {
     if (animation.initialDelay === 0) return;
-    const timeout = setTimeout(() => setIsVisible(true), animation.initialDelay);
+    const timeout = setTimeout(() => setDelayElapsed(true), animation.initialDelay);
     return () => clearTimeout(timeout);
   }, [animation.initialDelay]);
+
+  // Effect 1b: a card dealt from the reshuffled Pioche counts its place in the
+  // stagger from when the Pioche is free. On time, that is when its delay
+  // ends anyway; late, the cards leave one stagger apart from then on.
+  useEffect(() => {
+    if (keptItsPlace || waitsForThePioche) return;
+    const timeout = setTimeout(() => setKeptItsPlace(true), delayOnceThePiocheIsFree);
+    return () => clearTimeout(timeout);
+  }, [keptItsPlace, waitsForThePioche, delayOnceThePiocheIsFree]);
 
   // Effect 2 must run exactly once — when the card becomes visible — and must not
   // restart mid-flight. But `markAnimationStarted` swaps in a new `animation`

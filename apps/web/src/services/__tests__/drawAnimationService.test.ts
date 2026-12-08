@@ -101,13 +101,42 @@ describe('drawAnimationService', () => {
       initialDelay: number;
       duration: number;
       afterReshuffle?: boolean;
+      afterReshuffleDelay?: number;
     }[];
     expect(firstDraw).toMatchObject({ initialDelay: 0, afterReshuffle: false });
+    expect(firstDraw.afterReshuffleDelay).toBeUndefined();
     // The Retrait leaves once the first draw has landed, not before.
     expect(flight.initialDelay).toBe(Math.max(500, firstDraw.duration));
     expect(shuffle.initialDelay).toBe(flight.initialDelay + flight.duration);
-    expect(secondDraw).toMatchObject({ initialDelay: shuffle.initialDelay + shuffle.duration, afterReshuffle: true });
+    expect(secondDraw).toMatchObject({
+      initialDelay: shuffle.initialDelay + shuffle.duration,
+      afterReshuffle: true,
+      afterReshuffleDelay: 0,
+    });
     expect(total).toBe(calculateMultipleDrawAnimationDuration(0, [0, 1], 500, 0, reshuffle));
+  });
+
+  it('gives each card dealt from the reshuffled Pioche its place in the stagger after the first', async () => {
+    mountBoard();
+    const retreat = document.createElement('div');
+    retreat.setAttribute('data-retreat-pile', '');
+    setElementRect(retreat, createRect(600, 120, 80, 120));
+    document.querySelector('.center-area')?.appendChild(retreat);
+    const cards = [
+      { value: 4, isSkipBo: false },
+      { value: 5, isSkipBo: false },
+    ];
+    const reshuffle = { drawIndex: 0, cards: [{ value: 9, isSkipBo: false }] };
+
+    await triggerMultipleDrawAnimations({ startAnimation }, 0, cards, [0, 1], 500, 0, reshuffle);
+
+    const draws = startAnimation.mock.calls
+      .map(([animation]) => animation as unknown as Record<string, unknown>)
+      .filter((animation) => animation.animationType === 'draw');
+    // AnimatedCard counts this from when the Pioche is free, which a
+    // Remélange running late makes later than planned.
+    expect(draws.map((draw) => draw.afterReshuffleDelay)).toEqual([0, 500]);
+    expect(draws.map((draw) => draw.afterReshuffle)).toEqual([true, true]);
   });
 
   it('needs no time when no hand slot is refilled', () => {
