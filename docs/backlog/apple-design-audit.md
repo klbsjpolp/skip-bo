@@ -160,7 +160,7 @@ position/timestamp history, no release velocity, and no momentum projection. Con
 Flight duration is distance ÷ 0.5 px/ms clamped to 300-800 ms
 ([cardPositions.ts:128-136](../../apps/web/src/utils/cardPositions.ts)), played on
 `cubic-bezier(0.4, 0.0, 0.2, 1)` — Material Design's standard easing —
-([AnimatedCard.tsx:109](../../apps/web/src/components/AnimatedCard.tsx)). Every motion in the app is
+([AnimatedCard.tsx](../../apps/web/src/components/AnimatedCard.tsx)). Every motion in the app is
 prescribed rather than behavioural.
 
 The seam is concrete and specific. `useDraggableCard` correctly starts the flight from the release
@@ -192,7 +192,7 @@ a transition"_. The app does the opposite by design:
   still held for a **minimum** display time. That is a deliberate artificial latency on the input
   path, which §1 asks you to audit for.
 - Nothing in flight is grabbable. An in-flight card is a `pointer-events: none` element in a
-  `pointer-events: none` layer ([card.css:84](../../apps/web/src/styles/card.css),
+  `pointer-events: none` layer ([card.css](../../apps/web/src/styles/card.css),
   [animations.css:9-11](../../apps/web/src/styles/animations.css)).
 
 Some of this is a genuine constraint rather than a defect: this is a turn-based card game where the
@@ -216,7 +216,7 @@ _decorative_ motion (victory effects, theme ambience: `victory.css`, `cinema.css
 [base.css:125-137](../../apps/web/src/styles/base.css)). The interaction layer has none:
 
 - **Card flights.** `AnimatedCard` calls `el.animate(...)` unconditionally
-  ([AnimatedCard.tsx:104-113](../../apps/web/src/components/AnimatedCard.tsx)). Every play, discard,
+  ([AnimatedCard.tsx](../../apps/web/src/components/AnimatedCard.tsx)). Every play, discard,
   draw and pile-completion travels the full board under reduced motion.
 - **Drop indicators.** `animate-bounce` and `animate-pulse`
   ([drag.css:15, 19, 29, 70, 81](../../apps/web/src/styles/drag.css)) are infinite Tailwind keyframe
@@ -356,7 +356,7 @@ given session; the other six are pure cost.
   permanently promoted compositor layers on every card on the board (a full board is 30+ cards), for
   elements that are static the overwhelming majority of the time.
 - `.animated-card` — the one element that _is_ always moving — declares `will-change-auto`
-  ([card.css:84](../../apps/web/src/styles/card.css)).
+  ([card.css](../../apps/web/src/styles/card.css)).
 
 `DragGhost` is the only place that gets it right
 ([DragGhost.tsx:22](../../apps/web/src/components/DragGhost.tsx)).
@@ -370,14 +370,19 @@ given session; the other six are pure cost.
 The four `.animation-*` classes apply `filter: brightness()/saturate()`
 ([animations.css:13-31](../../apps/web/src/styles/animations.css)), which forces the browser to
 flatten and re-rasterize the card's whole subtree every frame. §11 asks for `transform`/`opacity`
-only. This is not speculative in this codebase: `AnimatedCard` carries two long comments describing
-real bugs caused by exactly this filter — the broken 3D flip
-([AnimatedCard.tsx:115-119, 186-192](../../apps/web/src/components/AnimatedCard.tsx)) — and Metro
-already force-disables it (`filter-none!`,
-[metro.css:229-231](../../apps/web/src/themes/metro.css)).
+only. This is not speculative in this codebase: `AnimatedCard` carries a comment describing a real
+bug caused by exactly this filter — it flashed the card's unstyled background mid-flip until the
+filtered element was moved inside the flip's transformed wrappers
+([AnimatedCard.tsx](../../apps/web/src/components/AnimatedCard.tsx)).
 
 > **Fix.** Express the tint as an `opacity`-blended overlay layer inside the card instead of a
-> `filter` on it. That also removes the flip workaround's reason to exist.
+> `filter` on it. That also removes the reason the faces have to sit inside their own wrappers.
+
+**Status: open; two references above were corrected** when the flip became a slab. The flip is now
+flat 2D (no `rotateY`), so the filter can no longer break a 3D context — but it is still paid on
+every frame of every flight, and since the slab's edge layers sit outside `.card` they are not
+tinted with the face. Metro's `filter-none!` on `.animated-card`, cited here before, had been a
+no-op since the filter moved onto `.card`, and is gone.
 
 ### A16 — Light translucency stacked on light translucency (§12)
 
@@ -440,9 +445,10 @@ Worth recording so a future change does not regress it:
   for "pressing a pile", and the keyboard layer is positional — the key pattern mirrors the screen
   layout, and badge legends come from `navigator.keyboard.getLayoutMap()` so an AZERTY player sees
   their own keys. That is §16's "arrange controls to mirror what they change", done well.
-- **Craft in the small.** The Skip-Bo morph's `flushSync` face-swap at 90°
-  ([AnimatedCard.tsx:131-147](../../apps/web/src/components/AnimatedCard.tsx)) exists because someone
-  noticed three or four wrong frames. That is the §16.7 standard.
+- **Craft in the small.** The flying card's `flushSync` face-swap at 90° existed because someone
+  noticed three or four wrong frames. That is the §16.7 standard. (The swap itself is gone: a card
+  turning over is now a slab with both faces mounted, see
+  [AnimatedCard.tsx](../../apps/web/src/components/AnimatedCard.tsx).)
 
 ---
 

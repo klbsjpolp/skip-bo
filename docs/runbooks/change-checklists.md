@@ -16,6 +16,7 @@
 - If the change affects shared board layout, fixture-visible UI, `.player-area`, `.center-area`, or the `ready-human` fixture, run `pnpm --filter @skipbo/web exec playwright test tests/ui/theme-contract.spec.ts --project=chromium-desktop`.
 - If the UI change is intentional and screenshot diffs are expected, run `pnpm test:visual:update` and keep the snapshot updates in the same change.
 - The relay protocol, room codes, and room lifecycle live in [realtime-infra](https://github.com/klbsjpolp/realtime-infra) — change them there. If a change touches Skip-Bo redaction or move rules, update `packages/skipbo-runtime/tests`.
+- If the change touches the flying card (`AnimatedCard`, the `animated-card` pieces in `styles/card.css`, `utils/cardFlip.ts`, or a theme's `--card-edge-color` / `--card-thickness`), run `pnpm --filter @skipbo/web exec playwright test tests/ui/card-flip-geometry.spec.ts`. It is the only spec that looks at a card in flight. Run both projects: each measures a flight under 600ms, whose flip is stretched to the minimum, and one over, on its own layout. A change to a theme's `--card-edge-color` or `--card-thickness` is also restated in `tests/ui/helpers.ts` and checked by `pnpm --filter @skipbo/web exec playwright test tests/ui/theme-contract.spec.ts` (both projects: the thickness differs on each side of `lg`).
 - If the change touches the frontend deploy workflow, verify `.github/workflows/deploy.yml` and the web build.
 
 ## Gameplay Checklist
@@ -43,6 +44,7 @@
 - Refresh visual baselines with `pnpm test:visual:update` when the visual change is intentional.
 - Update [../architecture/runtime-invariants.md](../architecture/runtime-invariants.md) if player-order or animation ownership assumptions changed.
 - Adding a child to a pile container (`.discard-pile-stack`, `.build-pile`) can retarget structural CSS that identifies the pile's cards — scope those selectors to `.card` and run the full `pnpm test:visual`, not just theme-contract.
+- A card in flight is invisible to every other check: the Playwright helpers inject `tests/ui/stable-screenshot.css`, which hides `.animated-card`, screenshots are fixture-only, and jsdom has no Web Animations API. Keep flight maths in `apps/web/src/utils/cardFlip.ts` (pure, unit-tested) and cover what only a browser can show in `tests/ui/card-flip-geometry.spec.ts`. The structural rules for the pieces of the flying card are in [../../apps/web/src/themes/README.md](../../apps/web/src/themes/README.md) §5.2.
 - New board input paths belong in the pure resolvers (`src/game/pileIntents.ts` for what a pile press means, `src/game/keyboardActions.ts` for the key-to-pile mapping) so they clear `codecov/patch` without a render test, and must go through the existing `selectCard` → `playCard`/`discardCard` callbacks rather than dispatching directly.
 - Changing what pressing a pile does means changing `resolvePileIntent` only. A new input method translates its event into a `PilePressTarget` and performs the returned `BoardIntent`; it must not restate the select / deselect / discard rules — restating them per input method is exactly how the click and keyboard paths drifted before.
 
