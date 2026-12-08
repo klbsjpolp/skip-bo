@@ -67,6 +67,7 @@ const triggerDrawAnimation = (
   handIndex: number,
   initialDelay: number = 0,
   afterReshuffle: boolean = false,
+  afterReshuffleDelay?: number,
 ): { duration: number; animationId: string } => {
   const metrics = getDrawAnimationMetrics(playerIndex, handIndex);
   if (!metrics) {
@@ -85,6 +86,7 @@ const triggerDrawAnimation = (
       initialDelay,
       duration: metrics.duration,
       afterReshuffle,
+      afterReshuffleDelay,
       sourceInfo: {
         playerIndex,
         source: 'deck',
@@ -191,7 +193,21 @@ export const triggerMultipleDrawAnimations = async (
   cards.forEach((card, index) => {
     if (measured[index]) {
       const afterReshuffle = reshuffle !== null && index >= reshuffle.drawIndex;
-      triggerDrawAnimation(anim, playerIndex, card, handIndices[index], timeline.drawDelays[index], afterReshuffle);
+      // A card dealt from the reshuffled Pioche waits for the Pioche to be
+      // free, which can be later than planned; this is where it then stands in
+      // the stagger, counted from the first card dealt from it.
+      const afterReshuffleDelay = afterReshuffle
+        ? timeline.drawDelays[index] - timeline.drawDelays[reshuffle.drawIndex]
+        : undefined;
+      triggerDrawAnimation(
+        anim,
+        playerIndex,
+        card,
+        handIndices[index],
+        timeline.drawDelays[index],
+        afterReshuffle,
+        afterReshuffleDelay,
+      );
     }
   });
 
