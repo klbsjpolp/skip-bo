@@ -1,5 +1,6 @@
 import type { Card as CardType, GameState } from '@skipbo/game-core';
 import { Card } from '@/components/Card';
+import { CountLabel } from '@/components/CountLabel';
 import { EmptyCard } from '@/components/EmptyCard.tsx';
 import { KeyHint } from '@/components/KeyHint';
 import { BUILD_KEYS } from '@/game/keyboardActions';
@@ -31,9 +32,13 @@ export function CenterArea({ gameState, playCard, canPlayCard }: CenterAreaProps
           data-testid="center-deck-section"
           data-shuffling={isShuffling ? 'true' : undefined}
         >
-          <h2 className="min-w-fit vertical-text" data-testid="center-deck-title">
-            Pioche ({deckCount})
-          </h2>
+          <CountLabel
+            className="min-w-fit"
+            data-testid="center-deck-title"
+            label="Pioche"
+            count={deckCount}
+            maxDigits={3}
+          />
           <div className="deck">
             {showDeckBack ? (
               <Card hint="Deck" card={{ value: 0, isSkipBo: false }} isRevealed={false} canBeGrabbed={false} />
@@ -171,9 +176,13 @@ export function CenterArea({ gameState, playCard, canPlayCard }: CenterAreaProps
         </div>
 
         <div className="flex items-center gap-2 lg:gap-4" data-testid="center-retreat-section">
-          <h2 className="min-w-fit vertical-text" data-testid="retreat-pile-title">
-            Retrait ({retreatCount})
-          </h2>
+          <CountLabel
+            className="min-w-fit"
+            data-testid="retreat-pile-title"
+            label="Retrait"
+            count={retreatCount}
+            maxDigits={3}
+          />
           <div
             className="retreat-pile-stack"
             data-retreat-pile
