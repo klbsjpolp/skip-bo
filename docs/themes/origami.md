@@ -28,6 +28,7 @@
 - Card back uses a `-135°` two-tone diagonal (magenta deep / rose pale) with a thin ivory inner washi border, and its **top-left** corner is clipped — mirroring the face's fold so the same physical corner appears missing when the card is flipped.
 - Skip-Bo cards display a folded paper crane (orizuru) silhouette built from layered triangular facets (body, two wings, S-curve neck, head, beak, tail) over the cream washi face, with the "Skip-Bo" label set in Shippori Mincho at top.
 - Victory pattern tiles a folded swan plus diamond confetti pieces; victory burst pieces are diamond-shaped (rotated 45° squares).
+- A card turning over in flight is a 2px sheet at every size (`--card-thickness`) with a dusty-rose cut edge (`--card-edge-color`), the recto and verso colours mixed. The edge layers carry the cut corner of both faces, so nothing shows through the fold.
 
 ## Improvement Ideas
 

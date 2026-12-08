@@ -26,6 +26,7 @@
 - Skip-Bo card centers a planet-like multi-layer radial gradient with a labeled banner at the bottom.
 - Player areas use differently-tinted grids for human vs AI areas (cyan vs copper), reinforcing identity at a glance.
 - Victory bursts use a 12-point star polygon (clip-path); victory shine is a custom 5.2s cubic-bezier flyby.
+- A card turning over in flight shows the grey-blue of its hairline outline as its side (`--card-edge-color`).
 
 ## Current Strengths
 

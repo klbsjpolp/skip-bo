@@ -23,6 +23,8 @@
   --card-border-color: #c9bfa8;
   --card-shadow: 1px 2px 0 rgba(44, 37, 23, 0.18), 0 6px 14px rgba(44, 37, 23, 0.1);
   --card-radius: 6px;
+  /* Side of a card turning over in flight: the cut side of the cream stock, a shade darker than its tan border. */
+  --card-edge-color: color-mix(in srgb, var(--card-border-color) 80%, var(--foreground));
 
   --victory-border: #b5121b;
   --victory-accent: #e8c25a;

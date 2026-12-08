@@ -50,6 +50,8 @@
   --card-border-color: var(--picado-edge);
   --card-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 6px 14px rgba(0, 0, 0, 0.55);
   --card-radius: 8px;
+  /* Side of a card turning over in flight: gold leaf — the black stock is invisible on the black table. */
+  --card-edge-color: var(--picado-gold);
   --card-back-color: var(--picado-gold);
   --card-back-bg: var(--picado-openwork) center / 18px 18px, var(--picado-gold);
 

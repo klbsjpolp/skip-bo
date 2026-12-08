@@ -29,6 +29,7 @@
 - Empty slots now render with a darker cream fill and dashed coral outline so dedicated drop targets are visible at a glance.
 - Victory keeps the custom simplified SVG pattern and hides the generic shine/burst animations so the winner state stays print-era.
 - Selection shadow is also chunky and offset (`3px 3px`), preserving the style under interaction.
+- A card turning over in flight shows a coral side (`--card-edge-color`), the colour of the hard offset shadow that already reads as the card's thickness at rest.
 
 ## Improvement Notes
 

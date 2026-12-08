@@ -27,6 +27,7 @@
 - Player and center areas add `backdrop-filter: blur(10px)` plus a gradient overlay and a thick outline for a frosted-glass inset effect.
 - Buttons lift on hover with a soft shadow.
 - Victory pieces: pink / gold / cyan / purple on the default pattern.
+- A card turning over in flight shows a solid pink side (`--card-edge-color`) and is one pixel thicker than the default slab (`--card-thickness`: 3px, 4px on desktop) — a tablet, not a sheet.
 
 ## Improvement Ideas
 

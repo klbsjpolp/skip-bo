@@ -29,6 +29,7 @@
 - Player and center areas use the `liquid-glass` utility: backdrop-filter blur, color-mix border gradient, animated background-position for a subtle shimmer.
 - Active player's area flips its inner glass color to near-white for visibility.
 - Victory intentionally disables default burst/shine (`display: none`) and relies on gradient overlay alone.
+- A card turning over in flight shows an icy, opaque rim (`--card-edge-color`). The faces are see-through, so the theme clips the window the edge layers are drawn through (`.animated-card-edge-window`): the flip then keeps them beside the visible face instead of under it, where they turned the glass milky.
 
 ## Current Strengths
 

@@ -32,6 +32,12 @@
   --card-border-color: #333;
   --card-shadow: 0 2px 0 rgba(0, 0, 0, 0.2), 0 4px 0 rgba(0, 0, 0, 0.1);
   --card-radius: 0;
+  /* Side of a card turning over in flight: white stone, bright on grass and dirt, weaker on the wood planks. */
+  --card-edge-color: color-mix(in srgb, var(--card-front-color) 50%, white);
+  --card-thickness: 3px;
+  @variant lg {
+    --card-thickness: 4px;
+  }
   --card-back-color: #8c8c8c; /* stone base color (not really visible with texture) */
   --minecraft-text-outline: #ccc;
 

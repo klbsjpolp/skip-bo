@@ -93,6 +93,103 @@ export const readCardTokens = async (page: Page) =>
     return Object.fromEntries(tokens.map((token) => [token, styles.getPropertyValue(token).trim()]));
   }, cardTokens);
 
+/**
+ * Thickness, in px, of a card turning over in flight: `[from the lg breakpoint, below it]`.
+ * These are product decisions, restated here on purpose — the app reads the
+ * token and so would agree with any value a theme happened to ship.
+ */
+const DEFAULT_CARD_THICKNESS = [3, 2] as const;
+const cardThicknessOverrides: Partial<Record<Theme, readonly [number, number]>> = {
+  // Chunky materials: a block, a felted square, a brass plate, a sweet.
+  'theme-candy': [4, 3],
+  'theme-minecraft': [4, 3],
+  'theme-steampunk': [4, 3],
+  'theme-wool': [4, 3],
+  // A sheet of paper and a flat tile.
+  'theme-metro': [2, 2],
+  'theme-origami': [2, 2],
+};
+/** Tailwind's `lg` breakpoint (64rem), where the card grows from 46px to 70px. */
+export const LG_BREAKPOINT_PX = 1024;
+
+export const expectedCardThickness = (theme: Theme, viewportWidth: number) => {
+  const [large, small] = cardThicknessOverrides[theme] ?? DEFAULT_CARD_THICKNESS;
+  return viewportWidth >= LG_BREAKPOINT_PX ? large : small;
+};
+
+/**
+ * The side of a card turning over in flight, per theme: the colour its
+ * `--card-edge-color` paints, as a canvas draws it in sRGB. Product decisions
+ * too, restated for the same reason as the thickness: a check that the colour
+ * is merely opaque passes any opaque colour a theme happens to ship. A theme
+ * that changes its edge colour changes it here too; a new theme adds its own.
+ */
+const expectedCardEdgeColor: Record<Theme, string> = {
+  'theme-candy': '#e7719e',
+  'theme-cinema': '#aa9d77',
+  'theme-f1': '#c1c3c5',
+  'theme-glass': '#d7e0f2',
+  'theme-metro': '#d9d9d9',
+  'theme-midnight': '#b98a4f',
+  'theme-minecraft': '#f2f2f2',
+  'theme-neon': '#00ff88',
+  'theme-origami': '#be6e84',
+  'theme-paper': '#aaa08b',
+  'theme-picado': '#c9a15a',
+  'theme-rainbow': '#8d88dc',
+  'theme-retro': '#e76f51',
+  'theme-retro-space': '#8d98a1',
+  'theme-rummy': '#dadde0',
+  'theme-steampunk': '#9a7237',
+  'theme-wool': '#60666a',
+};
+
+/**
+ * The two tokens that give a card turning over in flight its side (see
+ * `AnimatedCard`). Nothing at rest uses them, so no screenshot would notice
+ * if a theme lost one.
+ */
+export const expectCardSlabTokens = async (page: Page, theme: Theme) => {
+  const slab = await page.evaluate(() => {
+    const probe = document.createElement('div');
+    probe.style.backgroundColor = 'var(--card-edge-color)';
+    document.body.appendChild(probe);
+    const edgeColor = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    // A canvas understands every colour syntax a `color-mix()` can compute to.
+    const context = document.createElement('canvas').getContext('2d')!;
+    context.fillStyle = edgeColor;
+    context.fillRect(0, 0, 1, 1);
+    return {
+      thickness: getComputedStyle(document.documentElement).getPropertyValue('--card-thickness').trim(),
+      edgeColor,
+      edgePixel: [...context.getImageData(0, 0, 1, 1).data],
+    };
+  });
+
+  // Compared as text: the component reads this token with `parseFloat`, so it
+  // has to be a plain px length — `calc(1px + 2px)` would read as NaN.
+  const viewportWidth = page.viewportSize()?.width ?? 0;
+  expect(slab.thickness, `${theme} --card-thickness at ${viewportWidth}px wide`).toBe(
+    `${expectedCardThickness(theme, viewportWidth)}px`,
+  );
+  const [red, green, blue, alpha] = slab.edgePixel;
+  // The side of the card is, for a frame, all there is to see of it.
+  expect(alpha, `${theme} --card-edge-color (${slab.edgeColor}) must be opaque`).toBe(255);
+  // And it is the colour decided for the theme, to a byte per channel: an
+  // engine may round a mix computed in oklab or oklch a byte the other way.
+  const expected = expectedCardEdgeColor[theme];
+  expect(expected, `${theme} needs its edge colour in expectedCardEdgeColor (tests/ui/helpers.ts)`).toBeDefined();
+  const painted = [red, green, blue];
+  const offBy = painted.map((byte, channel) =>
+    Math.abs(byte - parseInt(expected.slice(1 + 2 * channel, 3 + 2 * channel), 16)),
+  );
+  expect(
+    Math.max(...offBy),
+    `${theme} --card-edge-color paints #${painted.map((byte) => byte.toString(16).padStart(2, '0')).join('')} (${slab.edgeColor}), not ${expected}`,
+  ).toBeLessThanOrEqual(1);
+};
+
 export const expectNoHorizontalOverflow = async (page: Page) => {
   const overflow = await page.evaluate(() => {
     const viewportWidth = document.documentElement.clientWidth;

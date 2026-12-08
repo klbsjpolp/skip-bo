@@ -18,6 +18,9 @@
   --card-border-color: transparent;
   --card-shadow: none;
   --card-radius: 0px;
+  /* Side of a card turning over in flight: the white sheet shaded 15% — the same grey its `border-black/15` ring shows. */
+  --card-edge-color: color-mix(in srgb, var(--card-back-color) 85%, black);
+  --card-thickness: 2px;
   --selected-border-color: #1ba1e2;
   --victory-border: transparent;
   --victory-accent: #e3a21a;
@@ -221,12 +224,17 @@
     transform: perspective(600px) rotateX(18deg) scale(0.98);
   }
 
-  /* Flip-animation polish: drop the parent box-shadow that lingers behind
-     the rotated child, and give the card itself a 1px dark edge so it has
-     visible thickness during the rotateY. */
+  /* Flight polish: Metro is flat, so a card in flight casts no drop shadow —
+     the same call as `--card-shadow: none` for a card at rest. The shadow is
+     a piece of its own inside the flying card (see `animated-card` in
+     styles/card.css), which is what this targets.
 
-  .animated-card {
-    @apply shadow-none! filter-none!;
+     The thickness a card shows while it turns over does not come from here:
+     it is the shared slab, tuned for Metro by `--card-thickness` and
+     `--card-edge-color` at the top of this file. */
+
+  .animated-card-shadow {
+    @apply shadow-none;
   }
 
   /* #6 Build pile empty state — show a "+" hint */
