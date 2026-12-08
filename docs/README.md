@@ -57,6 +57,7 @@
 - [backlog/ai-discard-strategy.md](backlog/ai-discard-strategy.md): AI discard-strategy backlog note.
 - [backlog/apple-design-audit.md](backlog/apple-design-audit.md): review of the web UI's interaction, motion, and typography layers against Apple's fluid-interface design guidance.
 - [backlog/architecture-revision-2026-07.md](backlog/architecture-revision-2026-07.md): whole-of-game architecture review and phased revision plan.
+- [backlog/card-animation-main-thread.md](backlog/card-animation-main-thread.md): main-thread cost of card flights during a Remélange, measured on the card-thickness branch, with leads and how to measure it.
 
 ## Role Boundaries
 
