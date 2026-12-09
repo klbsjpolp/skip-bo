@@ -355,8 +355,10 @@
       /* The script fills the face; the corner name only shows on a card
          buried in a discard pile, where only the top strip is left. */
       .card-corner-number {
-        @apply invisible font-normal;
+        @apply invisible font-normal whitespace-nowrap;
         font-family: 'Tilt Neon', system-ui, sans-serif;
+        /* Fits "Skip-Bo" on the 46px phone card too. */
+        font-size: min(0.75rem, calc(var(--card-width) * 0.19));
         text-shadow: 0 0 3px var(--neon-pink);
       }
 
