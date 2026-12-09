@@ -28,9 +28,10 @@ const isHiddenMultiplayerCard = (card: CardType | null | undefined): card is Car
 
 // Identity key for the stock-top Card. The slot reuses a single DOM node across
 // renders, so a value-bound key forces React to remount when the revealed card
-// changes — restarting per-value CSS animations (e.g. neon's `neonTextPulse`,
-// whose glow uses `currentColor`). Without the remount, WebKit keeps the
-// previous card's glow color: a magenta 5–8 glow lingering on a blue 9–12.
+// changes — restarting any per-value CSS animation whose colour comes from
+// `currentColor`. Without the remount, WebKit keeps the previous card's
+// animated colour: Néon's former pulsing digits left a magenta 5–8 glow
+// lingering on a blue 9–12.
 const stockCardIdentityKey = (card: CardType | null | undefined): string =>
   card ? (card.isSkipBo ? 'skipbo' : `v${card.value}`) : 'empty';
 

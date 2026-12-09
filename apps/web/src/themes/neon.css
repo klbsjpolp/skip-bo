@@ -1,7 +1,11 @@
 /* Néon — a roadside motel sign at night, 1950s: a brick wall over a wet
    sidewalk, and the zones are painted sheet-metal sign cabinets riveted to
    it. The active player's cabinet lights up like a sign switched on, and its
-   tube is a little worn: it flickers now and then. */
+   tube is a little worn: it flickers now and then.
+
+   Each card is a black-painted sign panel in an aluminium channel, its number
+   a bent glass tube — red neon for 1–4, argon blue for 5–8, green for 9–12 —
+   with a small sign pictogram per value in the corner. */
 
 .theme-neon {
   /* === Core color scheme === */
@@ -25,12 +29,15 @@
   --text-color: #efe7e1;
   --title-color: #ff7cc0;
 
-  --card-front-color: #1a1a1a;
-  --card-border-color: #00ff88;
-  --card-shadow: 0 0 10px rgba(0, 255, 136, 0.3);
-  --card-radius: 12px;
-  /* Side of a card turning over in flight: the lit tube that outlines the card. */
-  --card-edge-color: var(--card-border-color);
+  /* === Card surface === */
+  --card-front-color: #121316; /* black-painted sign panel */
+  --card-border-color: #34373d; /* aluminium channel */
+  --card-color: #efe7e1;
+  --card-radius: 5px;
+  --card-shadow: 0 4px 10px rgb(0 0 0 / 0.65), inset 0 0 0 1px rgb(255 255 255 / 0.04);
+  /* Side of a card turning over in flight: bare aluminium — the dark channel
+     would vanish against the wall and the cabinets. */
+  --card-edge-color: #8d939b;
   --card-back-color: #0066ff;
   --selected-border-color: #00ff88;
   --victory-border: #00ff88;
@@ -44,9 +51,12 @@
 
   --skipbo-text: hsl(60 100% 60%);
   --skipbo-bg: var(--secondary);
-  --card-g1: #00ff88;
-  --card-g2: #ff0099;
-  --card-g3: #0066ff;
+
+  /* === Card number colors: the pale hot core of each tube (9.5, 13.5 and
+     16:1 on the panel); the glow around it is the tube colour itself. === */
+  --card-g1: #ffa090;
+  --card-g2: #a8e4ff;
+  --card-g3: #b0ffd0;
 
   /* === Selection & drag === */
   --active-turn-color: #ff5fb0; /* the sign's pink tube */
@@ -97,6 +107,11 @@
   }
 
   /* === Player / center area: sheet-metal sign cabinets === */
+  & .placeholder {
+    border-color: rgb(255 255 255 / 0.22);
+    color: rgb(255 255 255 / 0.35);
+  }
+
   & .player-area,
   & .center-area {
     @apply rounded-md;
@@ -147,70 +162,128 @@
     }
   }
 
-  .card {
+  /* === Card customizations === */
+  & .card {
+    border-width: 2px;
+
+    /* Number faces: a black panel, the number in a lit tube. */
     &.normal-card {
-      .card-corner-number,
+      --neon-tube: var(--neon-red);
+
+      &.card-range-2 {
+        --neon-tube: var(--neon-blue);
+      }
+      &.card-range-3 {
+        --neon-tube: var(--neon-green);
+      }
+
+      .card-number,
+      .card-corner-number {
+        @apply font-normal;
+        font-family: 'Tilt Neon', system-ui, sans-serif;
+      }
+
+      /* Static glow: the tube colour around the pale core. */
       .card-number {
-        animation: neonTextPulse 2.4s ease-in-out infinite;
+        font-size: calc(var(--card-width) * 0.56);
+        text-shadow:
+          0 0 1px var(--neon-tube),
+          0 0 3px var(--neon-tube),
+          0 0 8px color-mix(in srgb, var(--neon-tube) 70%, transparent),
+          0 0 18px color-mix(in srgb, var(--neon-tube) 35%, transparent);
       }
 
-      &::after {
-        @apply max-lg:hidden content-[''] absolute top-[0.4rem] left-[1.4rem] right-1 h-2 z-3 pointer-events-none;
-        --lit: 0;
-        --reveal: calc(100% - var(--lit) * 8.3333%);
+      .card-corner-number {
+        text-shadow: 0 0 3px var(--neon-tube);
+      }
+
+      /* The tube lights the panel behind it; under it sit the two electrode
+         caps where the tube goes through the panel. */
+      .card-inner::before {
+        @apply content-[''] absolute inset-0;
         background-image:
-          radial-gradient(ellipse 2% 80% at 95.83% 50%, #00ff88 0% 30%, transparent 80%),
-          radial-gradient(ellipse 2% 80% at 87.5% 50%, #0066ff 0% 30%, transparent 80%),
-          radial-gradient(ellipse 2% 80% at 79.17% 50%, #ff0099 0% 30%, transparent 80%),
-          radial-gradient(ellipse 2% 80% at 70.83% 50%, #00ff88 0% 30%, transparent 80%),
-          radial-gradient(ellipse 2% 80% at 62.5% 50%, #0066ff 0% 30%, transparent 80%),
-          radial-gradient(ellipse 2% 80% at 54.17% 50%, #ff0099 0% 30%, transparent 80%),
-          radial-gradient(ellipse 2% 80% at 45.83% 50%, #00ff88 0% 30%, transparent 80%),
-          radial-gradient(ellipse 2% 80% at 37.5% 50%, #0066ff 0% 30%, transparent 80%),
-          radial-gradient(ellipse 2% 80% at 29.17% 50%, #ff0099 0% 30%, transparent 80%),
-          radial-gradient(ellipse 2% 80% at 20.83% 50%, #00ff88 0% 30%, transparent 80%),
-          radial-gradient(ellipse 2% 80% at 12.5% 50%, #0066ff 0% 30%, transparent 80%),
-          radial-gradient(ellipse 2% 80% at 4.17% 50%, #ff0099 0% 30%, transparent 80%);
-        mask: linear-gradient(to right, transparent var(--reveal), black var(--reveal));
-        animation: neonTubePulse 2.4s ease-in-out infinite;
+          radial-gradient(
+            ellipse 42% 30% at 50% 54%,
+            color-mix(in srgb, var(--neon-tube) 16%, transparent),
+            transparent 75%
+          ),
+          radial-gradient(circle 1.6px at 30% 78%, #9aa0a8 50%, #3a3d42 60%, transparent 75%),
+          radial-gradient(circle 1.6px at 70% 78%, #9aa0a8 50%, #3a3d42 60%, transparent 75%);
+        background-repeat: no-repeat;
       }
 
-      &[data-value='1']::after {
-        --lit: 1;
+      /* Two-digit numbers: as on a real sign, one tube runs on from the
+         first digit to the second, its return leg painted out in black. */
+      &[data-value='10'],
+      &[data-value='11'],
+      &[data-value='12'] {
+        .card-number {
+          font-size: calc(var(--card-width) * 0.46);
+          letter-spacing: -0.02em;
+        }
+
+        .card-inner-2::before {
+          @apply content-[''] absolute left-[36%] right-[44%] top-[66%] h-0.5 rounded-full;
+          background-color: #3a3c42;
+          box-shadow:
+            0 1px 0 #000,
+            0 -1px 0 rgb(255 255 255 / 0.08);
+        }
       }
-      &[data-value='2']::after {
-        --lit: 2;
+
+      /* Sign pictogram in the top-right corner, short enough for the strip
+         a stacked card leaves visible (--stack-diff: 16px / 20px). Each one
+         carries its own glow, drawn in the SVG — no filter. */
+      &::after {
+        @apply content-[''] absolute top-0.5 right-0.5 pointer-events-none z-3 bg-center bg-contain bg-no-repeat;
+        width: clamp(11px, 22%, 16px);
+        height: clamp(11px, 22%, 16px);
+        background-image: var(--neon-pictogram);
       }
-      &[data-value='3']::after {
-        --lit: 3;
+
+      &[data-value='1'] {
+        --neon-pictogram: url('./textures/neon/01-star.svg');
       }
-      &[data-value='4']::after {
-        --lit: 4;
+      &[data-value='2'] {
+        --neon-pictogram: url('./textures/neon/02-arrow.svg');
       }
-      &[data-value='5']::after {
-        --lit: 5;
+      &[data-value='3'] {
+        --neon-pictogram: url('./textures/neon/03-cocktail.svg');
       }
-      &[data-value='6']::after {
-        --lit: 6;
+      &[data-value='4'] {
+        --neon-pictogram: url('./textures/neon/04-coffee.svg');
       }
-      &[data-value='7']::after {
-        --lit: 7;
+      &[data-value='5'] {
+        --neon-pictogram: url('./textures/neon/05-palm.svg');
       }
-      &[data-value='8']::after {
-        --lit: 8;
+      &[data-value='6'] {
+        --neon-pictogram: url('./textures/neon/06-moon.svg');
       }
-      &[data-value='9']::after {
-        --lit: 9;
+      &[data-value='7'] {
+        --neon-pictogram: url('./textures/neon/07-cactus.svg');
       }
-      &[data-value='10']::after {
-        --lit: 10;
+      &[data-value='8'] {
+        --neon-pictogram: url('./textures/neon/08-pool.svg');
       }
-      &[data-value='11']::after {
-        --lit: 11;
+      &[data-value='9'] {
+        --neon-pictogram: url('./textures/neon/09-key.svg');
       }
-      &[data-value='12']::after {
-        --lit: 12;
+      &[data-value='10'] {
+        --neon-pictogram: url('./textures/neon/10-heart.svg');
       }
+      &[data-value='11'] {
+        --neon-pictogram: url('./textures/neon/11-note.svg');
+      }
+      &[data-value='12'] {
+        --neon-pictogram: url('./textures/neon/12-crown.svg');
+      }
+    }
+
+    /* Empty slots: chalked outline on the cabinet. */
+    &.empty-card {
+      @apply bg-transparent shadow-none;
+      border: 2px dashed rgb(255 255 255 / 0.22);
+      color: rgb(255 255 255 / 0.35);
     }
 
     .back {
@@ -308,29 +381,6 @@
       0 0 22px var(--piece-color);
     filter: saturate(1.15);
     animation-duration: 1050ms;
-  }
-}
-
-@keyframes neonTubePulse {
-  0%,
-  100% {
-    opacity: 0.4;
-  }
-  50% {
-    opacity: 1;
-  }
-}
-
-@keyframes neonTextPulse {
-  0%,
-  100% {
-    text-shadow: none;
-  }
-  50% {
-    text-shadow:
-      0 0 2px currentColor,
-      0 0 6px currentColor,
-      0 0 12px color-mix(in srgb, currentColor 70%, transparent);
   }
 }
 
