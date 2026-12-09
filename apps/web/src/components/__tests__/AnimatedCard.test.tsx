@@ -696,6 +696,8 @@ describe('AnimatedCard', () => {
       // gives each flight a whole number of milliseconds from 300 to 800 — in
       // bands of a hundred, and on three it cannot have: shorter than the
       // minimum, longer than any, and not a whole number of milliseconds.
+      // The slab is as thick as the component allows, so that every edge
+      // layer slot is mounted and checked on every one of those durations.
       const everyWholeMs = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, ms) => from + ms);
       it.each([
         ['300 to 399', everyWholeMs(300, 399)],
@@ -708,6 +710,7 @@ describe('AnimatedCard', () => {
         'asks once per flight when the flip happens, and gives every piece that one answer: flights of %s ms',
         (_flights, flights) => {
           vi.mocked(flipWindowFor).mockReturnValue({ delay: 7, duration: 11 });
+          tokens['--card-thickness'] = `${MAX_SLAB_EDGE_LAYERS}px`;
           for (const flight of flights) {
             vi.mocked(flipWindowFor).mockClear();
             started.length = 0;
@@ -715,7 +718,7 @@ describe('AnimatedCard', () => {
 
             expect(flipWindowFor, `${flight} ms flight`).toHaveBeenCalledTimes(1);
             expect(flipWindowFor, `${flight} ms flight`).toHaveBeenCalledWith(flight);
-            expectEveryPieceTimed(7, 11, 3, flight);
+            expectEveryPieceTimed(7, 11, MAX_SLAB_EDGE_LAYERS, flight);
             unmount();
           }
         },
