@@ -15,15 +15,15 @@ Themes are declared as an immutable list in [../../packages/game-core/src/types/
 
 Themes group into five categories along a mood / visual-language axis. The goal is that each category covers one recognisable "kind of table" a player might want to sit at, and the set balances across them so picking a theme feels like choosing a vibe rather than flipping a color.
 
-| Category                 | What it looks like                                                                       | Themes                                                                                                  |
-| ------------------------ | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| **Clean & Minimal**      | Flat surfaces, restrained palettes, no texture. The card is the star.                    | [paper](paper.md), [dark](dark.md), [metro](metro.md)                                                   |
-| **Soft & Playful**       | High-key palettes, rounded shapes, decorative backgrounds. Reads as friendly and casual. | [origami](origami.md), [bonbon](bonbon.md), [rainbow](rainbow.md)                                       |
-| **Retro & Vintage**      | Era-specific palettes and shapes, reference-driven, avoids modern effects.               | [retro](retro.md), [retro-space](retro-space.md), [cinema](cinema.md)                                   |
-| **Futuristic & Digital** | Glow, blur, animated gradients, high contrast, lean into screen-native effects.          | [neon](neon.md), [glass](glass.md)                                                                      |
-| **Tactile & Crafted**    | Imitates physical materials — yarn, blocks, brass. Heavy use of textures.                | [wool](wool.md), [minecraft](minecraft.md), [steampunk](steampunk.md), [f1](f1.md), [picado](picado.md) |
+| Category                 | What it looks like                                                                       | Themes                                                                                                                     |
+| ------------------------ | ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| **Clean & Minimal**      | Flat surfaces, restrained palettes, no texture. The card is the star.                    | [paper](paper.md), [dark](dark.md), [metro](metro.md)                                                                      |
+| **Soft & Playful**       | High-key palettes, rounded shapes, decorative backgrounds. Reads as friendly and casual. | [origami](origami.md), [bonbon](bonbon.md), [rainbow](rainbow.md)                                                          |
+| **Retro & Vintage**      | Era-specific palettes and shapes, reference-driven, avoids modern effects.               | [retro](retro.md), [retro-space](retro-space.md), [cinema](cinema.md)                                                      |
+| **Futuristic & Digital** | Glow, blur, animated gradients, high contrast, lean into screen-native effects.          | [neon](neon.md)                                                                                                            |
+| **Tactile & Crafted**    | Imitates physical materials — yarn, blocks, brass. Heavy use of textures.                | [wool](wool.md), [minecraft](minecraft.md), [steampunk](steampunk.md), [f1](f1.md), [picado](picado.md), [glass](glass.md) |
 
-Futuristic & Digital currently holds only two themes, while the other categories hold three. This is the clearest place to add new themes if the registry grows.
+Futuristic & Digital currently holds only one theme, while Tactile & Crafted holds six. This is the clearest place to add new themes if the registry grows.
 
 ## Shared Tokens
 
@@ -42,7 +42,7 @@ A theme that only overrides the palette produces a minimal look. A theme that al
 
 - **Readability beats ornament.** Numbers on cards must stay legible at a glance; decoration happens on backs, empty slots, and backgrounds, not over the numbers.
 - **The table has a mood.** Background, player area, and card-back treatment are where a theme earns its name. A recoloured palette alone is not an identity.
-- **Motion is polish, not payload.** Animations are welcome (`neon`, `rainbow`, `retro-space`, `glass` all use them) but must respect `prefers-reduced-motion` and must not compete with gameplay feedback (selection glow, drop shadows, turn highlight).
+- **Motion is polish, not payload.** Animations are welcome (`neon`, `rainbow`, `retro-space` all use them) but must respect `prefers-reduced-motion` and must not compete with gameplay feedback (selection glow, drop shadows, turn highlight).
 - **Each theme should be recognisable in one glance.** A screenshot of the table alone, without the theme switcher, should tell a reader which theme is active. When a theme fails that test, the fix belongs in the category it claims — e.g. a Retro theme should read as retro, not merely "warmer dark mode".
 
 ## Per-Theme Notes

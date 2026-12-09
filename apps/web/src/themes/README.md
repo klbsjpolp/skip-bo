@@ -24,8 +24,7 @@ src/
     utilities.css            ← project-wide utilities (container, vertical-text, text-muted-sm)
   themes/
     <name>.css               ← one per theme — see template below
-    utils/
-      liquid-glass.css       ← shared utility consumed by glass.css
+    textures/                ← SVG textures used by themes (picado-*, vitrail-*)
     README.md                ← (this file)
 ```
 
@@ -228,9 +227,6 @@ These come from incidents that shipped to production. Don't relax them without u
 ## 5. Theme file template
 
 ```css
-/* Optional shared utility imports (e.g., glass theme) */
-/* @import './utils/liquid-glass.css'; */
-
 .theme-<name> {
   /* === Core color scheme === */
   --background: ...;
@@ -279,7 +275,7 @@ These come from incidents that shipped to production. Don't relax them without u
   --victory-piece-1: ...;  /* ...etc */
 
   /* === Theme-internal tokens (private to this theme) === */
-  /* Prefixed for clarity: --lg-* (glass), --crack-* (cracked glass),
+  /* Prefixed for clarity: --vitrail-* (glass),
      --retro-space-* (retro-space), etc. */
 
   /* === Body / page chrome === */
@@ -348,7 +344,7 @@ Checked by [`tests/ui/card-flip-geometry.spec.ts`](../../tests/ui/card-flip-geom
 
 ## 6. Token catalog
 
-Tokens read by global code in `styles/*.css` are **universal**. Themes override them but don't invent new names for the same concept. Theme-only tokens get a prefix (`--lg-*`, `--retro-space-*`, etc.).
+Tokens read by global code in `styles/*.css` are **universal**. Themes override them but don't invent new names for the same concept. Theme-only tokens get a prefix (`--vitrail-*`, `--retro-space-*`, etc.).
 
 ### Universal tokens
 
@@ -413,14 +409,13 @@ Two utilities in `styles/utilities.css` that themes may restyle but never have t
 
 Each theme can declare additional tokens that are only read inside its own block. Keep a meaningful prefix.
 
-| Prefix            | Owner                                                | Purpose                                    |
-| ----------------- | ---------------------------------------------------- | ------------------------------------------ |
-| `--lg-*`          | `themes/utils/liquid-glass.css`, used by `glass.css` | blur/rim/fill stops for the glass utility  |
-| `--crack-*`       | `glass.css`                                          | cracked-glass overlay tuning on card backs |
-| `--retro-space-*` | `retro-space.css`                                    | corner-number positioning, font sizing     |
-| `--minecraft-*`   | `minecraft.css`                                      | dirt/grass texture tuning                  |
-| `--rainbow-*`     | `rainbow.css`                                        | per-card-value rainbow stops               |
-| `--steampunk-*`   | `steampunk.css`                                      | brass/copper accent stops                  |
+| Prefix            | Owner             | Purpose                                                                 |
+| ----------------- | ----------------- | ----------------------------------------------------------------------- |
+| `--vitrail-*`     | `glass.css`       | stone, lead, gold, glass colour and textures of the stained-glass theme |
+| `--retro-space-*` | `retro-space.css` | corner-number positioning, font sizing                                  |
+| `--minecraft-*`   | `minecraft.css`   | dirt/grass texture tuning                                               |
+| `--rainbow-*`     | `rainbow.css`     | per-card-value rainbow stops                                            |
+| `--steampunk-*`   | `steampunk.css`   | brass/copper accent stops                                               |
 
 ## 7. Adding a new theme — checklist
 

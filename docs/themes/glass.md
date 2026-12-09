@@ -1,43 +1,38 @@
-# Glass
+# Vitrail (glass)
 
 ## Document Contract
 
-- Purpose: describe the `theme-glass` look and record improvement ideas.
-- Audience: contributors maintaining the liquid-glass theme.
-- Source of truth: [../../apps/web/src/themes/glass.css](../../apps/web/src/themes/glass.css) and the shared utility [../../apps/web/src/themes/utils/liquid-glass.css](../../apps/web/src/themes/utils/liquid-glass.css) for current behavior. Improvement Ideas below are non-normative.
+- Purpose: describe the `theme-glass` look (labelled « Vitrail ») and record improvement ideas.
+- Audience: contributors maintaining the stained-glass theme.
+- Source of truth: [../../apps/web/src/themes/glass.css](../../apps/web/src/themes/glass.css) and its textures `apps/web/src/themes/textures/vitrail-*.svg` for current behavior. Improvement Ideas below are non-normative.
 - When to update: when the CSS changes, when ideas are adopted, or when the theme is retired.
 
 ## Identity
 
-- **Category:** Futuristic & Digital
-- **Label / icon:** "Verre" / `Squircle`
-- **Role:** Modern frosted-glass UI. Leans heavily on `backdrop-filter` and translucency for a contemporary OS feel.
+- **Category:** Tactile & Crafted
+- **Label / icon:** "Vitrail" / `Church`
+- **Role:** Gothic cathedral stained glass (12th–13th-century rose windows and lancets: generic geometry only, no figurative panel). The board is the nave, every card a window of the same glazier.
+- **Why the class is still `theme-glass`:** it was the liquid-glass « Verre » theme until its redesign. Keeping the value keeps a player's saved choice and the Sentry `theme.active` history valid with no migration.
 
 ## Palette & Typography
 
-- Primary blue `#6786d3`, body background `#2d6698`, card back deep indigo `#1f3a8a`, borders blue-gray `#5b6470`.
-- Accent gold (x3) + cyan pieces for victory.
-- Card front is transparent; fronts rely entirely on backdrop-filter to read as glass.
-- Card radius is dynamic (`calc(var(--card-height) / 8)`) — the only theme that scales corner radius with card size.
-- Typography: inherited.
+- Nave: ashlar stone `#2a2724` (niches `#3b362f` / `#4a443b`), lead `#1b1a1c`, weathered lead `#9a958a` (the side of a flipping card), silver-stain gold `#d9a441` / `#f2c94c`, cream glass `#fff4dc`.
+- Twelve glass colours, one per value, each deep enough for the cream digit to clear 3:1 (4.1 to 8.8:1): 1 ruby `#9e1b32`, 2 cobalt `#1f4aa8`, 3 amber `#a86a0a`, 4 emerald `#1b7a4a`, 5 violet `#6b2f8f`, 6 flame orange `#b4471a`, 7 turquoise `#0f6f86`, 8 rose purple `#a3266a`, 9 moss `#5c7a1e`, 10 indigo `#3a3a9e`, 11 garnet `#7d1f4f`, 12 deep azure `#24578f`. Consecutive values never share a hue family. `--card-g1..g3` are all cream, for the contract.
+- `Uncial Antiqua` for headings and the Skip-Bo scroll, `Cinzel` 700 for card digits, the default font for body text.
 
 ## Current Features
 
-- Body background is a blue gradient overlaid with a moving SVG line pattern (60s `glass-texture-pan`).
-- Card backs render a "cracked glass" effect: conic gradients emanate as rays from origin `82% 82%`, with concentric halos.
-- Skip-Bo card is a 6-panel glass mosaic (azure / coral / mint / amber / lavender / pink) with `color-mix` transparency and its own backdrop-filter.
-- Player and center areas use the `liquid-glass` utility: backdrop-filter blur, color-mix border gradient, animated background-position for a subtle shimmer.
-- Active player's area flips its inner glass color to near-white for visibility.
-- Victory intentionally disables default burst/shine (`display: none`) and relies on gradient overlay alone.
-- A card turning over in flight shows an icy, opaque rim (`--card-edge-color`). The faces are see-through, so the theme clips the window the edge layers are drawn through (`.animated-card-edge-window`): the flip then keeps them beside the visible face instead of under it, where they turned the glass milky.
-
-## Current Strengths
-
-The theme commits to a single idea (transparency + motion) and executes it consistently — every surface honors the same material language. Improvement ideas focus on variety within that language.
+- Body is a static ashlar wall (tiled SVG joints) with three faint pools of ruby, cobalt and amber light, as thrown by a rose window. Player and centre zones are carved stone niches; the centre carries a faint tracery.
+- Number faces: the glass colour is the solid background (what the readability spec measures). Over it, a panel SVG per range: a gold border with pearls and ruby corner blocks, then pieces fanning out from a clear medallion, each piece shaded on its own and leaded. The medallion's shape tells the range without colour: roundel for 1–4, lozenge for 5–8, quatrefoil for 9–12. A tiled blown-glass texture (`vitrail-glass.svg`) and a light from the top corner sit over it, and each face spills a little of its colour on the stone.
+- Digits are cream glass leaded in Cinzel; the corner value sits on a small lead plaque on the gold border.
+- Card backs are a twelve-petal rose window (one petal per value colour) over cobalt quarries, in the same gold border (`vitrail-back.svg`).
+- The Skip-Bo wildcard is a pointed lancet glazed with every value's glass (`vitrail-lancet.svg`), its name on a cream scroll in Uncial. The DOM text stays: it is the accessible name.
+- The active zone gets a gold ring and a shaft of coloured daylight across its niche (opacity transition, nothing looping). The selected card is lit gold; a drop target glows with warm white light.
+- Victory: the rose window as emblem (`vitrail-rose.svg`), a lattice of leaded lozenges drifting over the winner, and burst pieces cut as glass shards in ruby, cobalt, amber and emerald.
+- A card turning over in flight shows a weathered-lead side (`--card-edge-color`). The faces are opaque, but the theme still clips `.animated-card-edge-window`: it is the theme `card-flip-geometry.spec.ts` uses to keep that path covered.
 
 ## Improvement Ideas
 
-- **Refraction highlight on card hover.** A moving gradient sheen across the card front on hover (like light catching real glass) would make the theme feel alive during normal play, not only during idle animation.
-- **Re-enable victory beat in-material.** Replacing the disabled burst/shine with a "glass shatters into particles" effect (burst pieces styled as small translucent shards with a short rotate) would give the theme a dedicated win beat without breaking the material language.
-- **Depth tint on stacked piles.** Slightly increase the blur radius of cards deeper in a pile (via `--stack-index` variable) so piles read as physically layered rather than visually coplanar — plays directly to the strength of the material.
-- **Reduced-motion baseline check.** The theme currently animates background-position and the line-pattern pan even when motion is available; verify the `prefers-reduced-motion` media query in the liquid-glass utility disables both, since sustained motion on a heavily-blurred surface is a likely comfort issue.
+- **Light through the window on hover.** A slow brightening of a face's light layer on hover would make the glass feel lit from behind during normal play.
+- **Grisaille detail on the back.** Painted grisaille lines (foliage, hatching) on the rose's petals would bring the back closer to real 13th-century glass, if it stays legible at 46 px.
+- **Panel variants per value.** Today the three ranges share one piece layout around their medallion; a slightly different fan per value would add variety without losing the range cue.
