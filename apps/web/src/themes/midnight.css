@@ -1,3 +1,15 @@
+/* Minuit — a star chart of the zodiac: a midnight-blue sky under a faint grid
+   of right-ascension and declination circles, brass astrolabe card backs, and
+   each numbered card printed with one of the twelve zodiac constellations
+   drawn from its real stars (dot size by magnitude, J2000 positions, turned
+   only to fit the card), in the order of the signs:
+   1 Bélier (Aries) · 2 Taureau (Taurus) · 3 Gémeaux (Gemini) · 4 Cancer
+   5 Lion (Leo) · 6 Vierge (Virgo) · 7 Balance (Libra) · 8 Scorpion (Scorpius)
+   9 Sagittaire (Sagittarius) · 10 Capricorne (Capricornus)
+   11 Verseau (Aquarius) · 12 Poissons (Pisces).
+   The waxing moon in each card's corner still counts the value (phase 1→12).
+   The Skip-Bo wildcard is Polaris over a celestial compass rose, and the
+   victory emblem is an armillary sphere. Figures in ./textures/zodiac/. */
 .theme-midnight {
   /* Tailwind / shadcn tokens */
   --background: #0b1027;
@@ -41,15 +53,19 @@
   --victory-piece-3: #a5b4fc;
   --victory-piece-4: #fff1c2;
   --victory-accent-opacity: 0.32;
+  --victory-emblem-image: url('./textures/midnight-armillary.svg');
+  --victory-emblem-opacity: 0.9;
 
   /* Number-card text colors stay distinct between ranges */
-  --skipbo-text: #fff5dc; /* cream so it reads on milky way */
+  --skipbo-text: #fff5dc; /* cream so it reads over the compass rose */
   --skipbo-bg: var(--card-front-color);
   --card-g1: hsl(220 85% 72%); /* periwinkle blue — readable on dark */
   --card-g2: hsl(354 75% 70%); /* rose red */
   --card-g3: hsl(38 85% 68%); /* warm gold */
 
-  /* ── Body: deep navy + a single moon glow + a soft vignette ─────── */
+  /* ── Body: deep navy, a single moon glow, a faint star-chart grid
+     (declination circles and hour lines around a pole below the page) and a
+     soft vignette ─────── */
   body {
     background-image:
       /* large stars (1.5px) */
@@ -137,6 +153,8 @@
         ),
       radial-gradient(circle at 88% 12%, rgb(165 180 252 / 0.1) 0, transparent 28%),
       radial-gradient(ellipse 60% 45% at 50% 55%, rgb(255 240 200 / 0.06) 0, transparent 70%),
+      repeating-radial-gradient(circle at 50% 135%, transparent 0 179px, rgb(199 210 254 / 0.07) 179px 180px),
+      repeating-conic-gradient(from 0deg at 50% 135%, rgb(199 210 254 / 0.06) 0 0.12deg, transparent 0.12deg 15deg),
       radial-gradient(ellipse 95% 75% at 50% 50%, transparent 55%, rgb(0 0 0 / 0.45) 100%),
       linear-gradient(to bottom, #0b1027 0%, #060818 100%);
     background-attachment: fixed;
@@ -144,13 +162,14 @@
 
   --card-back-bg: url('./textures/midnight-card-back.svg');
 
-  /* ── Card back: ornate celestial navy and moon-gold design ──────── */
+  /* ── Card back: a brass astrolabe — degree scale, zodiac ring, rete and
+     alidade — in lunar gold on navy ──────── */
   .card {
     .back {
       background-image: var(--card-back-bg);
       background-color: var(--card-back-color);
       background-position: center;
-      background-size: 114% 114%;
+      background-size: 100% 100%;
       border: 0;
       box-shadow:
         0 0 20px rgb(246 202 119 / 0.28),
@@ -166,35 +185,15 @@
       border-color: rgb(232 189 112 / 0.72);
       overflow: hidden;
 
-      /* a handful of faint stars on the card face */
+      /* the card's chart: its constellation, or Polaris on the Skip-Bo */
       .card-inner::before {
         content: '';
         position: absolute;
         inset: 0;
-        background-image:
-          radial-gradient(circle at 16% 24%, rgb(255 255 255 / 0.44) 0 0.65px, transparent 1.3px),
-          radial-gradient(circle at 24% 78%, rgb(255 255 255 / 0.34) 0 0.55px, transparent 1.1px),
-          radial-gradient(circle at 82% 70%, rgb(255 255 255 / 0.28) 0 0.55px, transparent 1.1px),
-          radial-gradient(circle at 12% 45%, rgb(255 255 255 / 0.4) 0 0.6px, transparent 1.2px),
-          radial-gradient(circle at 35% 12%, rgb(255 220 180 / 0.35) 0 0.6px, transparent 1.2px),
-          radial-gradient(circle at 68% 35%, rgb(255 255 255 / 0.3) 0 0.5px, transparent 1px),
-          radial-gradient(circle at 58% 86%, rgb(255 220 180 / 0.38) 0 0.65px, transparent 1.3px),
-          radial-gradient(circle at 45% 68%, rgb(255 220 180 / 0.32) 0 0.55px, transparent 1.1px),
-          radial-gradient(circle at 78% 45%, rgb(255 255 255 / 0.36) 0 0.6px, transparent 1.2px),
-          radial-gradient(circle at 8% 72%, rgb(255 220 180 / 0.34) 0 0.58px, transparent 1.16px),
-          radial-gradient(circle at 92% 28%, rgb(255 255 255 / 0.38) 0 0.62px, transparent 1.24px),
-          radial-gradient(circle at 28% 92%, rgb(255 220 180 / 0.33) 0 0.57px, transparent 1.14px),
-          radial-gradient(circle at 55% 15%, rgb(255 255 255 / 0.35) 0 0.6px, transparent 1.2px),
-          radial-gradient(circle at 85% 85%, rgb(255 220 180 / 0.37) 0 0.64px, transparent 1.28px),
-          /* mid-band cluster — denser inside the milky-way ribbon */
-          radial-gradient(circle at 28% 48%, #ffe8c4 0 0.9px, transparent 1.8px),
-          radial-gradient(circle at 44% 22%, #ffffff 0 0.6px, transparent 1.2px),
-          radial-gradient(circle at 62% 70%, #ffffff 0 0.9px, transparent 1.8px),
-          radial-gradient(circle at 68% 36%, #d4c0ff 0 0.7px, transparent 1.4px),
-          /* lower stars */ radial-gradient(circle at 14% 78%, #ffffff 0 0.7px, transparent 1.4px),
-          radial-gradient(circle at 38% 86%, #ffffff 0 0.6px, transparent 1.2px),
-          radial-gradient(circle at 70% 82%, #ffe8c4 0 0.7px, transparent 1.4px),
-          radial-gradient(circle at 86% 90%, #ffffff 0 0.6px, transparent 1.2px);
+        background-image: var(--midnight-chart, none);
+        background-position: center;
+        background-repeat: no-repeat;
+        background-size: 100% 100%;
         pointer-events: none;
         @apply rounded-card;
       }
@@ -241,39 +240,51 @@
 
       &[data-value='1'] {
         --moon-phase: 1;
+        --midnight-chart: url('./textures/zodiac/01-aries.svg');
       }
       &[data-value='2'] {
         --moon-phase: 2;
+        --midnight-chart: url('./textures/zodiac/02-taurus.svg');
       }
       &[data-value='3'] {
         --moon-phase: 3;
+        --midnight-chart: url('./textures/zodiac/03-gemini.svg');
       }
       &[data-value='4'] {
         --moon-phase: 4;
+        --midnight-chart: url('./textures/zodiac/04-cancer.svg');
       }
       &[data-value='5'] {
         --moon-phase: 5;
+        --midnight-chart: url('./textures/zodiac/05-leo.svg');
       }
       &[data-value='6'] {
         --moon-phase: 6;
+        --midnight-chart: url('./textures/zodiac/06-virgo.svg');
       }
       &[data-value='7'] {
         --moon-phase: 7;
+        --midnight-chart: url('./textures/zodiac/07-libra.svg');
       }
       &[data-value='8'] {
         --moon-phase: 8;
+        --midnight-chart: url('./textures/zodiac/08-scorpius.svg');
       }
       &[data-value='9'] {
         --moon-phase: 9;
+        --midnight-chart: url('./textures/zodiac/09-sagittarius.svg');
       }
       &[data-value='10'] {
         --moon-phase: 10;
+        --midnight-chart: url('./textures/zodiac/10-capricornus.svg');
       }
       &[data-value='11'] {
         --moon-phase: 11;
+        --midnight-chart: url('./textures/zodiac/11-aquarius.svg');
       }
       &[data-value='12'] {
         --moon-phase: 12;
+        --midnight-chart: url('./textures/zodiac/12-pisces.svg');
       }
 
       /* DARK MASK — same color as the card face so it erases the disc cleanly */
@@ -300,18 +311,11 @@
         var(--card-shadow);
     }
 
-    /* ── Skip-Bo card: a slice of the night sky with a milky-way band ── */
+    /* ── Skip-Bo card: Polaris over a celestial compass rose — the one star
+       every chart turns around, wild like the card ── */
     &.skipbo-text {
-      /* Layered: stars (foreground) → milky-way diagonal cloud → deep base */
-      background-image: linear-gradient(
-        38deg,
-        transparent 20%,
-        rgba(120, 90, 170, 0.3) 36%,
-        rgba(255, 220, 180, 0.37) 46%,
-        rgba(220, 180, 240, 0.35) 54%,
-        rgba(120, 90, 170, 0.25) 64%,
-        transparent 80%
-      );
+      --midnight-chart: url('./textures/midnight-polaris.svg');
+      background-image: radial-gradient(circle at 50% 50%, rgb(120 90 170 / 0.28) 0, transparent 70%);
 
       @apply shadow-card;
       overflow: hidden;
