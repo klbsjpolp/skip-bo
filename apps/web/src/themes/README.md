@@ -24,7 +24,7 @@ src/
     utilities.css            ← project-wide utilities (container, vertical-text, text-muted-sm)
   themes/
     <name>.css               ← one per theme — see template below
-    textures/                ← SVG textures used by themes (picado-*, vitrail-*)
+    textures/                ← SVG textures used by themes (picado-*, vitrail-*, retro-*)
     README.md                ← (this file)
 ```
 
@@ -417,6 +417,7 @@ Each theme can declare additional tokens that are only read inside its own block
 | `--rainbow-*`     | `rainbow.css`     | per-card-value rainbow stops                                            |
 | `--steampunk-*`   | `steampunk.css`   | brass/copper accent stops                                               |
 | `--neon-*`        | `neon.css`        | gas colours, rivets, tube and pictogram                                 |
+| `--retro-*`       | `retro.css`       | grout, print outline, aluminium trim, font and per-value tile art       |
 
 ## 7. Adding a new theme — checklist
 
