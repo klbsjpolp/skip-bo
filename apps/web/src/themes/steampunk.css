@@ -29,6 +29,12 @@
   --card-border-color: #6b5640; /* burnished brass edge */
   --card-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
   --card-radius: 12px;
+  /* Side of a card turning over in flight: cut side of the brass plate. */
+  --card-edge-color: color-mix(in srgb, var(--primary) 55%, var(--card-border-color));
+  --card-thickness: 3px;
+  @variant lg {
+    --card-thickness: 4px;
+  }
   --card-back-color: #463a2f; /* leather/bronze back */
 
   /* Accents / states */

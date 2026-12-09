@@ -27,6 +27,7 @@
 - The Skip-Bo wildcard is a cempasúchil (marigold) on black ([`textures/picado-marigold.svg`](../../apps/web/src/themes/textures/picado-marigold.svg)), with the wordmark set in Rye.
 - Selection is gold, drop targets are magenta, the active player gets a gold ring and a perforated gold edge along the top of its zone.
 - Victory drifts the garland over the winner area with the marigold as emblem; burst pieces are little flags with a zigzag hem.
+- A card turning over in flight shows a gold-leaf side (`--card-edge-color`); the black stock itself is invisible on the black table.
 
 ## Improvement Ideas
 

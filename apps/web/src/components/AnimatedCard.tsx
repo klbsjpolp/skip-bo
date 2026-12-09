@@ -1,18 +1,41 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
-import { createPortal, flushSync } from 'react-dom';
+import { createPortal } from 'react-dom';
 import { Card } from '@/components/Card';
 import type { CardAnimationData } from '@/contexts/CardAnimationContext';
 import { useCardAnimation } from '@/contexts/useCardAnimation';
+import {
+  MAX_SLAB_EDGE_LAYERS,
+  buildEdgeLayerKeyframes,
+  buildEdgeWindowKeyframes,
+  buildFaceKeyframes,
+  buildShadowKeyframes,
+  describeSlab,
+  flipTurnFor,
+  flipWindowFor,
+} from '@/utils/cardFlip';
+import type { FlipKeyframe } from '@/utils/cardFlip';
 
 interface AnimatedCardProps {
   animation: CardAnimationData;
 }
 
+// The slab's thickness is a CSS token, readable only once the card is in the
+// DOM — too late to decide how many edge layers to render. A fixed number is
+// mounted instead; the ones a thinner slab does not use are never animated,
+// and are taken out of the layout before the first frame (see the flip).
+const EDGE_LAYER_SLOTS = Array.from({ length: MAX_SLAB_EDGE_LAYERS }, (_, slot) => slot);
+
 export const AnimatedCard: React.FC<AnimatedCardProps> = ({ animation }) => {
-  const { removeAnimation, markAnimationStarted } = useCardAnimation();
+  const { activeAnimations, removeAnimation, markAnimationStarted } = useCardAnimation();
   const rootRef = useRef<HTMLDivElement>(null);
-  const flipRef = useRef<HTMLDivElement>(null);
+  const shadowRef = useRef<HTMLDivElement>(null);
+  const startFaceRef = useRef<HTMLDivElement>(null);
+  const endFaceRef = useRef<HTMLDivElement>(null);
+  const edgeWindowRef = useRef<HTMLDivElement>(null);
+  const edgeStackRef = useRef<HTMLDivElement>(null);
+  // Edge layers in DOM order, i.e. back to front.
+  const edgeLayerRefs = useRef<(HTMLDivElement | null)[]>([]);
 
   // For draw animations, portal into the destination hand-area so the in-flight
   // card shares its stacking context. Without this, .player-area's
@@ -27,21 +50,44 @@ export const AnimatedCard: React.FC<AnimatedCardProps> = ({ animation }) => {
     );
   }, [animation.animationType, animation.sourceInfo.playerIndex]);
   // Card is invisible during the initial delay — same UX as before
-  const [isVisible, setIsVisible] = useState(animation.initialDelay === 0);
-  // For flip animations: tracks which face is currently showing
-  const [isRevealed, setIsRevealed] = useState(animation.sourceRevealed);
+  const [delayElapsed, setDelayElapsed] = useState(animation.initialDelay === 0);
+  // A card dealt from the reshuffled Pioche also waits for the Pioche to be
+  // done: every Retrait card landed and the shuffle over. Its delay says when
+  // that is due, but the Remélange runs late under load, and the shuffle waits
+  // for the last card (see `TimedMarker`). Once the card has started it flies
+  // on whatever else starts.
+  const waitsForThePioche =
+    animation.afterReshuffle === true &&
+    !animation.hasStarted &&
+    activeAnimations.some((other) => other.animationType === 'reshuffle' || other.animationType === 'shuffle');
+  // From the moment the Pioche is free, such a card still keeps its place in
+  // the refill's stagger: it leaves `afterReshuffleDelay` after that moment.
+  // Without this, every card held back would leave in the same frame.
+  const delayOnceThePiocheIsFree = animation.afterReshuffleDelay ?? 0;
+  const [keptItsPlace, setKeptItsPlace] = useState(delayOnceThePiocheIsFree === 0);
+  const isVisible = delayElapsed && keptItsPlace && !waitsForThePioche;
+  // A card that changes side in flight is rendered as a slab: both faces are
+  // mounted for the whole flight, with edge layers behind them, and WAAPI
+  // alone decides what shows. No React state changes while the card flies.
   const needsFlip = animation.sourceRevealed !== animation.targetRevealed;
-  // Tracks the second-half flip animation so the cleanup can cancel it
-  const secondHalfRef = useRef<Animation | undefined>(undefined);
 
   // Effect 1: wait out the initial delay before showing the card.
   // `animation.initialDelay` is fixed for this card's lifetime (the parent mounts
   // a fresh AnimatedCard per animation.id), so this runs exactly once on mount.
   useEffect(() => {
     if (animation.initialDelay === 0) return;
-    const timeout = setTimeout(() => setIsVisible(true), animation.initialDelay);
+    const timeout = setTimeout(() => setDelayElapsed(true), animation.initialDelay);
     return () => clearTimeout(timeout);
   }, [animation.initialDelay]);
+
+  // Effect 1b: a card dealt from the reshuffled Pioche counts its place in the
+  // stagger from when the Pioche is free. On time, that is when its delay
+  // ends anyway; late, the cards leave one stagger apart from then on.
+  useEffect(() => {
+    if (keptItsPlace || waitsForThePioche) return;
+    const timeout = setTimeout(() => setKeptItsPlace(true), delayOnceThePiocheIsFree);
+    return () => clearTimeout(timeout);
+  }, [keptItsPlace, waitsForThePioche, delayOnceThePiocheIsFree]);
 
   // Effect 2 must run exactly once — when the card becomes visible — and must not
   // restart mid-flight. But `markAnimationStarted` swaps in a new `animation`
@@ -72,6 +118,14 @@ export const AnimatedCard: React.FC<AnimatedCardProps> = ({ animation }) => {
     const style = getComputedStyle(el);
     const cardW = parseFloat(style.getPropertyValue('--card-width')) || 0;
     const cardH = parseFloat(style.getPropertyValue('--card-height')) || 0;
+    // The slab's thickness is a plain px token like the card size. All three
+    // are read here, before anything below writes a style: reading them later
+    // would cost a second style recalculation.
+    const thickness = parseFloat(style.getPropertyValue('--card-thickness')) || 0;
+    // So is the outline of the face the card leaves with, which a theme that
+    // cuts its cards (origami) gives the side of the slab as well.
+    const startCard = needsFlip ? startFaceRef.current?.firstElementChild : null;
+    const startOutline = startCard ? getComputedStyle(startCard).clipPath : '';
     const halfW = cardW / 2;
     const halfH = cardH / 2;
 
@@ -93,7 +147,9 @@ export const AnimatedCard: React.FC<AnimatedCardProps> = ({ animation }) => {
 
     const { duration } = animation;
 
-    // Guard for environments without WAAPI (e.g. jsdom in unit tests)
+    // Guard for environments without WAAPI (e.g. jsdom in unit tests). The
+    // card then keeps its start face for the whole flight: the end face and
+    // the edge layers stay collapsed by their base style.
     if (typeof el.animate !== 'function') {
       markAnimationStarted(animation.id);
       const fallback = setTimeout(() => removeAnimation(animation.id), duration);
@@ -109,49 +165,105 @@ export const AnimatedCard: React.FC<AnimatedCardProps> = ({ animation }) => {
       { duration, easing: 'cubic-bezier(0.4, 0.0, 0.2, 1)', fill: 'forwards' },
     );
 
-    // Remove from context once travel completes — no setTimeout guess needed
+    // Remove from context once travel completes — no setTimeout guess needed.
+    // Removal follows the travel only, so everything below must be over by
+    // `duration` (the flip is centred on the flight and never longer than it)
+    // and is cancelled with it.
     travelAnim.finished.then(() => removeAnimation(animation.id)).catch(() => {});
 
-    // Flip animation: two-phase rotateY so the face-swap happens at 90°
-    // (edge-on = invisible), avoiding any dependency on backface-visibility or
-    // preserve-3d, both of which are broken by the filter: rule on .animation-*
-    let firstHalfAnim: Animation | undefined;
-    let flipCancelled = false;
-    if (needsFlip && flipRef.current && duration > 0) {
-      const flipDuration = duration * 0.4;
-      const flipDelay = duration * 0.3;
+    const animations: Animation[] = [travelAnim];
 
-      firstHalfAnim = flipRef.current.animate([{ transform: 'rotateY(0deg)' }, { transform: 'rotateY(90deg)' }], {
-        duration: flipDuration / 2,
-        delay: flipDelay,
-        easing: 'ease-in',
-        fill: 'forwards',
+    // Flip: one animation per piece of the slab, all spanning the same window
+    // in the middle of the flight. The window, the tempo curve and the 2D
+    // geometry live in utils/cardFlip.ts; the keyframes are that curve
+    // sampled, joined linearly.
+    // There is no 3D anywhere (no perspective, preserve-3d or backface-
+    // visibility): the `filter` on the flying `.card` would flatten it anyway.
+    if (needsFlip) {
+      // A card turning face down (a Retrait card) turns the other way from one
+      // turning face up: the time-reverse of a draw. The slab carries that
+      // turn to every builder below, so no piece can turn on its own.
+      const slab = describeSlab(cardW, thickness, {
+        turn: flipTurnFor(animation.sourceRevealed, animation.targetRevealed),
       });
+      // When the flip starts and how long it lasts is worked out once, from
+      // the flight's duration, and `animatePiece` is the only way a piece gets
+      // animated: faces, edge layers, shadow, edge window and stack cannot be
+      // timed apart. Do not give a piece a delay or a duration of its own.
+      const flipTiming = { ...flipWindowFor(duration), easing: 'linear' };
+      const animatePiece = (piece: HTMLElement, keyframes: FlipKeyframe[], fill: FillMode) => {
+        animations.push(piece.animate(keyframes, { ...flipTiming, fill }));
+      };
+      // Every piece of the slab is rendered whenever the card changes side
+      // (see the render below), and this runs once the card is in the DOM:
+      // none of these refs can be empty here.
 
-      firstHalfAnim.finished
+      // Faces and shadow hold their flat pose before and after the window.
+      animatePiece(shadowRef.current!, buildShadowKeyframes(slab), 'both');
+      animatePiece(startFaceRef.current!, buildFaceKeyframes('start', slab), 'both');
+      animatePiece(endFaceRef.current!, buildFaceKeyframes('end', slab), 'both');
+      // Edge layers do not fill: outside the window they fall back to their
+      // collapsed base style, so nothing sits behind a translucent face
+      // (glass) while the card is simply travelling.
+      const depthsBackToFront = [...slab.layerDepths].reverse();
+      // A card cut by its theme (origami cuts a corner off, the back's
+      // mirrored from the front's) is cut through its whole thickness: the
+      // layers take the outline of the face the card leaves with, and their
+      // keyframes mirror them while the other face shows. So the side is cut
+      // where the visible face is, whichever way the card turns over — one
+      // fixed shape on the layers was right for one way only.
+      const cutsTheSide = Boolean(startOutline) && startOutline !== 'none';
+      depthsBackToFront.forEach((depth, slot) => {
+        const layer = edgeLayerRefs.current[slot]!;
+        if (cutsTheSide) layer.style.clipPath = startOutline;
+        animatePiece(layer, buildEdgeLayerKeyframes(depth, slab), 'none');
+      });
+      // The slots this slab does not use get no box at all. Collapsed by their
+      // base style they were still composited, squashed into a layer of their
+      // own beside the animated ones, on every flying card. This runs before
+      // the first frame, and every flight mounts slots of its own.
+      for (const unused of edgeLayerRefs.current.slice(depthsBackToFront.length)) {
+        unused!.style.display = 'none';
+      }
+
+      // The layers lie behind the visible face, which only an opaque face
+      // hides. A theme whose faces are translucent clips the window they are
+      // drawn through (glass does); the window then has to follow the
+      // trailing edge of the visible face so that only what is beside the
+      // face gets painted. The stack inside moves the opposite way: the
+      // layers themselves stay exactly where they are without the clip.
+      const edgeWindow = edgeWindowRef.current!;
+      const edgeWindowClip = getComputedStyle(edgeWindow).clipPath;
+      if (depthsBackToFront.length > 0 && edgeWindowClip && edgeWindowClip !== 'none') {
+        const { window: windowKeyframes, stack: stackKeyframes } = buildEdgeWindowKeyframes(slab);
+        animatePiece(edgeWindow, windowKeyframes, 'none');
+        animatePiece(edgeStackRef.current!, stackKeyframes, 'none');
+      }
+
+      // The pieces must share the travel's start time or the flip window
+      // drifts against the flight. Animations created in one task do start
+      // together in every engine, but that is a habit, not a rule — so once
+      // the browser has dated the travel, any piece dated differently is put
+      // on the travel's clock.
+      //
+      // Why not simply assign `document.timeline.currentTime` to all of them
+      // up front: between frames that clock stands still at the last frame it
+      // produced, however long ago. A start time in the past makes the flight
+      // begin that far in — the first painted frame is no longer the start
+      // pose — and end that much before the `duration` everyone else waits.
+      travelAnim.ready
         .then(() => {
-          // Guard: cleanup may have run between firstHalf finishing and this callback
-          if (flipCancelled) return;
-          // Card is edge-on (invisible) — swap the face synchronously so the
-          // second-half animation starts with the NEW face already in the DOM.
-          // Without flushSync, React commits during phase 2 and the user sees the
-          // OLD face for 3-4 frames after the rotation has started unfolding.
-          flushSync(() => setIsRevealed(animation.targetRevealed));
-          // Second half: start from the opposite edge so the card "unfolds" forward
-          secondHalfRef.current = flipRef.current!.animate(
-            [{ transform: 'rotateY(-90deg)' }, { transform: 'rotateY(0deg)' }],
-            { duration: flipDuration / 2, easing: 'ease-out', fill: 'forwards' },
-          );
-          secondHalfRef.current.finished.catch(() => {});
+          const startTime = travelAnim.startTime;
+          if (startTime === null) return;
+          for (const anim of animations) {
+            if (anim.startTime !== startTime) anim.startTime = startTime;
+          }
         })
         .catch(() => {});
     }
 
     return () => {
-      travelAnim.cancel();
-      flipCancelled = true;
-      firstHalfAnim?.cancel();
-      secondHalfRef.current?.cancel();
+      for (const anim of animations) anim.cancel();
     };
   }, [isVisible]);
 
@@ -164,6 +276,27 @@ export const AnimatedCard: React.FC<AnimatedCardProps> = ({ animation }) => {
   // (slot 4 above slot 3, etc.) — eliminating the z-snap on landing.
   const zIndex = portalTarget ? animation.sourceInfo.index : 1000 - animation.sourceInfo.index;
 
+  const renderFace = (isRevealed: boolean) => (
+    <Card
+      hint="AnimatedCard"
+      card={animation.card}
+      isRevealed={isRevealed}
+      canBeGrabbed={false}
+      className={`animation-${animation.animationType}`}
+    />
+  );
+
+  // Structure, back to front (DOM order is paint order — nothing is z-indexed):
+  //   shadow → edge layers (inside their window) → start face → end face.
+  //
+  // Every piece is absolutely positioned and explicitly card-sized (see the
+  // `animated-card` utility). That is load-bearing: a draw is portaled into
+  // the hand-area, where `.card` itself becomes `position: absolute`, so a
+  // plain wrapper around it collapses to zero height and takes its
+  // transform-origin with it.
+  //
+  // Do not add anything inside `.card`: themes style its direct children and
+  // use both of its pseudo-elements.
   const node = (
     <div
       ref={rootRef}
@@ -183,30 +316,51 @@ export const AnimatedCard: React.FC<AnimatedCardProps> = ({ animation }) => {
         } as CSSProperties
       }
     >
-      {needsFlip ? (
-        // `filter` (below, via the animation-* class) forces the browser to
-        // flatten and re-rasterize its whole subtree every frame — which
-        // glitches a `rotateY` 3D flip happening underneath it, flashing the
-        // card's own unstyled white background for a frame or two. Keep the
-        // filtered element (Card's root) *inside* flipRef, as a descendant of
-        // the rotation rather than an ancestor of it.
-        <div ref={flipRef}>
-          <Card
-            hint="AnimatedCard"
-            card={animation.card}
-            isRevealed={isRevealed}
-            canBeGrabbed={false}
-            className={`animation-${animation.animationType}`}
-          />
+      {/* The flight shadow is its own piece because this root never turns: a
+          shadow cast by it would keep the full card footprint while the card
+          is edge-on. */}
+      <div ref={shadowRef} className="animated-card-shadow" />
+      {needsFlip && (
+        <div ref={edgeWindowRef} className="animated-card-edge-window">
+          <div ref={edgeStackRef} className="animated-card-edge-stack">
+            {EDGE_LAYER_SLOTS.map((slot) => (
+              <div
+                key={slot}
+                ref={(layer) => {
+                  edgeLayerRefs.current[slot] = layer;
+                }}
+                className="animated-card-edge"
+              />
+            ))}
+          </div>
         </div>
-      ) : (
-        <Card
-          hint="AnimatedCard"
-          card={animation.card}
-          isRevealed={animation.sourceRevealed}
-          canBeGrabbed={false}
-          className={`animation-${animation.animationType}`}
-        />
+      )}
+      {/* `filter` (via the animation-* class on Card's root) forces the browser
+          to flatten and re-rasterize its whole subtree every frame. Keep the
+          filtered element *inside* the transformed face wrapper, as a
+          descendant of the flip rather than an ancestor of it — the other way
+          round flashed the card's unstyled white background mid-flip. */}
+      {/* A card that leaves face up and turns face down (a Retrait card
+          poured back into the Pioche) keeps its revealed face in the DOM for
+          the whole flight, collapsed from mid-flight on: that face is kept
+          out of the accessibility tree too, or the card would read as its
+          value all the way into the Pioche. Such a flight has nothing in the
+          tree; the Pioche says where the cards went. */}
+      <div
+        ref={startFaceRef}
+        className="animated-card-face"
+        aria-hidden={needsFlip && animation.sourceRevealed ? 'true' : undefined}
+      >
+        {renderFace(animation.sourceRevealed)}
+      </div>
+      {/* The face the card lands on is in the DOM for the whole flight but
+          collapsed until the card has turned. It is kept out of the
+          accessibility tree: a card still flying face-down must not already
+          read as the card it is about to reveal. */}
+      {needsFlip && (
+        <div ref={endFaceRef} className="animated-card-face animated-card-face-end" aria-hidden="true">
+          {renderFace(animation.targetRevealed)}
+        </div>
       )}
     </div>
   );

@@ -60,6 +60,7 @@ Use this decision tree, not guesswork:
 - If any visible board behavior changed, run `pnpm test:e2e`.
 - If the change touches shared board layout, fixture-visible UI, `.player-area`, `.center-area`, or `ready-human`, run `pnpm --filter @skipbo/web exec playwright test tests/ui/theme-contract.spec.ts --project=chromium-desktop`.
 - If the UI change is intentional and broad screenshot diffs are expected, refresh the baselines with `pnpm test:visual:update` in the same change.
+- If the change touches the flying card or how it turns over, run `pnpm --filter @skipbo/web exec playwright test tests/ui/card-flip-geometry.spec.ts`, on both projects (no `--project`): each measures a flight short enough for the flip's minimum duration and one long enough for a flip of 40 % on its own layout. No other spec can see a card in flight.
 - Relay DTOs, room codes, and WebSocket message shapes live in the realtime-infra repo (`@klbsjpolp/realtime-core`) — change them there. If Skip-Bo redaction or move rules changed, update `packages/skipbo-runtime/tests`.
 - If frontend deploy or workflow behavior changed, verify `.github/workflows` and the web build.
 - For zone-specific checklists, use [docs/runbooks/change-checklists.md](docs/runbooks/change-checklists.md).

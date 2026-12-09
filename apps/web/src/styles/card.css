@@ -138,8 +138,71 @@
   }
 }
 
+/* A card in flight (components/AnimatedCard.tsx). The root only travels; what
+   is seen is built from the pieces below, so that a card changing side can be
+   a slab with a visible thickness instead of vanishing when it is edge-on
+   (geometry and tempo: utils/cardFlip.ts). */
 @utility animated-card {
-  @apply shadow-2xl pointer-events-none will-change-auto absolute left-0 top-0 w-card h-card;
+  @apply pointer-events-none will-change-auto absolute left-0 top-0 w-card h-card;
+
+  /* Every piece is its own card-sized box, turning about the card's centre.
+     Nothing here may be sized by its content or by its parent: a draw is
+     portaled into the fanned hand, where `.card` is `absolute` and an
+     auto-sized wrapper around it is zero pixels tall. */
+  .animated-card-shadow,
+  .animated-card-edge-window,
+  .animated-card-edge-stack,
+  .animated-card-edge,
+  .animated-card-face {
+    @apply absolute left-0 top-0 w-card h-card origin-center;
+  }
+
+  /* The card inside a piece asks for no compositor layer of its own. At rest
+     `.card` gets one from its 3D translate and its face layers from
+     `will-change: transform`; in flight what moves is the pieces around it,
+     each already a layer while it is animated, and dozens of cards fly at
+     once in a Remélange. Same transform, in 2D. */
+  .card {
+    transform: translate(0, var(--card-translate-y)) scale(calc(var(--card-scale) * var(--card-press, 1)))
+      rotate(var(--card-rotate));
+  }
+  .card .card-inner,
+  .card .card-inner-2,
+  .card .card-inner > *,
+  .card .card-inner-2 > * {
+    will-change: auto;
+  }
+
+  /* The flight shadow, on a piece of its own so it can narrow with the slab.
+     The root cannot carry it: the root does not turn. */
+  .animated-card-shadow {
+    @apply shadow-2xl rounded-card;
+  }
+
+  /* The slab's side: card-shaped layers behind the visible face. Opaque on
+     purpose — a 2px band has to read against any board. The flip stretches
+     each one over everything between its depth and the face, so the first
+     (the back of the slab) is the whole silhouette in one box.
+
+     They sit in `.animated-card-edge-window` > `.animated-card-edge-stack`,
+     two boxes that do nothing by default. A theme whose faces are see-through
+     gives the window a `clip-path`: the flip then slides it along the visible
+     face so the layers are painted beside that face and never under it. */
+  .animated-card-edge {
+    @apply rounded-card;
+    background-color: var(--card-edge-color);
+  }
+
+  /* Resting pose of the pieces that only exist while the card turns. The flip
+     overrides it from WAAPI and it comes back by itself afterwards.
+
+     Deliberately `transform`, not the `scale-x-0` utility: Tailwind 4 writes
+     that one to the separate `scale` property, which an animated `transform`
+     multiplies with instead of replacing — the piece would stay collapsed. */
+  .animated-card-edge,
+  .animated-card-face-end {
+    transform: scaleX(0);
+  }
 }
 
 @utility card-range-1 {

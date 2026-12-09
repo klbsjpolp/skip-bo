@@ -17,7 +17,7 @@ src/
   styles/
     base.css                 ← Tailwind v3→v4 border compat, :root tokens, typography, prefers-reduced-motion
     layout.css               ← player-area, center-area, hand-area, build/discard piles, etc.
-    card.css                 ← .card utility, ranges, skipbo-text, placeholder, corner numbers
+    card.css                 ← .card utility, ranges, skipbo-text, placeholder, corner numbers, the flying card (animated-card) and its pieces
     drag.css                 ← drop-indicator, drop-target-hover, drag-source/ghost rules
     victory.css              ← winner border, victory layers, burst keyframes
     animations.css           ← card-flight, popper-animations, neon/glass keyframes
@@ -254,6 +254,8 @@ These come from incidents that shipped to production. Don't relax them without u
   --card-color: ...;
   --card-radius: ...;
   --card-shadow: ...;
+  --card-edge-color: ...;   /* side of a card turning over in flight — see §5.2 */
+  /* --card-thickness: only if the default slab (2px, 3px from lg) is wrong for the material */
 
   /* === Card number colors (1–4, 5–8, 9–12) === */
   --card-g1: ...;
@@ -314,6 +316,36 @@ The card DOM ([`Card.tsx`](../components/Card.tsx)) gives a few hooks worth know
 - **One-shot burst on `.selected`/state classes:** use `animation: … forwards` **and** set the resting state (`opacity: 0`, the centring `transform`) in the base rule. Without `forwards` the element snaps back to the un-animated base after the keyframes (visible + off-centre).
 - **Transition a state indicator instead of popping it:** render the pseudo always (e.g. `opacity: 0`) and only flip opacity on the state class, so it eases with `.player-area`'s existing `0.6s` turn transition.
 
+### 5.2 The flying card and its slab
+
+A card in flight is rendered by [`AnimatedCard.tsx`](../components/AnimatedCard.tsx), not by the board. When it changes side on the way (an opponent's card leaving its hand, the local player's draw, and every Retrait card a Remélange pours back into the Pioche, which turns face down) it turns over as a **slab**: the visible face, a few card-shaped layers in the edge colour stacked behind it, and a flight shadow that narrows with it. Each layer is stretched over everything between its depth and the face, so the one at the back is the whole silhouette in a single box and the slab is solid at any angle and any thickness. The flip slows down while the card is edge-on — to about half its mean speed, never to a stop — so that the thickness is seen. The flip lasts 40 % of the flight and at least 240ms, but never longer than the flight. At 60 Hz the face is narrower than 30 % of the card for three or four frames of a short flight and five of the longest, and narrower than 15 % for two or three frames of a short flight — three on the commonest, a flight of exactly 300ms, whose frames either side of edge-on show 13 % of the card — and three of the longest. The edge is wider than the face for at most one of those frames on the default slab of a short flight, two on a thicker slab or a long flight. The geometry and the tempo live in [`utils/cardFlip.ts`](../utils/cardFlip.ts); the boxes are sized by the `animated-card` utility in [`styles/card.css`](../styles/card.css).
+
+What a theme sets:
+
+- **`--card-edge-color`** — every theme declares it. Build it from tokens the theme already owns, and pick it for contrast with the _board_: for two to four frames at 60 Hz the face is narrower than 15 % of the card, its edge beside it and nothing but the board around them, and the flip is at its slowest then. `--card-border-color` is often wrong here (transparent in Metro, the page colour in Picado, white on white in Rummy). It must not depend on the card's value: the face changes at the very moment the edge is all there is to see.
+- **`--card-thickness`** — only when the material calls for it (a stone block, a sheet of paper). It is read from JavaScript, so it has to be a plain `px` length: no `calc()`, no `em`. Use `@variant lg` for the desktop value, like `:root` does. One layer is used per pixel of thickness, six at most; a thicker slab is still solid, it just has no more than six strata.
+
+Both tokens are pinned by `tests/ui/theme-contract.spec.ts`, restated per theme in `tests/ui/helpers.ts`: the thickness on both sides of `lg` (`expectedCardThickness`), and the colour the edge paints, as a canvas draws it, which must also be opaque (`expectedCardEdgeColor`). A theme that changes either changes it there too, and a new theme adds its edge colour there.
+
+What a theme may restyle, and the two cases that already do:
+
+| Piece                        | What it is                                                          | Restyled by                                                                                                                                                                                                                         |
+| ---------------------------- | ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `.animated-card-shadow`      | the flight shadow, on its own box so it can narrow with the slab    | Metro removes it (flat theme).                                                                                                                                                                                                      |
+| `.animated-card-edge`        | one layer of the slab's side; opaque, card-shaped, behind the faces | No theme does. A theme that cuts its cards (a `clip-path` on `.card`, as origami's fold) has the side cut the same way by the flip itself: see below.                                                                               |
+| `.animated-card-edge-window` | the box the edge layers are drawn through; does nothing by default  | Glass gives it `clip-path: inset(0)`. A `clip-path` here is an opt-in: the flip then slides the window along the visible face so the layers are painted beside it, never under it. Needed by any theme whose faces are see-through. |
+
+Rules that come from how the slab is built — each one was a bug during development:
+
+- **Keep the edge layers opaque.** They sit behind the faces. Behind an opaque face that is invisible; a translucent or hollow layer just weakens the frames in which the edge is all there is — the very frames the flip slows down for.
+- **Do not set `transform`, `scale`, `translate` or `rotate` on these pieces** — including through Tailwind's `scale-*` / `translate-*` / `rotate-*` utilities, which write the individual properties. The flip animates `transform`; the individual properties multiply with it instead of being replaced by it.
+- **Do not size a piece by its content or by its parent.** A draw is portaled into the fanned hand, where `.card` is `position: absolute`: an auto-sized wrapper around it is zero pixels tall there and fine everywhere else.
+- **Add nothing inside `.card` for the flight** — themes style its direct children and both of its pseudo-elements. And do not give a piece the class `card` or `back`: it would inherit the whole card treatment (and a backdrop blur in Glass).
+- Both faces of a flipping card are in the DOM for the whole flight. A rule scoped `.animated-card .card…` matches the hidden one too.
+- **Cut the back as the front mirrored**, as a real card is, if the theme cuts its cards with a `clip-path` on `.card`. The flip gives the edge layers the outline of the face the card leaves with and draws them mirrored from mid-flip, so the side is cut where the visible face is, whichever way the card turns over — face up for a draw, face down for a Retrait card. Do not give the layers a fixed `clip-path` of their own: one shape is right for one direction of turn only, and origami's old cut at both corners left the side missing beside a Retrait card's square corner. The geometry spec checks that the back is the front mirrored.
+
+Checked by [`tests/ui/card-flip-geometry.spec.ts`](../../tests/ui/card-flip-geometry.spec.ts), the only spec that looks at a card in flight — every other one goes through helpers that hide it.
+
 ## 6. Token catalog
 
 Tokens read by global code in `styles/*.css` are **universal**. Themes override them but don't invent new names for the same concept. Theme-only tokens get a prefix (`--lg-*`, `--retro-space-*`, etc.).
@@ -340,6 +372,8 @@ Tokens read by global code in `styles/*.css` are **universal**. Themes override 
 | `--card-width`                                          | length      | `46px` / `70px` ≥64rem                                | `.card`, card stacks                                           |
 | `--card-height`                                         | length      | `66px` / `100px` ≥64rem                               | `.card`, `card-height` utility                                 |
 | `--stack-diff`                                          | length      | `16px` / `20px` ≥64rem                                | discard pile stacking                                          |
+| `--card-thickness`                                      | length (px) | `2px` / `3px` ≥64rem                                  | `AnimatedCard` (from JS): thickness of a card turning over     |
+| `--card-edge-color`                                     | color       | `--card-front-color` mixed 20% with `--foreground`    | `.animated-card-edge`: the side of that card (§5.2)            |
 | `--card-front-color`                                    | color       | `white`                                               | `.card` background                                             |
 | `--card-back-color`                                     | color       | _(theme-set)_                                         | `.card-back` utility                                           |
 | `--card-back-bg`                                        | bg-image    | _(optional override of `--card-back-color`)_          | `.card-back` utility                                           |
@@ -391,7 +425,7 @@ Each theme can declare additional tokens that are only read inside its own block
 ## 7. Adding a new theme — checklist
 
 1. Copy a similar theme as a starting template (e.g. `cp paper.css <name>.css`).
-2. Set all required tokens in section order. **Minimum** required by `theme-contract.spec.ts`:
+2. Set all required tokens in section order — including `--card-edge-color` (§5.2), which every theme declares and the theme contract pins: add the colour it paints to `expectedCardEdgeColor` in `tests/ui/helpers.ts`, then play a local game and watch an opponent card turn over. **Minimum** required by `theme-contract.spec.ts`:
    - `--background`
    - `--foreground`
    - `--selected-border-color`

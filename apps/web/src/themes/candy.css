@@ -25,6 +25,12 @@
   --card-border-color: #ff8eb5;
   --card-shadow: 0 12px 28px rgb(229 94 150 / 0.14), 0 2px 6px rgb(110 51 83 / 0.08);
   --card-radius: 16px;
+  /* Side of a card turning over in flight: solid pink side of the tablet. */
+  --card-edge-color: color-mix(in srgb, var(--card-border-color) 70%, var(--title-color));
+  --card-thickness: 3px;
+  @variant lg {
+    --card-thickness: 4px;
+  }
   --card-back-color: #ff8cb2;
   --card-back-color-2: #85dfc1;
   --selected-border-color: #ff6f9f;

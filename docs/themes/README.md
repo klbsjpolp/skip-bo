@@ -9,7 +9,7 @@
 
 ## Registry
 
-Themes are declared as an immutable list in [../../packages/game-core/src/types/index.ts](../../packages/game-core/src/types/index.ts) and rendered through the `ThemeProvider` in [../../apps/web/src/Root.tsx](../../apps/web/src/Root.tsx). Each theme is a CSS class (`.theme-<name>`) applied to `<html>` by `next-themes`. The contract enforced by [../../apps/web/tests/ui/theme-contract.spec.ts](../../apps/web/tests/ui/theme-contract.spec.ts) requires every theme to define `--background`, `--foreground`, `--selected-border-color`, and `--card-g1`, and to render a valid snapshot.
+Themes are declared as an immutable list in [../../packages/game-core/src/types/index.ts](../../packages/game-core/src/types/index.ts) and rendered through the `ThemeProvider` in [../../apps/web/src/Root.tsx](../../apps/web/src/Root.tsx). Each theme is a CSS class (`.theme-<name>`) applied to `<html>` by `next-themes`. The contract enforced by [../../apps/web/tests/ui/theme-contract.spec.ts](../../apps/web/tests/ui/theme-contract.spec.ts) requires every theme to define `--background`, `--foreground`, `--selected-border-color`, and `--card-g1`, and to render a valid snapshot. It also pins the side of a card turning over in flight: each theme's `--card-thickness` and the colour its `--card-edge-color` paints, restated in [../../apps/web/tests/ui/helpers.ts](../../apps/web/tests/ui/helpers.ts).
 
 ## Categorization
 
@@ -27,11 +27,11 @@ Futuristic & Digital currently holds only two themes, while the other categories
 
 ## Shared Tokens
 
-Every theme customises a CSS custom-property contract declared at `:root` in [../../apps/web/src/index.css](../../apps/web/src/index.css). Token families:
+Every theme customises a CSS custom-property contract declared at `:root` in [../../apps/web/src/styles/base.css](../../apps/web/src/styles/base.css) (and bound to Tailwind names in [../../apps/web/src/index.css](../../apps/web/src/index.css)). Token families:
 
 - **Palette:** `--primary`, `--secondary`, `--success`, `--accent`, `--destructive`, `--muted` and their `*-foreground` pairs, plus `--popover`, `--border`, `--ring`.
 - **Surface:** `--background`, `--foreground`, `--text-color`, `--title-color`.
-- **Card:** `--card-front-color`, `--card-border-color`, `--card-back-color`, `--card-back-bg`, `--card-shadow`, `--card-radius`, `--card-g1|g2|g3` (number-range colors).
+- **Card:** `--card-front-color`, `--card-border-color`, `--card-back-color`, `--card-back-bg`, `--card-shadow`, `--card-radius`, `--card-g1|g2|g3` (number-range colors), and for a card turning over in flight `--card-edge-color` (its side) and `--card-thickness`.
 - **Skip-Bo card:** `--skipbo-text`, `--skipbo-bg`.
 - **Interaction:** `--selected-border-color`, `--selected-shadow`, `--drop-indicator-color`, `--can-drop-shadow`, `--active-turn-color`.
 - **Victory:** `--victory-border`, `--victory-accent`, `--victory-accent-soft`, `--victory-piece-1..4`, `--victory-burst-size`, `--victory-burst-distance-scale`, `--victory-pattern-image|size|opacity|drift-to|animation`, `--victory-shine-opacity|duration`, `--victory-emblem-image|opacity`.

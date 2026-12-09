@@ -49,11 +49,11 @@
         /* Left positioning is handled by inline styles from Card component.
            Scope the transition to layout/hover-lift properties only —
            `transition-all` also caught background-color/color/border-color,
-           so a draw animation's flip (which swaps isRevealed, and with it
-           the card's colour classes, via flushSync mid-flight) smoothly
-           cross-faded from white to the revealed colour over 200ms instead
-           of snapping, since draw animations portal into this hand-area and
-           inherit the rule. */
+           so a card whose face changed cross-faded from white to the revealed
+           colour over 200ms instead of snapping. A draw used to do exactly
+           that mid-flight, and draw animations portal into this hand-area
+           and inherit the rule. A flying card now mounts both of its faces
+           and never changes class, but colours still must not ease here. */
         @apply absolute top-0;
         /* `box-shadow` is listed so the hover/select/press shadow keeps easing
            here too. This rule replaces the base `.card` transition wholesale
@@ -134,7 +134,7 @@
      a touch screen that stray scroll is what a drag turns into. Subtract the
      insets so the page is exactly as tall as it needs to be. */
   #main {
-    min-height: calc(100svh - var(--app-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+    min-height: calc(100svh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
   }
 
   .game-status {

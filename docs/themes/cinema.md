@@ -30,6 +30,7 @@
 - Player and center areas are dark panels with an inner 1px silver frame, echoing intertitle borders; their `bg-layer` reuses the grain tile.
 - The winner area pulses in a white spotlight (`cinemaSpotlight`), with a film-reel victory emblem and white sparkle pattern; burst pieces are four grays.
 - Empty piles recede: transparent fill, dashed silver outline.
+- A card turning over in flight shows an ivory side dimmed towards the back colour (`--card-edge-color`); the near-black card border would vanish on the dark table.
 
 ## Improvement Notes
 

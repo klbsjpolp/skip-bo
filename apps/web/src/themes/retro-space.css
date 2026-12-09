@@ -21,6 +21,8 @@
   --card-border-color: #8d98a1;
   --card-shadow: 0 10px 22px rgb(0 0 0 / 0.34), 0 1px 0 rgb(255 255 255 / 0.12);
   --card-radius: 14px;
+  /* Side of a card turning over in flight: the grey-blue hairline both faces are outlined with. */
+  --card-edge-color: var(--card-border-color);
   --card-back-color: #10263c;
   --selected-border-color: #f1954d;
   --selected-shadow: 0 0 0 2px rgb(241 149 77 / 0.34), 0 0 18px rgb(241 149 77 / 0.4), 0 12px 22px rgb(0 0 0 / 0.3);

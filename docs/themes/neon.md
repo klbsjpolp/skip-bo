@@ -28,6 +28,7 @@
 - A synthwave perspective grid floor is rendered via `body::before` (cyan horizontal / pink vertical repeating lines, `perspective(400px) rotateX(50deg)`) with `body::after` fading it into the background colour at the bottom edge.
 - Card selection triggers a `neonCardTrail` animation (200ms ease-out) — a vivid multi-layer green glow decays to the resting shadow, selling the "electric current" metaphor.
 - Victory pieces are saturated green / pink / cyan / yellow; the default burst gains the neon treatment through theme tokens.
+- A card turning over in flight shows its lit green tube as its side (`--card-edge-color`).
 
 ## Improvement Ideas
 

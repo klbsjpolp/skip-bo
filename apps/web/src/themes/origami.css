@@ -24,6 +24,9 @@
   --card-border-color: #efbac4;
   --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.08), 0 6px 14px rgba(46, 42, 38, 0.18);
   --card-radius: 4px;
+  /* Side of a card turning over in flight: the cut edge of the sheet, rose recto and burgundy verso mixed. */
+  --card-edge-color: color-mix(in oklab, var(--card-border-color), var(--paper-envers));
+  --card-thickness: 2px;
   --card-back-color: var(--paper-envers);
   --card-back-bg: linear-gradient(
     -135deg,
@@ -240,6 +243,14 @@
       }
     }
   }
+
+  /* The side of a card turning over in flight (`.animated-card-edge`, see
+     `animated-card` in styles/card.css) needs no rule here: the flip gives it
+     the clip-path of the face the card leaves with and mirrors it with the
+     card, so it is cut at the corner the visible face is cut at — top-right
+     beside the front, top-left beside the back — whichever way the card
+     turns over. That relies on the back being cut as the front mirrored,
+     as above. */
 
   .empty-card,
   .placeholder {

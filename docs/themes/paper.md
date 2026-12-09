@@ -26,6 +26,7 @@
 - Ink blot decoration in the bottom-right corner via `body::after`.
 - Cards: ruled lines on `.normal-card`; dashed border on `.empty-card`; ink-blot SVG behind the wordmark on `.skipbo-text`; quill-feather ornament on `.back`.
 - Card group colors are ink-toned (green / red / blue) instead of saturated primaries.
+- A card turning over in flight shows the cut side of the cream stock (`--card-edge-color`): its tan border, a shade darker.
 
 ## Improvement Ideas
 

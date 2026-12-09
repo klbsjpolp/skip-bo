@@ -23,6 +23,12 @@
   --card-shadow:
     inset 0 0 5px rgba(0, 0, 0, 0.2), /* A soft, dark inner shadow for depth */ inset 0 0 5px rgba(255, 255, 255, 0.5); /* A soft, light inner shadow for highlight */
   --card-radius: calc(var(--card-height) / 10);
+  /* Side of a card turning over in flight: felt in shade. */
+  --card-edge-color: color-mix(in srgb, var(--card-back-color), black 45%);
+  --card-thickness: 3px;
+  @variant lg {
+    --card-thickness: 4px;
+  }
   --card-back-color: var(--background);
   --selected-border-color: hsl(210 30% 32%); /* muted slate-blue — quiet cool accent against the wool-grey */
 

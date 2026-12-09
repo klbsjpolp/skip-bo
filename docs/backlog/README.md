@@ -19,4 +19,5 @@
 - [ai-discard-strategy.md](ai-discard-strategy.md)
 - [apple-design-audit.md](apple-design-audit.md)
 - [architecture-revision-2026-07.md](architecture-revision-2026-07.md)
+- [card-animation-main-thread.md](card-animation-main-thread.md)
 - [online-multiplayer-ui.md](online-multiplayer-ui.md)

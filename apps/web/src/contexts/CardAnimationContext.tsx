@@ -31,6 +31,10 @@ export interface CardAnimationData {
   hasStarted?: boolean;
   // A draw dealt from the Pioche after a Remélange in the same refill.
   afterReshuffle?: boolean;
+  // For such a draw: how long after the Pioche is free (every Retrait card
+  // landed, the shuffle over) it leaves, i.e. its place in the refill's
+  // stagger. It keeps that place when the Remélange runs late.
+  afterReshuffleDelay?: number;
   // Source information to identify which card should be hidden
   sourceInfo: {
     playerIndex: number;

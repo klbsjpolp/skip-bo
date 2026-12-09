@@ -21,6 +21,8 @@
   --card-border-color: #00ff88;
   --card-shadow: 0 0 10px rgba(0, 255, 136, 0.3);
   --card-radius: 12px;
+  /* Side of a card turning over in flight: the lit tube that outlines the card. */
+  --card-edge-color: var(--card-border-color);
   --card-back-color: #0066ff;
   --selected-border-color: #00ff88;
   --victory-border: #00ff88;

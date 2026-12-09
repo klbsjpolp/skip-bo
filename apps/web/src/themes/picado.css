@@ -50,6 +50,8 @@
   --card-border-color: var(--picado-edge);
   --card-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 6px 14px rgba(0, 0, 0, 0.55);
   --card-radius: 8px;
+  /* Side of a card turning over in flight: gold leaf — the black stock is invisible on the black table. */
+  --card-edge-color: var(--picado-gold);
   --card-back-color: var(--picado-gold);
   --card-back-bg: var(--picado-openwork) center / 18px 18px, var(--picado-gold);
 
@@ -151,13 +153,13 @@
         --picado-c: #7d3fa3; /* violet */
       }
       &[data-value='2'] {
-        --picado-c: #b07a10; /* marigold ochre */
+        --picado-c: #237f4f; /* green */
       }
       &[data-value='3'] {
-        --picado-c: #a52d7e; /* magenta */
+        --picado-c: #4248a8; /* indigo */
       }
       &[data-value='4'] {
-        --picado-c: #237f4f; /* green */
+        --picado-c: #b07a10; /* marigold ochre */
       }
       &[data-value='5'] {
         --picado-c: #b8302a; /* red */
@@ -166,10 +168,10 @@
         --picado-c: #1e8a83; /* teal */
       }
       &[data-value='7'] {
-        --picado-c: #c42f68; /* rose mexicano */
+        --picado-c: #7a5230; /* cacao */
       }
       &[data-value='8'] {
-        --picado-c: #5f8f1f; /* lime */
+        --picado-c: #c42f68; /* rose mexicano */
       }
       &[data-value='9'] {
         --picado-c: #2563a8; /* blue */
@@ -178,10 +180,10 @@
         --picado-c: #cf5f1c; /* orange */
       }
       &[data-value='11'] {
-        --picado-c: #4248a8; /* indigo */
+        --picado-c: #a52d7e; /* magenta */
       }
       &[data-value='12'] {
-        --picado-c: #7a5230; /* cacao */
+        --picado-c: #5f8f1f; /* lime */
       }
 
       color: var(--picado-bone);

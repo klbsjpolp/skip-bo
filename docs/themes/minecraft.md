@@ -29,6 +29,7 @@
 - Card backs include a sword overlay.
 - Victory burst uses a Minecraft firework star animation: 3 rockets fire in sequence, each ascending as a thin vertical spark trail, flashing at peak, then bursting into a 12-particle star spread in XP green / redstone red / portal purple / diamond cyan, before drifting down with gravity and fading. Piece colors override `--victory-piece-1/2/3/4` to match the ambient palette.
 - All textures are 80×80px webp, rendered pixelated.
+- A card turning over in flight shows a side of white stone (`--card-edge-color`), bright on grass and dirt but only about 2.3 to 3:1 against the wood planks, and is one pixel thicker than the default slab (`--card-thickness`: 3px, 4px on desktop).
 
 ## Improvement Ideas
 

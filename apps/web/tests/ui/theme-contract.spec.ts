@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 
 import { themes, type Theme } from '@skipbo/game-core';
 import {
+  expectCardSlabTokens,
   expectNoHorizontalOverflow,
   expectScreenshotIfBaselineExists,
   expectThemeClass,
@@ -19,6 +20,7 @@ test.describe('Theme contract', () => {
       for (const [tokenName, tokenValue] of Object.entries(tokenValues)) {
         expect(tokenValue, `${theme} should provide ${tokenName}`).not.toBe('');
       }
+      await expectCardSlabTokens(page, theme);
 
       await expectScreenshotIfBaselineExists(page.getByTestId('game-board'), testInfo, `${theme}-ready-human.png`, {
         animations: 'disabled',
@@ -41,6 +43,8 @@ test.describe('Theme contract', () => {
       await expectThemeClass(page, theme);
       await expect(page.getByTestId('victory-effects')).toBeVisible();
       await expectNoHorizontalOverflow(page);
+      // The slab is thinner below the lg breakpoint; desktop is checked above.
+      await expectCardSlabTokens(page, theme);
 
       await expectScreenshotIfBaselineExists(
         page.getByTestId('game-board'),

@@ -22,6 +22,8 @@
   --card-border-color: #5b6470;
   --card-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
   --card-radius: calc(var(--card-height) / 8);
+  /* Side of a card turning over in flight: an icy rim, the one solid thing left when the pane turns. */
+  --card-edge-color: color-mix(in srgb, var(--foreground) 80%, var(--primary));
 
   /* Accents consistent with dark glass */
   --card-back-color: #1f3a8a; /* deep indigo */
@@ -266,6 +268,18 @@
         /* 5) Vignette so lines taper toward edges (simulate energy dissipation) */
         radial-gradient(circle at 82% 82%, rgba(0, 0, 0, 0) 25%, rgba(0, 0, 0, 0.18) 62%, rgba(0, 0, 0, 0.3) 100%);
     }
+  }
+
+  /* A card turning over in flight gets its thickness from opaque card-shaped
+     layers stacked behind the visible face (see `animated-card` in
+     styles/card.css). Behind an opaque face they are hidden; a glass face is a
+     15% wash, and they turned it milky white for the whole second half of the
+     flip. Clipping the window they are drawn through is the opt-in that makes
+     the flip slide that window along the face, so the layers only ever paint
+     the rim beside it. Any `clip-path` does; `inset(0)` is the window's own
+     box. */
+  .animated-card-edge-window {
+    clip-path: inset(0);
   }
 
   body {
