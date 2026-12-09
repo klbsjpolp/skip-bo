@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [2.20.3](https://github.com/klbsjpolp/skip-bo/compare/v2.20.2...v2.20.3) (2026-12-09)
+
+### Bug Fixes
+
+* **web:** reserve count width in vertical pile labels ([363d5fd](https://github.com/klbsjpolp/skip-bo/commit/363d5fd14f04e1b383c5d1dd2caa3af6138d03eb))
+
 ## [2.20.2](https://github.com/klbsjpolp/skip-bo/compare/v2.20.1...v2.20.2) (2026-12-09)
 
 ## [2.20.1](https://github.com/klbsjpolp/skip-bo/compare/v2.20.0...v2.20.1) (2026-12-09)
