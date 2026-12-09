@@ -680,15 +680,18 @@ const paintedSlabWidths = async (page: Page, flightTimes: number[]) => {
     // identical. Two shots on different backdrops are only comparable if
     // nothing else changed in between, and right after a seek something
     // can: the first frame may still show the pieces as they were.
+    // A pair that never settles is no measure: a pose that moved between the
+    // shots would read as transparency.
     let onMagenta = await shootOn(MAGENTA);
     let onGreen = '';
-    for (let attempt = 0; attempt < 6; attempt++) {
+    let settled = false;
+    for (let attempt = 0; attempt < 6 && !settled; attempt++) {
       onGreen = await shootOn(GREEN);
       const again = await shootOn(MAGENTA);
-      const settled = again === onMagenta;
+      settled = again === onMagenta;
       onMagenta = again;
-      if (settled) break;
     }
+    if (!settled) throw new Error(`the shots of the flight held at ${flightTime} ms never settled`);
 
     const paintedPerRow = await page.evaluate(
       async ({ magentaPng, greenPng, clipWidth }) => {
@@ -1090,26 +1093,55 @@ const setUpARemelange = async (page: Page) => {
 
 /** What the shuffle watch leaves in the page. */
 interface ShuffleWatchScope {
-  /** Resolves with the page's clock when the Pioche starts to shuffle. */
-  __shuffledAt?: Promise<number>;
+  /**
+   * Resolves once the Pioche is done shuffling: when it started, on the
+   * page's clock, and when it ended, on the animation clock — the frame the
+   * deal watch dates each departure by, which runs up to a frame behind the
+   * page's clock.
+   */
+  __shuffle?: Promise<{ startedAt: number; endedOnTheAnimationClock: number }>;
 }
 
 /** Watches for the Pioche's shuffle; armed before what makes it shuffle. */
 const armShuffleWatch = (page: Page) =>
   page.evaluate(() => {
     const scope = window as unknown as ShuffleWatchScope;
-    scope.__shuffledAt = new Promise<number>((resolve) => {
+    scope.__shuffle = new Promise((resolve) => {
+      let startedAt: number | null = null;
       const observer = new MutationObserver(() => {
-        if (!document.querySelector('[data-shuffling]')) return;
+        const shuffling = document.querySelector('[data-shuffling]') !== null;
+        if (startedAt === null) {
+          if (shuffling) startedAt = performance.now();
+          return;
+        }
+        if (shuffling) return;
         observer.disconnect();
-        resolve(performance.now());
+        resolve({ startedAt, endedOnTheAnimationClock: Number(document.timeline.currentTime) });
       });
       observer.observe(document.body, { attributes: true, attributeFilter: ['data-shuffling'], subtree: true });
     });
   });
-/** When the Pioche started to shuffle, on the page's clock; waits for it. */
-const piocheShuffledAt = (page: Page) =>
-  page.evaluate(() => (window as unknown as ShuffleWatchScope).__shuffledAt ?? Promise.reject(new Error('no watch')));
+/** When the Pioche started and stopped shuffling; waits for the end. */
+const piocheShuffle = (page: Page) =>
+  page.evaluate(() => (window as unknown as ShuffleWatchScope).__shuffle ?? Promise.reject(new Error('no watch')));
+
+/** What the landing watch leaves in the page. */
+interface LandingWatchScope {
+  /** Resolves with the page's clock when the frozen flight's travel is over. */
+  __landedAt?: Promise<number>;
+}
+
+/** Watches for the frozen flight to land; armed while it is frozen, before it is released. */
+const armLandingWatch = (page: Page) =>
+  page.evaluate(() => {
+    const root = document.querySelector<HTMLElement>('.animated-card[data-flip-frozen]');
+    const travel = root?.getAnimations().find((animation) => (animation.effect as KeyframeEffect).target === root);
+    if (!travel) throw new Error('no frozen flight to watch');
+    (window as unknown as LandingWatchScope).__landedAt = travel.finished.then(() => performance.now());
+  });
+/** When the frozen flight landed, on the page's clock; waits for it. */
+const frozenFlightLandedAt = (page: Page) =>
+  page.evaluate(() => (window as unknown as LandingWatchScope).__landedAt ?? Promise.reject(new Error('no watch')));
 
 /**
  * The refill's stagger, restated: `useSkipBoGame` deals a refill one card
@@ -1240,10 +1272,13 @@ test.describe('Card flip geometry', () => {
       // The Pioche shuffles once the last Retrait card has landed, not while
       // it is still in the air — however long that is — and the refill is
       // then dealt from it.
-      const releasedAt = await page.evaluate(() => performance.now());
+      await armLandingWatch(page);
       await releaseFlight(page);
-      const shuffledAt = await piocheShuffledAt(page);
-      expect(shuffledAt, 'the Pioche shuffles after the last Retrait card').toBeGreaterThan(releasedAt);
+      const landedAt = await frozenFlightLandedAt(page);
+      const shuffle = await piocheShuffle(page);
+      expect(shuffle.startedAt, 'the Pioche shuffles once the last Retrait card has landed').toBeGreaterThanOrEqual(
+        landedAt,
+      );
       await page.waitForFunction(
         () => document.querySelectorAll('.animated-card').length === 0 && !document.querySelector('[data-shuffling]'),
       );
@@ -1251,25 +1286,31 @@ test.describe('Card flip geometry', () => {
 
       // Of the five cards of the refill, the first came from the old Pioche,
       // before the Remélange. The other four come from the reshuffled one:
-      // after the shuffle, and still one stagger apart although the frozen
-      // card held the Remélange up for many seconds (released at once, they
-      // used to leave in one frame). Each is allowed one stagger of lateness
-      // against the first: a page stalled that long is not what is checked.
+      // once the shuffle is over, and still one stagger apart although the
+      // frozen card held the Remélange up for many seconds (released at once,
+      // they used to leave in one frame). Each counts its place from the end
+      // of the shuffle, so it is never early but may be late: a late card
+      // brings the next one closer, which is why a gap only has to exclude
+      // two cards leaving together.
       const dealtAt = await cardsDealtAt(page);
       expect(dealtAt, 'the refill deals five cards').toHaveLength(5);
       const fromTheReshuffledPioche = dealtAt.slice(1);
-      expect(fromTheReshuffledPioche[0], 'dealt from the Pioche once it has shuffled').toBeGreaterThan(shuffledAt);
       fromTheReshuffledPioche.forEach((leftAt, nth) => {
         expect(
-          leftAt - fromTheReshuffledPioche[0],
-          `card ${nth + 1} of 4 dealt from the reshuffled Pioche keeps its place in the stagger`,
-        ).toBeGreaterThanOrEqual((nth - 1) * REFILL_STAGGER_MS);
+          leftAt - shuffle.endedOnTheAnimationClock,
+          `card ${nth + 1} of 4 dealt from the reshuffled Pioche leaves at its place after the shuffle`,
+        ).toBeGreaterThanOrEqual(nth * REFILL_STAGGER_MS);
+        if (nth === 0) return;
+        expect(
+          leftAt - fromTheReshuffledPioche[nth - 1],
+          `card ${nth + 1} of 4 dealt from the reshuffled Pioche does not leave with the one before it`,
+        ).toBeGreaterThanOrEqual(REFILL_STAGGER_MS / 2);
       });
       test.info().annotations.push({
         type: 'cards dealt after the Remélange',
         description:
-          fromTheReshuffledPioche.map((leftAt) => Math.round(leftAt - shuffledAt)).join(', ') +
-          'ms after the shuffle started',
+          fromTheReshuffledPioche.map((leftAt) => Math.round(leftAt - shuffle.endedOnTheAnimationClock)).join(', ') +
+          'ms after the shuffle ended',
       });
     });
   }
