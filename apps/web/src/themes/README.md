@@ -416,6 +416,7 @@ Each theme can declare additional tokens that are only read inside its own block
 | `--minecraft-*`   | `minecraft.css`   | dirt/grass texture tuning                                               |
 | `--rainbow-*`     | `rainbow.css`     | per-card-value rainbow stops                                            |
 | `--steampunk-*`   | `steampunk.css`   | brass/copper accent stops                                               |
+| `--neon-*`        | `neon.css`        | gas colours, rivets, tube and pictogram                                 |
 
 ## 7. Adding a new theme — checklist
 
