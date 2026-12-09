@@ -43,15 +43,31 @@
      riveted, with the star and arrow tubes switched off. */
   --card-back-color: #22605a;
   --card-back-bg: url('./textures/neon/card-back.svg') center / 100% 100% no-repeat, #22605a;
-  --selected-border-color: #00ff88;
-  --victory-border: #00ff88;
-  --victory-accent: #00ff88;
-  --victory-piece-1: #00ff88;
-  --victory-piece-2: #ff0099;
-  --victory-piece-3: #00d4ff;
-  --victory-piece-4: #fff36e;
-  --victory-accent-opacity: 0.24;
-  --victory-shine-opacity: 0.28;
+  /* Selection runs a sodium tube round the card; a drop target lights in
+     argon blue, apart from the pink of the active cabinet. */
+  --selected-border-color: #ffd36b;
+  --selected-shadow: 0 0 0 2px #ffd36b, 0 0 14px 2px rgb(255 194 61 / 0.55);
+  --drop-indicator-color: #49c6ff;
+  --can-drop-shadow: 0 0 0 2px #49c6ff, 0 0 14px rgb(73 198 255 / 0.5);
+
+  /* Victory: the winner's cabinet lights in green, an atomic starburst in
+     the middle and a chaser of bulbs round its edge. */
+  --victory-border: #5dff9b;
+  --victory-accent: #ffc23d;
+  --victory-accent-opacity: 0.2;
+  --victory-shine-opacity: 0;
+  --victory-emblem-image: url('./textures/neon/star.svg');
+  --victory-emblem-opacity: 0.9;
+  /* Lit and dim bulbs alternate on the tile; a 14px step swaps them. */
+  --victory-pattern-image: url('./textures/neon/bulbs.svg');
+  --victory-pattern-opacity: 1;
+  --victory-pattern-size: 28px 28px;
+  --victory-pattern-drift-to: 28px 0;
+  --victory-pattern-animation: victoryPatternDrift 1.2s steps(2) infinite;
+  --victory-piece-1: #5dff9b;
+  --victory-piece-2: #ff5fb0;
+  --victory-piece-3: #49c6ff;
+  --victory-piece-4: #ffc23d;
 
   --skipbo-text: #ffc7e3; /* pale core of the pink script tube */
   --skipbo-bg: var(--card-front-color);
@@ -350,35 +366,34 @@
     }
   }
 
-  .card.selected {
-    animation: neonCardTrail 200ms ease-out forwards;
-  }
-
-  .player-area.winner {
+  /* === Victory === */
+  /* The winner's tube burns green and steady: no more worn flicker. */
+  .player-area.winner::after {
+    @apply opacity-100;
+    border-color: #c9ffe0;
     box-shadow:
-      0 0 0 1px rgba(0, 255, 136, 0.7),
-      0 0 28px rgba(0, 255, 136, 0.28),
-      0 0 52px rgba(255, 0, 153, 0.18);
+      0 0 0 1px var(--victory-border),
+      0 0 14px 2px rgb(93 255 155 / 0.55),
+      inset 0 0 14px rgb(93 255 155 / 0.25);
+    animation: none;
   }
 
+  /* The chaser only runs round the edge of the cabinet, a bulb wide. */
+  .victory-pattern {
+    @apply p-3.5;
+    background-repeat: round; /* whole bulbs on every edge */
+    mask-image: linear-gradient(#000 0 0), linear-gradient(#000 0 0);
+    mask-clip: content-box, border-box;
+    mask-composite: exclude;
+  }
+
+  /* Confetti: short lengths of lit tube, a white core in the gas colour. */
   .victory-burst-piece {
+    @apply w-1 h-4.5 rounded-xs;
+    background: linear-gradient(90deg, var(--piece-color), #fff 50%, var(--piece-color));
     box-shadow:
-      0 0 10px var(--piece-color),
-      0 0 22px var(--piece-color);
-    filter: saturate(1.15);
-    animation-duration: 1050ms;
-  }
-}
-
-@keyframes neonCardTrail {
-  0% {
-    box-shadow:
-      0 0 0 2px #00ff88,
-      0 0 24px 8px rgba(0, 255, 136, 0.8),
-      0 0 60px 16px rgba(0, 255, 136, 0.3);
-  }
-  100% {
-    box-shadow: 0 0 20px #00ff88;
+      0 0 4px var(--piece-color),
+      0 0 10px var(--piece-color);
   }
 }
 

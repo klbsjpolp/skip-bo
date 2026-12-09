@@ -1,8 +1,8 @@
 /*
   Card-flight animations (play / discard / draw / complete), the global card-
   animation layer, the Radix popper open/close utility used by Select and
-  friends, and the cross-theme keyframes consumed by themes (neon drift,
-  glass flow, cloud drift).
+  friends, and the cross-theme keyframes consumed by themes (glass flow,
+  cloud drift).
 */
 
 @layer base {
@@ -161,27 +161,6 @@
   }
   to {
     opacity: 0;
-  }
-}
-
-@keyframes neonShift {
-  0% {
-    background-position: 0 50%;
-  }
-  50% {
-    background-position: 100% 50%;
-  }
-  100% {
-    background-position: 0 50%;
-  }
-}
-
-@keyframes neonDrift {
-  0% {
-    background-position: 0 50%;
-  }
-  100% {
-    background-position: 200% 50%;
   }
 }
 
