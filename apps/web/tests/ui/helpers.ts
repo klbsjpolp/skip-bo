@@ -137,7 +137,7 @@ const expectedCardEdgeColor: Record<Theme, string> = {
   'theme-paper': '#aaa08b',
   'theme-picado': '#c9a15a',
   'theme-rainbow': '#8d88dc',
-  'theme-retro': '#e76f51',
+  'theme-retro': '#6b3d22',
   'theme-retro-space': '#8d98a1',
   'theme-rummy': '#dadde0',
   'theme-steampunk': '#9a7237',

@@ -83,17 +83,21 @@ test.describe('Layout and interaction coverage', () => {
     await expectThemeClass(page, selectedTheme as Theme);
   });
 
-  test('@desktop theme-retro deck card back keeps its striped background', async ({ page }) => {
+  test('@desktop theme-retro deck card back keeps its tile background', async ({ page }) => {
     await gotoFixture(page, 'ready-human', 'theme-retro');
     await expectThemeClass(page, 'theme-retro');
 
     const deckBack = page.getByTestId('center-deck-section').locator('.deck .back');
     await expect(deckBack).toBeVisible();
 
-    const backgroundImage = await deckBack.evaluate((element) => getComputedStyle(element).backgroundImage);
+    const { backgroundImage, backgroundColor } = await deckBack.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return { backgroundImage: style.backgroundImage, backgroundColor: style.backgroundColor };
+    });
 
-    expect(backgroundImage).not.toBe('none');
-    expect(backgroundImage).toContain('repeating-linear-gradient');
+    // The gold series tile (textures/retro-tile.svg; Vite may inline it as a data URI).
+    expect(backgroundImage).toContain('url(');
+    expect(backgroundColor).toBe('rgb(233, 180, 76)');
   });
 
   for (const theme of representativeThemes) {
