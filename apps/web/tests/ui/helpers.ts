@@ -132,7 +132,7 @@ const expectedCardEdgeColor: Record<Theme, string> = {
   'theme-metro': '#d9d9d9',
   'theme-midnight': '#b98a4f',
   'theme-minecraft': '#f2f2f2',
-  'theme-neon': '#00ff88',
+  'theme-neon': '#8d939b',
   'theme-origami': '#be6e84',
   'theme-paper': '#aaa08b',
   'theme-picado': '#c9a15a',
