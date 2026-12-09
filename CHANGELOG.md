@@ -2,6 +2,22 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [2.23.0](https://github.com/klbsjpolp/skip-bo/compare/v2.22.0...v2.23.0) (2026-12-09)
+
+### Features
+
+* **web:** add riveted sheet-metal Néon card back ([8f2b6d4](https://github.com/klbsjpolp/skip-bo/commit/8f2b6d4518a7351ee45690873f0d946c6b8d406d))
+* **web:** draw Néon card digits as lit glass tubes ([8ec19df](https://github.com/klbsjpolp/skip-bo/commit/8ec19df5b06895aaa586ae13d453fa9f8c1237fd)), references [#8d939b](https://github.com/klbsjpolp/skip-bo/issues/8d939b)
+* **web:** light up Néon selection, drops and victory ([4021820](https://github.com/klbsjpolp/skip-bo/commit/4021820e3229f131dac99909efdae17eb42637d8))
+* **web:** load Tilt Neon and Neonderthaw fonts ([d3e5982](https://github.com/klbsjpolp/skip-bo/commit/d3e5982ec802c271546093536e1f5c5858e8520f))
+* **web:** mark Néon as updated in the theme picker ([363860a](https://github.com/klbsjpolp/skip-bo/commit/363860a060ef28c94da8fb147e191729cf7c99d2))
+* **web:** restyle Néon as a brick wall at night ([62954f8](https://github.com/klbsjpolp/skip-bo/commit/62954f8b7a795cdf0e6946b2010003a38aae40d1))
+* **web:** turn the Néon Skip-Bo into a VACANCY sign ([0ae38b5](https://github.com/klbsjpolp/skip-bo/commit/0ae38b5559cc7f34df7294dce2d85836882616e1))
+
+### Bug Fixes
+
+* **web:** fit the Néon Skip-Bo corner name on phone cards ([3ca4ae4](https://github.com/klbsjpolp/skip-bo/commit/3ca4ae49fd0343e8379143f8021ef5ba5ed26cbc))
+
 ## [2.22.0](https://github.com/klbsjpolp/skip-bo/compare/v2.21.0...v2.22.0) (2026-12-09)
 
 ### Features
