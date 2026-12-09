@@ -1,34 +1,51 @@
+/* Vitrail — a gothic cathedral's stained glass. The class keeps its historic
+   name (`theme-glass`, labelled « Verre » until it became « Vitrail ») so the
+   theme a player saved in localStorage stays valid. The board is the nave: a
+   dark ashlar wall with pools of coloured light thrown by the rose window; the
+   player zones are stone niches; every card is a pane of blown glass set in
+   lead, lit from behind. */
 .theme-glass {
-  --primary: #738fd8; /* lightened so dark navy fg reaches ≥4.5:1 on the brand surface */
-  --primary-foreground: #0a1530; /* deep navy on glass blue */
-  --secondary: hsl(0, 0%, 32%, 30%);
-  --success: #7ee9c8;
-  --success-foreground: #0f2b3d;
-  --background: #2d6698;
-  --foreground: #f0f4f8;
-  --popover: hsl(211 55% 28%);
-  --popover-foreground: #f0f4f8;
-  --text-color: #ffffff;
-  --title-color: #f3f4f6;
-  --muted: hsl(213 38% 20%);
-  --muted-foreground: hsl(
-    213 30% 90%
-  ); /* lightened so muted/close button text reads ≥4.5:1 on glass's mid-blue surfaces */
+  /* === Core color scheme === */
+  --background: #2a2724; /* the nave wall, top of the body gradient */
+  --foreground: #efe6d2;
+  --primary: var(--vitrail-gold); /* jaune d'argent */
+  --primary-foreground: var(--vitrail-lead);
+  --secondary: var(--vitrail-stone-2);
+  --secondary-foreground: #efe6d2;
+  --success: #1b7a4a;
+  --success-foreground: var(--vitrail-cream);
+  --destructive: #9e1b32;
+  --destructive-foreground: var(--vitrail-cream);
+  --muted: #33302b;
+  --muted-foreground: #cfc4ad;
+  --accent: var(--vitrail-stone-3);
+  --accent-foreground: #efe6d2;
+  --popover: #24211e;
+  --popover-foreground: #efe6d2;
+  --input: var(--vitrail-stone-3);
+  --input-foreground: #efe6d2;
+  --border: var(--vitrail-stone-3);
+  --ring: var(--vitrail-gold);
+  --text-color: #efe6d2;
+  --title-color: #e8c77a;
 
-  --active-turn-color: white;
-
-  /* Cards keep dark tone and soft edges */
+  /* === Card surface === */
   --card-front-color: transparent; /* on-glass card surface */
   --card-border-color: #5b6470;
   --card-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
   --card-radius: calc(var(--card-height) / 8);
-  /* Side of a card turning over in flight: an icy rim, the one solid thing left when the pane turns. */
-  --card-edge-color: color-mix(in srgb, var(--foreground) 80%, var(--primary));
-
-  /* Accents consistent with dark glass */
+  /* Side of a card turning over in flight: the lead came that frames the
+     panel, in its weathered grey — the black of the lead itself is lost on
+     the dark nave. */
+  --card-edge-color: var(--vitrail-pewter);
   --card-back-color: #1f3a8a; /* deep indigo */
+
+  /* === Selection & drag === */
   --selected-border-color: #d5d5d5;
   --drop-indicator-color: white;
+  --active-turn-color: var(--vitrail-gold-hi);
+
+  /* === Victory layer === */
   --victory-border: rgba(242, 214, 153, 0.8);
   --victory-accent: #f3d488;
   --victory-accent-opacity: 1;
@@ -47,9 +64,6 @@
   --card-g2: hsl(0, 100%, 50%); /* 5‑8 */
   --card-g3: hsl(270, 100%, 50%); /* 9‑12 */
 
-  /* Extra glass tuning (used by liquid-glass tokens) */
-  --lg-blur: 20px;
-
   /* controls for cracked glass overlay on card backs */
   --crack-width: 1px; /* thinner crack lines for subtlety */
   --crack-color: rgba(255, 255, 255, 0.45); /* even dimmer crack core */
@@ -58,21 +72,75 @@
 
   --skipbo-bg: black;
 
-  .app-version-badge {
+  /* === Theme-internal tokens === */
+  /* Stone of the nave, darkest (the wall) to lightest (a moulding's edge). */
+  --vitrail-stone: #2a2724;
+  --vitrail-stone-2: #3b362f;
+  --vitrail-stone-3: #4a443b;
+  /* Lead: the came itself, and its weathered grey where the light catches it. */
+  --vitrail-lead: #1b1a1c;
+  --vitrail-pewter: #9a958a;
+  /* Gold of the silver stain, and the clear glass the digits are cut from. */
+  --vitrail-gold: #d9a441;
+  --vitrail-gold-hi: #f2c94c;
+  --vitrail-cream: #fff4dc;
+  /* Ashlar joints of the nave wall, tiled. */
+  --vitrail-ashlar: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='60' viewBox='0 0 120 60'><path d='M0 0.5H120M0 30.5H120M0.5 0V30M60.5 30V60' stroke='%23ffffff' stroke-opacity='0.055' stroke-width='1' fill='none'/><path d='M0 1.5H120M0 31.5H120' stroke='%23000000' stroke-opacity='0.18' stroke-width='1'/></svg>");
+
+  /* === Body / page chrome: the nave wall, and the light the rose window throws on it === */
+  & body {
+    background-color: var(--vitrail-stone);
+    background-image:
+      radial-gradient(ellipse 45% 35% at 84% 10%, rgb(158 27 50 / 0.2), transparent 70%),
+      radial-gradient(ellipse 40% 40% at 10% 68%, rgb(31 74 168 / 0.2), transparent 70%),
+      radial-gradient(ellipse 35% 30% at 62% 100%, rgb(168 106 10 / 0.16), transparent 70%), var(--vitrail-ashlar),
+      linear-gradient(180deg, var(--vitrail-stone) 0%, #1f1c1a 100%);
+    background-size:
+      auto,
+      auto,
+      auto,
+      120px 60px,
+      auto;
+    background-repeat: no-repeat, no-repeat, no-repeat, repeat, no-repeat;
+  }
+
+  & h1,
+  & h2 {
+    font-family: 'Uncial Antiqua', 'Cinzel', Georgia, serif;
+    font-weight: 400;
+    letter-spacing: 0.02em;
+  }
+
+  & .app-version-badge {
     @apply bg-secondary rounded text-secondary-foreground pl-1 pt-0.5 pr-1 pb-0.5;
   }
 
-  /* Apply animated liquid glass panels to player areas */
-  .player-area,
-  .center-area {
-    --area-background: var(--secondary);
-    @apply rounded-4xl ring-0 border-0;
-    background-color: hsl(from var(--area-background) h s l / 0.25);
+  /* === Player / center area: stone niches with a carved moulding === */
+  & .player-area,
+  & .center-area {
+    @apply rounded-md border-0;
 
-    &.active-turn {
-      --area-background: var(--active-turn-color);
-      @apply ring-0;
+    .bg-layer {
+      background-image:
+        radial-gradient(ellipse at 50% 0%, rgb(255 236 190 / 0.06), transparent 70%),
+        linear-gradient(180deg, #403a32, #35302a);
+      box-shadow:
+        inset 0 0 0 1px #4f483e,
+        inset 0 0 0 4px #2f2b26,
+        inset 0 0 0 5px var(--vitrail-stone-3),
+        inset 0 10px 22px rgb(0 0 0 / 0.35);
     }
+  }
+
+  /* The centre is where the rose window would sit: its tracery, carved faintly. */
+  & .center-area .bg-layer::after {
+    @apply content-[''] absolute inset-0 pointer-events-none;
+    background-image: repeating-conic-gradient(
+      from 0deg at 50% 50%,
+      rgb(255 236 190 / 0.05) 0 1.2deg,
+      transparent 1.2deg 30deg
+    );
+    mask-image: radial-gradient(circle at 50% 50%, #000 0 30%, transparent 65%);
   }
 
   .card {
@@ -282,22 +350,6 @@
     clip-path: inset(0);
   }
 
-  body {
-    /* Layered background: moving texture + gradient */
-    background-image:
-      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200' viewBox='0 0 200 200'><rect width='200' height='200' fill='none'/><g stroke='%23ffffff' stroke-opacity='0.06' stroke-width='1'><path d='M-10 10 L210 210 M-20 80 L180 280 M0 140 L200 -60 M60 -20 L260 180 M120 -30 L320 170 M-30 0 L170 200 M20 190 L220 -10' /></g></svg>"),
-      linear-gradient(135deg, var(--background) 0%, var(--background) 50%, var(--title-color) 100%);
-    background-size:
-      260px 260px,
-      auto;
-    background-repeat: repeat, no-repeat;
-    background-position:
-      0 0,
-      0 0;
-    animation: glass-texture-pan 60s ease-in-out infinite;
-    will-change: background-position;
-  }
-
   .player-area.winner {
     box-shadow:
       inset 0 0 0 1px rgba(255, 248, 223, 0.58),
@@ -329,18 +381,5 @@
   .victory-shine,
   .victory-sunburst {
     @apply hidden;
-  }
-}
-
-@keyframes glass-texture-pan {
-  from {
-    background-position:
-      0 0,
-      0 0;
-  }
-  to {
-    background-position:
-      260px 0,
-      0 0;
   }
 }
