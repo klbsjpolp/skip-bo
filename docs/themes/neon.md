@@ -30,7 +30,7 @@
 - **Skip-Bo:** the motel's own sign — "Skip-Bo" in a pink script tube over NO / VACANCY, with NO switched off. NO and VACANCY are generated content, so the DOM text and the accessible name stay. The corner name only shows on a card buried in a discard pile.
 - **Selection:** a sodium tube round the card (`--selected-shadow`). **Drop target:** argon blue (`--can-drop-shadow`), apart from the pink of the active cabinet.
 - **Victory:** the winner's tube burns a steady green; an atomic starburst (`textures/neon/star.svg`) in the middle; a chaser of bulbs (`textures/neon/bulbs.svg`, masked to the edge of the cabinet) that steps lit and dim bulbs round it (it stands still under reduced motion); confetti cut from lit tube in green, pink, blue and sodium.
-- **Performance:** no card carries an animation, at rest or in flight, and nothing animates `filter`, `text-shadow` or `box-shadow`. The only loops on screen are the worn tube (one element's opacity) and, on victory, the bulb chaser.
+- **Performance:** no card carries an animation, at rest or in flight, and nothing animates `filter`, `text-shadow` or `box-shadow`. The only loops on screen are the worn tube (one element's opacity) and, on victory, the bulb chaser and the shared confetti burst (`victoryPieceBurst` in `styles/victory.css`, transform and opacity; hidden under reduced motion).
 
 ## Improvement Ideas
 
