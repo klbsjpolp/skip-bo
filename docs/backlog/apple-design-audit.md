@@ -380,7 +380,10 @@ filtered element was moved inside the flip's transformed wrappers
 ([AnimatedCard.tsx](../../apps/web/src/components/AnimatedCard.tsx)).
 
 > **Fix.** Express the tint as an `opacity`-blended overlay layer inside the card instead of a
-> `filter` on it. That also removes the reason the faces have to sit inside their own wrappers.
+> `filter` on it. That removes the filter's reason for the face wrappers, not the wrappers: keep
+> them. `AnimatedCard` animates each face through its own wrapper, and `card.css` gives the
+> wrappers their explicit card size and their fallback pose, which a draw portaled into the fanned
+> hand needs (`.card` is `position: absolute` there).
 
 **Status: open; two references above were corrected** when the flip became a slab. The flip is now
 flat 2D (no `rotateY`), so the filter can no longer break a 3D context — but it is still paid on
