@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [2.22.0](https://github.com/klbsjpolp/skip-bo/compare/v2.21.0...v2.22.0) (2026-12-09)
+
+### Features
+
+* **game-core:** badge the Minuit theme as updated ([e508e1f](https://github.com/klbsjpolp/skip-bo/commit/e508e1fd418ab6e0032437b417ba796b0d994adb))
+* **web:** add zodiac, astrolabe and armillary art for Minuit ([88bfd39](https://github.com/klbsjpolp/skip-bo/commit/88bfd390736367dda732a4d155216958c8038900))
+* **web:** turn the Minuit theme into a zodiac star chart ([7ff2e97](https://github.com/klbsjpolp/skip-bo/commit/7ff2e97b3f8c4cf63eed2dd1f49ce00f08ae0e06))
+
+### Bug Fixes
+
+* **web:** soften the Minuit armillary emblem ([f6db43d](https://github.com/klbsjpolp/skip-bo/commit/f6db43d754a3be2299453fa4a1e4bfd98fd04389))
+
 ## [2.21.0](https://github.com/klbsjpolp/skip-bo/compare/v2.20.3...v2.21.0) (2026-12-09)
 
 ### Features
