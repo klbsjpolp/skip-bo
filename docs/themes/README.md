@@ -19,11 +19,11 @@ Themes group into five categories along a mood / visual-language axis. The goal 
 | ------------------------ | ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | **Clean & Minimal**      | Flat surfaces, restrained palettes, no texture. The card is the star.                    | [paper](paper.md), [dark](dark.md), [metro](metro.md)                                                                      |
 | **Soft & Playful**       | High-key palettes, rounded shapes, decorative backgrounds. Reads as friendly and casual. | [origami](origami.md), [bonbon](bonbon.md), [rainbow](rainbow.md)                                                          |
-| **Retro & Vintage**      | Era-specific palettes and shapes, reference-driven, avoids modern effects.               | [retro](retro.md), [retro-space](retro-space.md), [cinema](cinema.md)                                                      |
-| **Futuristic & Digital** | Glow, blur, animated gradients, high contrast, lean into screen-native effects.          | [neon](neon.md)                                                                                                            |
+| **Retro & Vintage**      | Era-specific palettes and shapes, reference-driven, avoids modern effects.               | [retro](retro.md), [retro-space](retro-space.md), [cinema](cinema.md), [neon](neon.md)                                     |
+| **Futuristic & Digital** | Glow, blur, animated gradients, high contrast, lean into screen-native effects.          | —                                                                                                                          |
 | **Tactile & Crafted**    | Imitates physical materials — yarn, blocks, brass. Heavy use of textures.                | [wool](wool.md), [minecraft](minecraft.md), [steampunk](steampunk.md), [f1](f1.md), [picado](picado.md), [glass](glass.md) |
 
-Futuristic & Digital currently holds only one theme, while Tactile & Crafted holds six. This is the clearest place to add new themes if the registry grows.
+Futuristic & Digital is empty since glass became stained glass and neon a real neon sign (now under Retro & Vintage), while Tactile & Crafted holds six. This is the clearest place to add new themes if the registry grows.
 
 ## Shared Tokens
 
