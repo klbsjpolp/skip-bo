@@ -1,4 +1,5 @@
-import React, { useEffect, useLayoutEffect, useState } from 'react';
+import type React from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { AnimatedCard } from '@/components/AnimatedCard';
 import type { CardAnimationData } from '@/contexts/CardAnimationContext';
 import { useCardAnimation } from '@/contexts/useCardAnimation.ts';

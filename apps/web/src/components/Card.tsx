@@ -2,7 +2,8 @@ import type { Card as CardType } from '@skipbo/game-core';
 import { cn } from '@/lib/utils';
 import { HAND_Y_OFFSETS } from '@/utils/cardPositions';
 import type { CSSProperties, HTMLAttributes, MouseEventHandler } from 'react';
-import React, { memo, useLayoutEffect, useState } from 'react';
+import type React from 'react';
+import { memo, useLayoutEffect, useState } from 'react';
 
 interface CardProps {
   card: CardType | null;
