@@ -4,9 +4,10 @@ import type { Theme, ThemeStatus } from '@skipbo/game-core';
  * Themes listed at the top level of the picker; every other theme sits in the
  * "Autres" section, which expands in place. Picked from Sentry's per-theme play time (`theme.active`
  * spans, 90 days to 2026-12-03): these five hold almost all of it. Vitrail
- * (`theme-glass`) is featured on top of them, by product choice, since its
- * redesign as stained glass. A theme badged `NEW` is also promoted, so a fresh
- * theme is seen before it has usage.
+ * (`theme-glass`) and Néon (`theme-neon`) are featured on top of them, by
+ * product choice, since their redesigns as stained glass and as a neon sign.
+ * A theme badged `NEW` is also promoted, so a fresh theme is seen before it
+ * has usage.
  */
 export const FEATURED_THEMES: ReadonlySet<Theme> = new Set<Theme>([
   'theme-glass',
@@ -15,6 +16,7 @@ export const FEATURED_THEMES: ReadonlySet<Theme> = new Set<Theme>([
   'theme-rummy',
   'theme-minecraft',
   'theme-midnight',
+  'theme-neon',
 ]);
 
 /** Splits `list` into the picker's top level and its "Autres" section, keeping registry order. */

@@ -24,6 +24,7 @@ import {
   Film,
   Flag,
   Flower2,
+  Lightbulb,
   Moon,
   NotebookPen,
   Radio,
@@ -32,7 +33,6 @@ import {
   Shuffle,
   Spool,
   Star,
-  Zap,
   type LucideIcon,
 } from 'lucide-react';
 import { trackThemeSelection } from '@/monitoring/themeAnalytics';
@@ -54,6 +54,7 @@ const THEME_ICONS: Record<ThemeDetail['icon'], LucideIcon> = {
   Film,
   Flag,
   Flower2,
+  Lightbulb,
   Moon,
   NotebookPen,
   Radio,
@@ -61,7 +62,6 @@ const THEME_ICONS: Record<ThemeDetail['icon'], LucideIcon> = {
   Rocket,
   Spool,
   Star,
-  Zap,
 };
 
 const STATUS_BADGES: Record<NonNullable<ThemeStatus>, { label: string; className: string }> = {
