@@ -191,14 +191,17 @@ export const AnimatedCard: React.FC<AnimatedCardProps> = ({ animation }) => {
       // animated: faces, edge layers, shadow, edge window and stack cannot be
       // timed apart. Do not give a piece a delay or a duration of its own.
       const flipTiming = { ...flipWindowFor(duration), easing: 'linear' };
-      const animatePiece = (piece: HTMLElement | null | undefined, keyframes: FlipKeyframe[], fill: FillMode) => {
-        if (piece) animations.push(piece.animate(keyframes, { ...flipTiming, fill }));
+      const animatePiece = (piece: HTMLElement, keyframes: FlipKeyframe[], fill: FillMode) => {
+        animations.push(piece.animate(keyframes, { ...flipTiming, fill }));
       };
+      // Every piece of the slab is rendered whenever the card changes side
+      // (see the render below), and this runs once the card is in the DOM:
+      // none of these refs can be empty here.
 
       // Faces and shadow hold their flat pose before and after the window.
-      animatePiece(shadowRef.current, buildShadowKeyframes(slab), 'both');
-      animatePiece(startFaceRef.current, buildFaceKeyframes('start', slab), 'both');
-      animatePiece(endFaceRef.current, buildFaceKeyframes('end', slab), 'both');
+      animatePiece(shadowRef.current!, buildShadowKeyframes(slab), 'both');
+      animatePiece(startFaceRef.current!, buildFaceKeyframes('start', slab), 'both');
+      animatePiece(endFaceRef.current!, buildFaceKeyframes('end', slab), 'both');
       // Edge layers do not fill: outside the window they fall back to their
       // collapsed base style, so nothing sits behind a translucent face
       // (glass) while the card is simply travelling.
@@ -211,8 +214,8 @@ export const AnimatedCard: React.FC<AnimatedCardProps> = ({ animation }) => {
       // fixed shape on the layers was right for one way only.
       const cutsTheSide = Boolean(startOutline) && startOutline !== 'none';
       depthsBackToFront.forEach((depth, slot) => {
-        const layer = edgeLayerRefs.current[slot];
-        if (layer && cutsTheSide) layer.style.clipPath = startOutline;
+        const layer = edgeLayerRefs.current[slot]!;
+        if (cutsTheSide) layer.style.clipPath = startOutline;
         animatePiece(layer, buildEdgeLayerKeyframes(depth, slab), 'none');
       });
       // The slots this slab does not use get no box at all. Collapsed by their
@@ -220,7 +223,7 @@ export const AnimatedCard: React.FC<AnimatedCardProps> = ({ animation }) => {
       // own beside the animated ones, on every flying card. This runs before
       // the first frame, and every flight mounts slots of its own.
       for (const unused of edgeLayerRefs.current.slice(depthsBackToFront.length)) {
-        if (unused) unused.style.display = 'none';
+        unused!.style.display = 'none';
       }
 
       // The layers lie behind the visible face, which only an opaque face
@@ -229,12 +232,12 @@ export const AnimatedCard: React.FC<AnimatedCardProps> = ({ animation }) => {
       // trailing edge of the visible face so that only what is beside the
       // face gets painted. The stack inside moves the opposite way: the
       // layers themselves stay exactly where they are without the clip.
-      const edgeWindow = edgeWindowRef.current;
-      const edgeWindowClip = edgeWindow ? getComputedStyle(edgeWindow).clipPath : '';
-      if (edgeWindow && depthsBackToFront.length > 0 && edgeWindowClip && edgeWindowClip !== 'none') {
+      const edgeWindow = edgeWindowRef.current!;
+      const edgeWindowClip = getComputedStyle(edgeWindow).clipPath;
+      if (depthsBackToFront.length > 0 && edgeWindowClip && edgeWindowClip !== 'none') {
         const { window: windowKeyframes, stack: stackKeyframes } = buildEdgeWindowKeyframes(slab);
         animatePiece(edgeWindow, windowKeyframes, 'none');
-        animatePiece(edgeStackRef.current, stackKeyframes, 'none');
+        animatePiece(edgeStackRef.current!, stackKeyframes, 'none');
       }
 
       // The pieces must share the travel's start time or the flip window
