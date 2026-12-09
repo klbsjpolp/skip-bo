@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [2.24.0](https://github.com/klbsjpolp/skip-bo/compare/v2.23.2...v2.24.0) (2026-12-09)
+
+### Features
+
+* **web:** feature Rétro as updated in the theme picker ([6ec89ef](https://github.com/klbsjpolp/skip-bo/commit/6ec89ef03e2c08b2667e00629f150e08935ce6c8))
+* **web:** load the Fraunces font for Rétro ([184d989](https://github.com/klbsjpolp/skip-bo/commit/184d989dbf19ec67228216e2e7190d436969274f))
+* **web:** restyle Rétro as a 1970s kitchen ([5e8b8bd](https://github.com/klbsjpolp/skip-bo/commit/5e8b8bde2973540bfde411aa70063cea5161ee44))
+
 ## [2.23.2](https://github.com/klbsjpolp/skip-bo/compare/v2.23.1...v2.23.2) (2026-12-09)
 
 ## [2.23.1](https://github.com/klbsjpolp/skip-bo/compare/v2.23.0...v2.23.1) (2026-12-09)
