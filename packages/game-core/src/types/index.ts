@@ -92,7 +92,7 @@ export const themes = [
   { value: 'theme-retro' as const, label: 'Rétro', icon: 'Radio', status: null },
   { value: 'theme-retro-space' as const, label: 'Espace', icon: 'Rocket', status: null },
   { value: 'theme-cinema' as const, label: 'Cinéma', icon: 'Film', status: null },
-  { value: 'theme-glass' as const, label: 'Verre', icon: 'Squircle', status: null },
+  { value: 'theme-glass' as const, label: 'Vitrail', icon: 'Church', status: 'UPDATED' },
   { value: 'theme-wool' as const, label: 'Laine', icon: 'Spool', status: null },
   { value: 'theme-minecraft' as const, label: 'Minecraft', icon: 'Blocks', status: null },
   { value: 'theme-steampunk' as const, label: 'Steampunk', icon: 'Cog', status: null },
