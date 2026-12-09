@@ -2,6 +2,23 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [2.20.0](https://github.com/klbsjpolp/skip-bo/compare/v2.19.3...v2.20.0) (2026-12-09)
+
+### Features
+
+* **themes:** give every theme its card edge ([a1d56cf](https://github.com/klbsjpolp/skip-bo/commit/a1d56cfba552692e5de449739bd05079cd474d94)), references [#c1c3c5](https://github.com/klbsjpolp/skip-bo/issues/c1c3c5) [#f2f2f2](https://github.com/klbsjpolp/skip-bo/issues/f2f2f2)
+* **web:** add pure helpers for the card flip slab ([208eb37](https://github.com/klbsjpolp/skip-bo/commit/208eb377f6e7f2d2aa0737873209f69f11c396db))
+* **web:** fly a card that changes side as a slab ([282e66b](https://github.com/klbsjpolp/skip-bo/commit/282e66b1efa6654dd1aa344f182d8144ab15ff77))
+* **web:** turn a card going face down the other way ([cc5e579](https://github.com/klbsjpolp/skip-bo/commit/cc5e5792467390d27341d7d866f9ac5357bcdbc7))
+
+### Bug Fixes
+
+* **web:** clear iOS top blur only under a tall status bar ([e0efd98](https://github.com/klbsjpolp/skip-bo/commit/e0efd989f66b87b7618967a5afb7db6968fc99a2))
+* **web:** kill iOS 27 status-bar blur with a fixed strip ([8233297](https://github.com/klbsjpolp/skip-bo/commit/8233297bc9368ac35809df7880677ea8bcc38b72))
+* **web:** make the Remélange's face-down slabs right on origami and a11y ([ea1435a](https://github.com/klbsjpolp/skip-bo/commit/ea1435a5374e553be4cceb3d3c1d055ddc8c0c93))
+* **web:** reshuffle Picado card colours for contrast ([1f70d24](https://github.com/klbsjpolp/skip-bo/commit/1f70d24a8c9e0ae7a2cb2e25e47e127a6e25a3f9))
+* **web:** shuffle the Pioche once the last Retrait card has landed ([c85c273](https://github.com/klbsjpolp/skip-bo/commit/c85c273d348761d65258c3423e2fc55bfcc3ab8a))
+
 ## [2.19.3](https://github.com/klbsjpolp/skip-bo/compare/v2.19.2...v2.19.3) (2026-12-06)
 
 ### Bug Fixes
