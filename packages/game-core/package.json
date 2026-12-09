@@ -15,11 +15,11 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "immer": "^11.2.10"
+    "immer": "^11.2.14"
   },
   "devDependencies": {
     "@vitest/coverage-v8": "catalog:",
-    "vite": "^8.3.8",
+    "vite": "^8.4.1",
     "vitest": "catalog:"
   }
 }
