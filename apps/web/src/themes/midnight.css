@@ -54,7 +54,7 @@
   --victory-piece-4: #fff1c2;
   --victory-accent-opacity: 0.32;
   --victory-emblem-image: url('./textures/midnight-armillary.svg');
-  --victory-emblem-opacity: 0.9;
+  --victory-emblem-opacity: 0.7;
 
   /* Number-card text colors stay distinct between ranges */
   --skipbo-text: #fff5dc; /* cream so it reads over the compass rose */
