@@ -65,12 +65,13 @@ describe('ThemeSwitcher', () => {
     expect(within(menu).getByRole('menuitemradio', { name: 'Metro' }).getAttribute('aria-checked')).toBe('true');
     expect(within(menu).getByRole('menuitemradio', { name: 'Picado Nouveau' })).toBeTruthy();
     expect(within(menu).getByRole('menuitemradio', { name: 'Néon Amélioré' })).toBeTruthy();
+    expect(within(menu).getByRole('menuitemradio', { name: 'Rétro Amélioré' })).toBeTruthy();
     expect(othersToggle().getAttribute('aria-expanded')).toBe('false');
-    expect(queryThemeOption('Rétro')).toBeNull();
+    expect(queryThemeOption('Espace')).toBeNull();
 
     fireEvent.click(othersToggle());
     expect(othersToggle().getAttribute('aria-expanded')).toBe('true');
-    expect(within(othersGroup()).getByRole('menuitemradio', { name: 'Rétro' })).toBeTruthy();
+    expect(within(othersGroup()).getByRole('menuitemradio', { name: 'Espace' })).toBeTruthy();
     expect(within(othersGroup()).queryByRole('menuitemradio', { name: 'Metro' })).toBeNull();
 
     fireEvent.click(othersToggle());

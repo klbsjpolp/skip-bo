@@ -17,13 +17,13 @@ describe('splitThemesForMenu', () => {
   test('features the listed themes and any theme badged NEW', () => {
     const { featured, others } = splitThemesForMenu([
       { value: 'theme-metro', label: 'Metro', icon: 'Building2', status: null },
-      { value: 'theme-retro', label: 'Rétro', icon: 'Radio', status: 'NEW' },
+      { value: 'theme-cinema', label: 'Cinéma', icon: 'Film', status: 'NEW' },
       { value: 'theme-wool', label: 'Laine', icon: 'Spool', status: 'UPDATED' },
     ]);
 
     expect(FEATURED_THEMES.has('theme-metro')).toBe(true);
-    expect(FEATURED_THEMES.has('theme-retro')).toBe(false);
-    expect(featured.map((t) => t.value)).toEqual(['theme-metro', 'theme-retro']);
+    expect(FEATURED_THEMES.has('theme-cinema')).toBe(false);
+    expect(featured.map((t) => t.value)).toEqual(['theme-metro', 'theme-cinema']);
     expect(others.map((t) => t.value)).toEqual(['theme-wool']);
   });
 });
