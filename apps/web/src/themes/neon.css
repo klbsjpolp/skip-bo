@@ -53,8 +53,8 @@
   --victory-accent-opacity: 0.24;
   --victory-shine-opacity: 0.28;
 
-  --skipbo-text: hsl(60 100% 60%);
-  --skipbo-bg: var(--secondary);
+  --skipbo-text: #ffc7e3; /* pale core of the pink script tube */
+  --skipbo-bg: var(--card-front-color);
 
   /* === Card number colors: the pale hot core of each tube (9.5, 13.5 and
      16:1 on the panel); the glow around it is the tube colour itself. === */
@@ -290,48 +290,62 @@
       color: rgb(255 255 255 / 0.35);
     }
 
+    /* Skip-Bo: the motel's own sign — a pink script over NO / VACANCY, with
+       NO switched off: the wild card always has a room. The words are
+       generated content, so the DOM text and its accessible name stay. */
     &.skipbo-text {
-      --shadow-color: color-mix(in srgb, currentColor 80%, black);
-      /* VHS chromatic aberration: R (magenta) left, B (cyan) right, then neon glow */
-      text-shadow:
-        -2px 0 0 rgba(255, 0, 153, 0.85),
-        2px 0 0 rgba(0, 212, 255, 0.85),
-        0 0 2px var(--shadow-color),
-        0 0 4px var(--shadow-color),
-        0 0 8px var(--shadow-color);
+      @apply overflow-hidden;
+      text-shadow: none;
 
-      &:not(.selected) {
-        /* Outer and inner neon glow */
-        box-shadow:
-          0 0 12px var(--secondary),
-          /* magenta outer */ inset 0 0 14px rgba(0, 255, 136, 0.25); /* green inner */
+      .card-number {
+        @apply absolute inset-x-0 top-[24%] font-normal whitespace-nowrap -rotate-8;
+        font-family: 'Neonderthaw', cursive;
+        font-size: calc(var(--card-width) * 0.19);
+        line-height: 1;
+        text-shadow:
+          0 0 1px var(--neon-pink),
+          0 0 3px var(--neon-pink),
+          0 0 8px rgb(255 95 176 / 0.7),
+          0 0 16px rgb(255 95 176 / 0.35);
       }
 
-      /* Decorative animated neon gradient layer */
-      &::before {
-        @apply content-[''] absolute inset-[-6%] opacity-55 z-0;
-        border-radius: calc(var(--card-radius) + 8px);
-        background-image: linear-gradient(120deg, #ff0099 0%, #00ff88 40%, #0066ff 70%, #ff0099 100%);
-        background-size: 200% 200%;
-        filter: blur(8px) saturate(1.2);
-        animation: neonShift 6s linear infinite;
+      .card-inner::after,
+      .card-inner-2::after {
+        @apply absolute inset-x-0 text-center font-normal;
+        font-family: 'Tilt Neon', system-ui, sans-serif;
+        line-height: 1;
       }
 
-      /* Subtle scanlines for a retro-futuristic vibe */
-      &::after {
-        @apply content-[''] absolute inset-0 rounded-card pointer-events-none z-0;
-        background-image: repeating-linear-gradient(
-          to bottom,
-          rgba(255, 255, 255, 0.05) 0px,
-          rgba(255, 255, 255, 0.05) 1px,
-          transparent 2px,
-          transparent 4px
-        );
+      /* NO: an unlit tube, grey glass. */
+      .card-inner::after {
+        @apply content-['NO'] top-[56%];
+        font-size: calc(var(--card-width) * 0.14);
+        letter-spacing: 0.08em;
+        color: #4a4d54;
+        text-shadow: 0 1px 0 #000;
       }
 
-      /* Ensure content sits above the decorative layers */
-      > * {
-        @apply z-1;
+      /* VACANCY: lit in red neon. */
+      .card-inner-2::after {
+        @apply content-['VACANCY'] top-[71%];
+        font-size: calc(var(--card-width) * 0.15);
+        letter-spacing: 0.04em;
+        color: #ffb0a6;
+        text-shadow:
+          0 0 2px var(--neon-red),
+          0 0 6px rgb(255 75 58 / 0.7);
+      }
+
+      /* The script fills the face; the corner name only shows on a card
+         buried in a discard pile, where only the top strip is left. */
+      .card-corner-number {
+        @apply invisible font-normal;
+        font-family: 'Tilt Neon', system-ui, sans-serif;
+        text-shadow: 0 0 3px var(--neon-pink);
+      }
+
+      &:has(~ .card:not(.empty-card)) .card-corner-number {
+        @apply visible;
       }
     }
   }
