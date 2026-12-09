@@ -30,10 +30,11 @@
   --title-color: #e8c77a;
 
   /* === Card surface === */
-  --card-front-color: transparent; /* on-glass card surface */
-  --card-border-color: #5b6470;
-  --card-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
-  --card-radius: calc(var(--card-height) / 8);
+  /* Every pane is framed in lead. */
+  --card-front-color: var(--vitrail-lead);
+  --card-border-color: var(--vitrail-lead);
+  --card-shadow: 0 3px 8px rgb(0 0 0 / 0.5);
+  --card-radius: 3px;
   /* Side of a card turning over in flight: the lead came that frames the
      panel, in its weathered grey — the black of the lead itself is lost on
      the dark nave. */
@@ -60,9 +61,12 @@
   --victory-emblem-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><path fill='%23f3d488' d='M10 80 L90 80 L95 30 L75 50 L50 20 L25 50 L5 30 Z'/></svg>");
   --victory-emblem-opacity: 0.22;
 
-  --card-g1: hsl(158, 100%, 50%); /* 1‑4 */
-  --card-g2: hsl(0, 100%, 50%); /* 5‑8 */
-  --card-g3: hsl(270, 100%, 50%); /* 9‑12 */
+  /* === Card number colors (1–4, 5–8, 9–12) === */
+  /* Every digit is clear glass; the pane's colour changes per value instead.
+     Kept for the contract and anything that reads the range tokens. */
+  --card-g1: var(--vitrail-cream);
+  --card-g2: var(--vitrail-cream);
+  --card-g3: var(--vitrail-cream);
 
   /* controls for cracked glass overlay on card backs */
   --crack-width: 1px; /* thinner crack lines for subtlety */
@@ -84,6 +88,14 @@
   --vitrail-gold: #d9a441;
   --vitrail-gold-hi: #f2c94c;
   --vitrail-cream: #fff4dc;
+  /* Light coming through a pane from behind, brightest at the top corner. */
+  --vitrail-light: radial-gradient(ellipse 75% 55% at 22% 10%, rgb(255 255 255 / 0.24), transparent 65%);
+  /* Blown glass: seed bubbles and a streak, tiled over every pane. */
+  --vitrail-bubbles: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'><g fill='%23ffffff'><circle cx='6' cy='9' r='1.1' fill-opacity='0.16'/><circle cx='27' cy='5' r='0.7' fill-opacity='0.2'/><circle cx='33' cy='24' r='1.4' fill-opacity='0.12'/><circle cx='14' cy='31' r='0.8' fill-opacity='0.18'/><circle cx='22' cy='17' r='0.5' fill-opacity='0.22'/></g><path d='M2 36 Q16 30 38 34' stroke='%23ffffff' stroke-opacity='0.07' stroke-width='1.2' fill='none'/></svg>");
+  /* The lead networks, one per range, drawn over a 70×100 pane. */
+  --vitrail-lead-bars: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 70 100' preserveAspectRatio='none'><path d='M0 17H70M0 83H70' stroke='%231b1a1c' stroke-width='2.6'/></svg>");
+  --vitrail-lead-quarries: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 70 100' preserveAspectRatio='none'><path d='M-35 100L35 0M0 100L70 0M35 100L105 0M-35 0L35 100M0 0L70 100M35 0L105 100' stroke='%231b1a1c' stroke-width='2.4'/></svg>");
+  --vitrail-lead-medallion: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 70 100' preserveAspectRatio='none'><ellipse cx='35' cy='50' rx='27' ry='33' fill='none' stroke='%231b1a1c' stroke-width='2.6'/><path d='M0 0L14 24M70 0L56 24M0 100L14 76M70 100L56 76' stroke='%231b1a1c' stroke-width='2.4'/></svg>");
   /* Ashlar joints of the nave wall, tiled. */
   --vitrail-ashlar: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='60' viewBox='0 0 120 60'><path d='M0 0.5H120M0 30.5H120M0.5 0V30M60.5 30V60' stroke='%23ffffff' stroke-opacity='0.055' stroke-width='1' fill='none'/><path d='M0 1.5H120M0 31.5H120' stroke='%23000000' stroke-opacity='0.18' stroke-width='1'/></svg>");
 
@@ -143,65 +155,126 @@
     mask-image: radial-gradient(circle at 50% 50%, #000 0 30%, transparent 65%);
   }
 
-  .card {
-    @apply backdrop-blur-sm *:text-white;
-    @apply before:absolute before:inset-0 before:rounded-[inherit] before:bg-linear-to-t before:from-white/15 before:to-transparent;
+  /* === Card customizations === */
+  & .card {
+    @apply border-2 lg:border-3;
 
-    &[data-value='1'],
-    &[data-value='5'],
-    &[data-value='9'] {
-      background-color: hsl(from currentColor h s calc(l - 10) / 15%);
-    }
-
-    &[data-value='2'],
-    &[data-value='6'],
-    &[data-value='10'] {
-      background-color: hsl(from currentColor h s l / 15%);
-    }
-
-    &[data-value='3'],
-    &[data-value='7'],
-    &[data-value='11'] {
-      background-color: hsl(from currentColor h s calc(l + 10) / 15%);
-    }
-
-    &[data-value='4'],
-    &[data-value='8'],
-    &[data-value='12'] {
-      background-color: hsl(from currentColor h s calc(l + 20) / 15%);
-    }
-
-    &.empty-card {
-      @apply bg-transparent backdrop-blur-none before:invisible after:invisible border-white;
-    }
-
+    /* Number faces: a pane of deep blown glass, one colour per value, set in
+       lead. The colour is the solid background — what the readability spec
+       measures the digit against — and everything painted over it (the light
+       coming through, the bubbles, the lead network) stays off the digit. */
     &.normal-card {
-      /* Engraved/etched-into-glass effect for card numbers.
-        The glyph reads as frosted glass (translucent white body) carved into
-        the card surface: dark shadow on the top edge sells the recessed depth,
-        bright highlight on the bottom edge catches the light, and a soft glow
-        gives the milky scatter of etched glass.
-        Alpha is kept high enough that the glyph stays readable on its own —
-        so the readability contract (≥3:1) holds visually, not just in tests. */
-      > .card-number,
-      > .card-corner-number {
-        color: rgba(255, 255, 255, 0.78);
-        text-shadow:
-          0 -1px 1px rgba(0, 0, 0, 0.6),
-          0 1px 0 rgba(255, 255, 255, 0.9),
-          0 0 8px rgba(220, 235, 255, 0.55);
+      --vitrail-c: #9e1b32;
+      background-color: var(--vitrail-c);
+      background-image: var(--vitrail-light), var(--vitrail-bubbles), var(--vitrail-lead-net, none);
+      background-size:
+        100% 100%,
+        40px 40px,
+        100% 100%;
+      background-repeat: no-repeat, repeat, no-repeat;
+      /* The glass darkens where it meets the lead, which catches a little light. */
+      box-shadow:
+        inset 0 0 0 1px rgb(255 255 255 / 0.12),
+        inset 0 0 calc(var(--card-width) * 0.12) rgb(0 0 0 / 0.45),
+        var(--card-shadow);
+
+      /* Consecutive values never share a hue family, so a run on a build pile
+         reads as distinct panes. */
+      &[data-value='1'] {
+        --vitrail-c: #9e1b32; /* ruby */
+      }
+      &[data-value='2'] {
+        --vitrail-c: #1f4aa8; /* cobalt */
+      }
+      &[data-value='3'] {
+        --vitrail-c: #a86a0a; /* amber, the silver stain */
+      }
+      &[data-value='4'] {
+        --vitrail-c: #1b7a4a; /* emerald */
+      }
+      &[data-value='5'] {
+        --vitrail-c: #6b2f8f; /* manganese violet */
+      }
+      &[data-value='6'] {
+        --vitrail-c: #b4471a; /* flame orange */
+      }
+      &[data-value='7'] {
+        --vitrail-c: #0f6f86; /* turquoise */
+      }
+      &[data-value='8'] {
+        --vitrail-c: #a3266a; /* rose purple */
+      }
+      &[data-value='9'] {
+        --vitrail-c: #5c7a1e; /* moss green */
+      }
+      &[data-value='10'] {
+        --vitrail-c: #3a3a9e; /* indigo */
+      }
+      &[data-value='11'] {
+        --vitrail-c: #7d1f4f; /* garnet */
+      }
+      &[data-value='12'] {
+        --vitrail-c: #24578f; /* deep azure */
       }
 
-      /* Corner number sits right against the top edge of the card — its
-         own bright top highlight would draw a visible line along the very
-         edge, especially during the selected/deselected translateY
-         transition. Drop the top highlight on this one and rely on the
-         soft bottom shadow + halo to still read as raised. */
-      > .card-corner-number {
-        text-shadow:
-          0 1px 0 rgba(255, 255, 255, 0.7),
-          0 0 4px rgba(220, 235, 255, 0.45);
+      /* The lead network tells the three ranges apart without colour: two
+         cross-bars for 1–4, diamond quarries for 5–8, a medallion for 9–12. */
+      &.card-range-1 {
+        --vitrail-lead-net: var(--vitrail-lead-bars);
       }
+      &.card-range-2 {
+        --vitrail-lead-net: var(--vitrail-lead-quarries);
+      }
+      &.card-range-3 {
+        --vitrail-lead-net: var(--vitrail-lead-medallion);
+      }
+
+      /* A clear plate of the pane's own colour behind the digit, so no lead
+         and no bubble ever crosses it. */
+      .card-inner-2::before {
+        @apply content-[''] absolute pointer-events-none;
+        inset: 27% 17%;
+        border-radius: 46% / 40%;
+        background: var(--vitrail-c);
+        filter: blur(2px);
+      }
+
+      /* The digit is a piece of clear glass leaded into the pane. */
+      .card-number,
+      .card-corner-number {
+        color: var(--vitrail-cream);
+        font-family: 'Cinzel', Georgia, serif;
+        font-weight: 700;
+        paint-order: stroke fill;
+        -webkit-text-stroke: calc(var(--card-width) * 0.045) var(--vitrail-lead);
+      }
+
+      .card-number {
+        font-size: calc(var(--card-width) * 0.5);
+        text-shadow: 0 calc(var(--card-width) * 0.03) 0 var(--vitrail-lead);
+      }
+
+      &[data-value='10'],
+      &[data-value='11'],
+      &[data-value='12'] {
+        .card-number {
+          font-size: calc(var(--card-width) * 0.4);
+          letter-spacing: -0.04em;
+        }
+      }
+
+      .card-corner-number {
+        -webkit-text-stroke-width: 2px;
+        text-shadow: none;
+      }
+    }
+
+    /* Empty slots: an unglazed opening in the stone, outlined in worn lead. */
+    &.empty-card {
+      background: transparent;
+      border: 2px dashed rgb(154 149 138 / 0.55);
+      color: rgb(207 196 173 / 0.75);
+      box-shadow: none;
     }
 
     &.skipbo-text {
