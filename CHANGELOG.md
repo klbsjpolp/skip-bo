@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [2.21.0](https://github.com/klbsjpolp/skip-bo/compare/v2.20.3...v2.21.0) (2026-12-09)
+
+### Features
+
+* **web:** feature the Vitrail theme in the picker ([2ce5cfa](https://github.com/klbsjpolp/skip-bo/commit/2ce5cfa74a8c39af8263c219d8f255ca5b9d0078))
+* **web:** glaze every Vitrail card as a leaded window ([b7e494b](https://github.com/klbsjpolp/skip-bo/commit/b7e494bf5cc19086dbf8c8e4124086d97c7ec80e))
+* **web:** load Uncial Antiqua for the stained-glass theme ([cbc1bd9](https://github.com/klbsjpolp/skip-bo/commit/cbc1bd9dda18f54876317b144aefaadb99322154))
+* **web:** paint card faces as leaded glass panels ([6533a23](https://github.com/klbsjpolp/skip-bo/commit/6533a2396bc5be5fae2607b8380d3179335d1a6a))
+* **web:** restyle Verre as a cathedral nave ([8ced45f](https://github.com/klbsjpolp/skip-bo/commit/8ced45fd64a682848d06f7c33f62ff56a3346b0d))
+
 ## [2.20.3](https://github.com/klbsjpolp/skip-bo/compare/v2.20.2...v2.20.3) (2026-12-09)
 
 ### Bug Fixes
