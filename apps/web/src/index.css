@@ -46,7 +46,7 @@
 @import './themes/paper.css';
 @import './themes/picado.css';
 @import './themes/rainbow.css';
-@import './themes/retro.css' layer(components);
+@import './themes/retro.css';
 @import './themes/retro-space.css';
 @import './themes/rummy.css';
 @import './themes/steampunk.css';
