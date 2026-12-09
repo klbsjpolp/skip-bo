@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <!-- Minuit victory emblem: a brass armillary sphere on its stand -->
+  <defs>
+    <linearGradient id="brass" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff1c2"/>
+      <stop offset=".5" stop-color="#e3b66b"/>
+      <stop offset="1" stop-color="#9a6a2e"/>
+    </linearGradient>
+    <radialGradient id="earth" cx="38%" cy="34%" r="70%">
+      <stop offset="0" stop-color="#c7d2fe"/>
+      <stop offset=".6" stop-color="#6d7fd8"/>
+      <stop offset="1" stop-color="#1e2a6b"/>
+    </radialGradient>
+  </defs>
+  <!-- stand -->
+  <path d="M100 160 V172" stroke="url(#brass)" stroke-width="6"/>
+  <path d="M70 186 C78 174 122 174 130 186 Z" fill="url(#brass)"/>
+  <rect x="62" y="184" width="76" height="7" rx="3" fill="url(#brass)"/>
+  <!-- horizon ring and its supports -->
+  <path d="M28 96 L48 170 M172 96 L152 170" stroke="url(#brass)" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M48 170 C70 162 130 162 152 170" fill="none" stroke="url(#brass)" stroke-width="3.5"/>
+  <g fill="none" stroke-linecap="round">
+    <!-- back halves first -->
+    <ellipse cx="100" cy="96" rx="72" ry="16" stroke="#e3b66b" stroke-opacity=".5" stroke-width="2"/>
+    <!-- colures (meridian rings) -->
+    <circle cx="100" cy="96" r="72" stroke="url(#brass)" stroke-width="5"/>
+    <ellipse cx="100" cy="96" rx="26" ry="72" transform="rotate(-23 100 96)" stroke="url(#brass)" stroke-width="2.6"/>
+    <!-- equator and tropics, tilted with the axis -->
+    <ellipse cx="100" cy="96" rx="70" ry="20" transform="rotate(-23 100 96)" stroke="#f4dca0" stroke-width="2.4"/>
+    <ellipse cx="100" cy="72" rx="62" ry="16" transform="rotate(-23 100 96)" stroke="#f4dca0" stroke-opacity=".75" stroke-width="1.6"/>
+    <ellipse cx="100" cy="120" rx="62" ry="16" transform="rotate(-23 100 96)" stroke="#f4dca0" stroke-opacity=".75" stroke-width="1.6"/>
+    <!-- ecliptic band, the zodiac, with sign divisions -->
+    <ellipse cx="100" cy="96" rx="71" ry="24" transform="rotate(8 100 96)" stroke="url(#brass)" stroke-width="7"/>
+    <ellipse cx="100" cy="96" rx="71" ry="24" transform="rotate(8 100 96)" stroke="#6b4720" stroke-width="7" stroke-linecap="butt" stroke-dasharray="1.2 30.3" stroke-opacity=".7"/>
+    <!-- horizon ring, front -->
+    <path d="M28 96 A72 16 0 0 0 172 96" stroke="url(#brass)" stroke-width="4"/>
+    <!-- polar axis -->
+    <path d="M71.9 29.7 L128.1 162.3" stroke="url(#brass)" stroke-width="2.6"/>
+  </g>
+  <!-- earth at the centre and the pole caps -->
+  <circle cx="100" cy="96" r="13" fill="url(#earth)" stroke="#f4dca0" stroke-width="1.4"/>
+  <circle cx="71.9" cy="29.7" r="4.5" fill="url(#brass)"/>
+  <circle cx="128.1" cy="162.3" r="4" fill="url(#brass)"/>
+  <!-- Polaris above the north pole -->
+  <path transform="translate(64 12) scale(.8)" d="M0-10C1.5-3 3-1.5 10 0C3 1.5 1.5 3 0 10C-1.5 3-3 1.5-10 0C-3-1.5-1.5-3 0-10Z" fill="#fff1c2"/>
+</svg>

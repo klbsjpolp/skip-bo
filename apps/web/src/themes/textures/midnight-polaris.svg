@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 70 100">
+  <!-- Minuit Skip-Bo face: a celestial compass rose under Polaris, the star every chart turns around.
+       The top band stays clear for the corner label. -->
+  <defs>
+    <radialGradient id="halo" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#f7d99d" stop-opacity=".22"/>
+      <stop offset="1" stop-color="#f7d99d" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#fff1c2" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#fff1c2" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="35" cy="60" r="32" fill="url(#halo)"/>
+  <!-- declination circles and hour lines around the pole -->
+  <g fill="none" stroke="#c7d2fe" stroke-opacity=".32" stroke-width=".45">
+    <circle cx="35" cy="60" r="28"/>
+    <circle cx="35" cy="60" r="20"/>
+    <circle cx="35" cy="60" r="11"/>
+    <path d="M35 32V88M7 60H63M15.2 40.2L54.8 79.8M54.8 40.2L15.2 79.8"/>
+  </g>
+  <circle cx="35" cy="60" r="28" fill="none" stroke="#e3b66b" stroke-opacity=".55" stroke-width=".7" stroke-dasharray=".6 2.33"/>
+  <!-- eight-point rose: cardinal points long, ordinal points short, each half lit -->
+  <g stroke="#e3b66b" stroke-opacity=".5" stroke-width=".3" stroke-linejoin="round">
+    <path fill="#9a6a2e" fill-opacity=".55" d="M35 60L45 50L35 47ZM35 60L45 70L48 60ZM35 60L25 70L35 73ZM35 60L25 50L22 60Z"/>
+    <path fill="#f4dca0" fill-opacity=".55" d="M35 60L25 50L35 47ZM35 60L45 50L48 60ZM35 60L45 70L35 73ZM35 60L25 70L22 60Z"/>
+    <path fill="#e3b66b" fill-opacity=".7" d="M35 60L32 57L35 33ZM35 60L38 63L35 87ZM35 60L38 57L62 60ZM35 60L32 63L8 60Z"/>
+    <path fill="#fff1c2" fill-opacity=".8" d="M35 60L38 57L35 33ZM35 60L32 63L35 87ZM35 60L38 63L62 60ZM35 60L32 57L8 60Z"/>
+  </g>
+  <!-- Polaris just past the north point, the Little Dipper's handle trailing off it -->
+  <path d="M35 25.5L28.6 23.6L23.4 25.4L18.8 22.4" fill="none" stroke="#c7d2fe" stroke-opacity=".45" stroke-width=".4"/>
+  <circle cx="28.6" cy="23.6" r=".55" fill="#fff5dc"/>
+  <circle cx="23.4" cy="25.4" r=".55" fill="#fff5dc"/>
+  <circle cx="18.8" cy="22.4" r=".7" fill="#fff5dc"/>
+  <circle cx="35" cy="25.5" r="5" fill="url(#glow)"/>
+  <path transform="translate(35 25.5) scale(.45)" d="M0-10C1.2-2.4 2.4-1.2 10 0C2.4 1.2 1.2 2.4 0 10C-1.2 2.4-2.4 1.2-10 0C-2.4-1.2-1.2-2.4 0-10Z" fill="#fff5dc"/>
+</svg>
