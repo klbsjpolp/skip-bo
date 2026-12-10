@@ -362,7 +362,10 @@
         text-shadow: 0 0 3px var(--neon-pink);
       }
 
-      &:has(~ .card:not(.empty-card)) .card-corner-number {
+      /* A morph layer is followed by its sibling layer in `.card-morph-wrapper`,
+         not by a card on top of it: the Skip-Bo face turning into its value on
+         a build pile is not buried, and must not show its corner name. */
+      &:not(.card-morph-layer):has(~ .card:not(.empty-card)) .card-corner-number {
         @apply visible;
       }
     }
