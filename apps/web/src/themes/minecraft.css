@@ -48,7 +48,10 @@
   --card-g2: #c92b1a; /* 5‑8 */
   --card-g3: #1d4ed8; /* 9‑12 */
 
-  --selected-border-color: #9adf5a; /* bright grassy highlight */
+  --selected-border-color: #9adf5a; /* bright grassy highlight (drop targets) */
+  /* The selected card wears the hotbar's selection frame: a thick light
+     square between two black lines, no glow. */
+  --selected-shadow: 0 0 0 3px #f4f4f4, 0 0 0 5px #1a1a1a, 4px 6px 0 5px rgb(0 0 0 / 0.25);
   --victory-border: #9adf5a;
   --victory-accent: #37ceff;
   --victory-badge-bg: color-mix(in srgb, #2f2418 78%, #9adf5a 22%);
@@ -246,7 +249,8 @@
   }
 
   .player-area {
-    --minecraft-active-border-tile-size: 5px;
+    /* Two 5px emerald pixels per tile: the border reads as a row of blocks. */
+    --minecraft-active-border-tile-size: 10px;
     --minecraft-active-border-width: 5px;
   }
 
@@ -263,7 +267,10 @@
     box-sizing: border-box;
     pointer-events: none;
     border: var(--minecraft-active-border-width) solid transparent;
-    background-image: url('./textures/grass.webp'), url('./textures/netherite.webp');
+    /* Emerald frame for the player whose turn it is: bright enough to find
+       at a glance on grass, where the old netherite (dark grey) all but
+       disappeared. A checker of two greens keeps it pixel-made. */
+    background-image: url('./textures/grass.webp'), repeating-conic-gradient(#2ee27a 0 25%, #12a24c 0 50%);
     background-origin: border-box, border-box;
     background-clip: padding-box, border-box;
     background-repeat: repeat, repeat;
@@ -273,6 +280,7 @@
     image-rendering: pixelated;
     box-shadow:
       inset 0 0 0 2px rgba(0, 0, 0, 0.55),
+      0 0 0 2px #0b4d25,
       5px 5px 0 rgba(0, 0, 0, 0.28);
     opacity: 0;
     transition: opacity 0.6s;
@@ -456,6 +464,52 @@
 
   .dialog-close {
     @apply size-7;
+  }
+
+  .card.selected {
+    border-color: #1a1a1a;
+  }
+
+  /* Dialogs as the game's menus: a light grey bevelled panel with dark
+     text, sections sunk into it like inventory slots, stone-grey buttons
+     with white text. Tokens are re-pointed at the --color-* level: those
+     are what the utilities read, resolved once on :root otherwise. */
+  [role='dialog'] {
+    --color-foreground: #3f3f3f;
+    --color-muted-foreground: #333333;
+    --color-secondary: #a0a0a0;
+    --color-secondary-foreground: #1a1a1a;
+    --color-background: #5f5f5f;
+    --color-primary: #474747;
+    --color-border: #1a1a1a;
+    --color-input: #4a4a4a;
+    --color-input-foreground: #ffffff;
+    --color-title: #3f3f3f;
+    color: #3f3f3f;
+    background-color: #c6c6c6;
+    backdrop-filter: none;
+    border: 2px solid #1a1a1a;
+    box-shadow:
+      inset 3px 3px 0 #ffffff,
+      inset -3px -3px 0 #555555,
+      6px 6px 0 rgb(0 0 0 / 0.35);
+
+    h1,
+    h2 {
+      text-shadow: none;
+    }
+
+    section {
+      --color-title: #1a1a1a;
+      border: 0;
+      box-shadow:
+        inset 2px 2px 0 #373737,
+        inset -2px -2px 0 #ffffff;
+    }
+
+    button {
+      color: #ffffff;
+    }
   }
 
   /* Turn prompt and headings carry the game's drop shadow too. */
