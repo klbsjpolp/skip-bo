@@ -39,7 +39,9 @@
     --card-thickness: 4px;
   }
   --card-back-color: #8c8c8c; /* stone base color (not really visible with texture) */
-  --minecraft-text-outline: #ccc;
+  /* Drop shadow under text, offset down-right as in the game's own UI text. */
+  --minecraft-text-shadow-color: #3f3f3f;
+  --minecraft-button-outline: #1a1a1a;
 
   /* card color groups keep vibrant, slightly gamey colors */
   --card-g1: #2e8b0e; /* 1‑4 */
@@ -61,8 +63,10 @@
   /* Global background — repeating dirt texture (SVG + noise) */
   body {
     position: relative;
-    font-family: 'Monaco', monospace;
-    letter-spacing: 0.01em;
+    font-family: 'Tiny5', 'Monaco', monospace;
+    /* Tiny5 has one weight: a synthesised bold smears its pixel grid. */
+    font-synthesis: none;
+    letter-spacing: 0.02em;
     text-transform: none;
     background-image: url('./textures/dirt.webp');
     background-size: 80px 80px;
@@ -170,9 +174,12 @@
     will-change: transform, opacity;
   }
 
+  /* Particles over the play areas drift at the pace of the background ones
+     (tens of seconds, not 5-8s) and dimmer: they sat right where the player
+     is thinking, and their fast motion pulled the eye off the cards. */
   .player-area .bg-layer::before,
   .center-area .bg-layer::before {
-    opacity: 0.94;
+    opacity: 0.7;
     background-image:
       linear-gradient(#9adf5a, #9adf5a), linear-gradient(#9adf5a, #9adf5a), linear-gradient(#9adf5a, #9adf5a),
       linear-gradient(#ff5a58, #ff5a58), linear-gradient(#ff5a58, #ff5a58), linear-gradient(#c974ff, #c974ff),
@@ -196,7 +203,7 @@
       44% 16%,
       58% 62%,
       90% 48%;
-    animation: minecraftAmbientDriftNear 5s linear infinite;
+    animation: minecraftAmbientDriftNear 40s linear infinite;
     @variant motion-reduce {
       animation: none;
     }
@@ -204,7 +211,7 @@
 
   .player-area .bg-layer::after,
   .center-area .bg-layer::after {
-    opacity: 0.92;
+    opacity: 0.6;
     background-image:
       linear-gradient(#9adf5a, #9adf5a), linear-gradient(#9adf5a, #9adf5a), linear-gradient(#ff5a58, #ff5a58),
       linear-gradient(#ff5a58, #ff5a58), linear-gradient(#c974ff, #c974ff), linear-gradient(#c974ff, #c974ff),
@@ -228,7 +235,7 @@
       82% 28%,
       94% 10%,
       62% 8%;
-    animation: minecraftAmbientDriftFar 8s linear infinite reverse;
+    animation: minecraftAmbientDriftFar 56s linear infinite reverse;
     @variant motion-reduce {
       animation: none;
     }
@@ -272,11 +279,16 @@
   }
 
   /* Empty spots — wood plank texture */
+  /* "Vide" is carved into the planks, dark and small, so an empty slot
+     recedes behind the cards instead of reading like one. */
   .card.empty-card {
     background-image: url('./textures/wood.webp');
     background-size: 80px 80px;
     background-repeat: repeat;
     opacity: 1;
+    font-size: var(--text-base);
+    color: rgb(43 29 14 / 0.6);
+    text-shadow: 0 1px 0 rgb(255 255 255 / 0.18);
   }
 
   /* Card backs — stone texture with a diamond sword overlay */
@@ -290,16 +302,28 @@
         display: none;
       }
 
+      /* Card values in Press Start 2P: its digits are drawn on an 8px grid,
+         so sizes are whole multiples of 8 and every glyph pixel lands on a
+         screen pixel. (Tiny5's thin digits blurred at card size: 9 read as
+         3.) The widest value, 12, is 2em: 32px on the 46px card, 48px on
+         the 70px one. */
       > span {
-        text-shadow:
-          1px 0 0 var(--minecraft-text-outline),
-          -1px 0 0 var(--minecraft-text-outline),
-          0 1px 0 var(--minecraft-text-outline),
-          0 -1px 0 var(--minecraft-text-outline),
-          1px 1px 0 var(--minecraft-text-outline),
-          -1px 1px 0 var(--minecraft-text-outline),
-          1px -1px 0 var(--minecraft-text-outline),
-          -1px -1px 0 var(--minecraft-text-outline);
+        font-family: 'Press Start 2P', 'Monaco', monospace;
+        font-weight: 400;
+        /* The game's text shadow: the glyph again, a quarter as bright, one
+           font pixel (1/8 em) down and right. */
+        text-shadow: 0.125em 0.125em 0 color-mix(in srgb, currentColor 25%, black);
+      }
+
+      .card-number {
+        font-size: 16px;
+        @variant lg {
+          font-size: 24px;
+        }
+      }
+
+      .card-corner-number {
+        font-size: 8px;
       }
     }
 
@@ -324,6 +348,35 @@
 
       .card-number {
         visibility: hidden;
+      }
+
+      /* Enchantment glint: a violet sheen sweeping across the wild card.
+         A pseudo three cards wide, moved by transform only (no repaint),
+         clipped by `.card-inner-2`'s overflow and lit over the diamond. */
+      .card-inner-2 {
+        z-index: 2;
+        pointer-events: none;
+
+        &::before {
+          content: '';
+          position: absolute;
+          inset: 0 auto 0 -200%;
+          width: 300%;
+          background-image: linear-gradient(
+            115deg,
+            transparent 30%,
+            rgb(160 80 255 / 0.3) 42%,
+            rgb(215 165 255 / 0.45) 50%,
+            rgb(160 80 255 / 0.3) 58%,
+            transparent 70%
+          );
+          mix-blend-mode: screen;
+          animation: minecraftEnchantGlint 3.2s linear infinite;
+          @variant motion-reduce {
+            animation: none;
+            opacity: 0;
+          }
+        }
       }
     }
 
@@ -399,6 +452,54 @@
 
   .dialog-close {
     @apply size-7;
+  }
+
+  /* Turn prompt and headings carry the game's drop shadow too. */
+  [data-testid='game-message'],
+  h1,
+  h2 {
+    text-shadow: 0.1em 0.1em 0 var(--minecraft-text-shadow-color);
+  }
+
+  /* Bevelled buttons, as in the game's menus: a black outline, a light
+     top-left edge and a dark bottom-right one. Hover lights the outline,
+     pressing (or a selected toggle) flips the bevel. Only buttons that paint
+     a surface: ghost and link buttons stay flat. The focus ring is a
+     box-shadow too, so its variables lead the list to keep it. */
+  button:is(
+    [class~='bg-primary'],
+    [class~='bg-secondary'],
+    [class~='bg-destructive'],
+    [class~='bg-background'],
+    [class~='bg-background/90'],
+    [class~='bg-input/75']
+  ) {
+    --minecraft-bevel: inset 2px 2px 0 rgb(255 255 255 / 0.22), inset -2px -3px 0 rgb(0 0 0 / 0.35);
+    border: 2px solid var(--minecraft-button-outline);
+    text-shadow: 1px 1px 0 var(--minecraft-text-shadow-color);
+    box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--minecraft-bevel);
+
+    &:hover:not(:disabled) {
+      border-color: #f4f4f4;
+    }
+
+    &:active:not(:disabled),
+    &[aria-pressed='true'],
+    &[aria-expanded='true'] {
+      --minecraft-bevel: inset 2px 3px 0 rgb(0 0 0 / 0.4), inset -2px -2px 0 rgb(255 255 255 / 0.12);
+    }
+  }
+}
+
+/* Sweep across in the first half, then rest off the card so the glint
+   reads as a periodic shimmer rather than a scrolling band. */
+@keyframes minecraftEnchantGlint {
+  0% {
+    transform: translateX(-10%);
+  }
+  55%,
+  100% {
+    transform: translateX(76%);
   }
 }
 

@@ -413,7 +413,7 @@ Each theme can declare additional tokens that are only read inside its own block
 | ----------------- | ----------------- | ----------------------------------------------------------------------- |
 | `--vitrail-*`     | `glass.css`       | stone, lead, gold, glass colour and textures of the stained-glass theme |
 | `--retro-space-*` | `retro-space.css` | corner-number positioning, font sizing                                  |
-| `--minecraft-*`   | `minecraft.css`   | dirt/grass texture tuning                                               |
+| `--minecraft-*`   | `minecraft.css`   | border texture tuning, text drop shadow, button outline and bevel       |
 | `--rainbow-*`     | `rainbow.css`     | per-card-value rainbow stops                                            |
 | `--steampunk-*`   | `steampunk.css`   | brass/copper accent stops                                               |
 | `--neon-*`        | `neon.css`        | gas colours, rivets, tube and pictogram                                 |
