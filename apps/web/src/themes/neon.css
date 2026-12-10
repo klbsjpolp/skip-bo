@@ -6,7 +6,8 @@
    Each card is a black-painted sign panel in an aluminium channel, its number
    a bent glass tube — red neon for 1–4, argon blue for 5–8, green for 9–12 —
    with a small sign pictogram per value in the corner. The card back is the
-   same sign by day: green enamelled sheet metal, its tubes switched off. */
+   same sign by day: green enamelled sheet metal, its tubes switched off —
+   though now and then they strike and light up for a moment. */
 
 .theme-neon {
   /* === Core color scheme === */
@@ -299,6 +300,24 @@
       }
     }
 
+    /* Back: the sign by day, but now and then its tubes strike — a stutter,
+       a second lit, then off again. The lit sign is a layer over the dark
+       one. Like Rainbow's lightning, every back shares one rhythm (the whole
+       sign switches on at once), and the negative delay brings the first
+       strike a few seconds after load. */
+    .back::after {
+      @apply content-[''] absolute inset-0 pointer-events-none opacity-0;
+      border-radius: inherit;
+      background-image: url('./textures/neon/card-back-lit.svg');
+      background-size: 100% 100%;
+      background-repeat: no-repeat;
+      animation: neon-back-blink 20s linear infinite;
+      animation-delay: -17s;
+      @variant motion-reduce {
+        animation: none;
+      }
+    }
+
     /* Empty slots: chalked outline on the cabinet. */
     &.empty-card {
       @apply bg-transparent shadow-none;
@@ -371,6 +390,13 @@
     }
   }
 
+  /* A card in flight keeps its back dark: nothing in a flying face may ask
+     the compositor for a layer of its own (see `animated-card` in
+     styles/card.css). */
+  & .animated-card .card .back::after {
+    animation: none;
+  }
+
   /* === Victory === */
   /* The winner's tube burns green and steady: no more worn flicker. */
   .player-area.winner::after {
@@ -421,6 +447,33 @@
   }
   60%,
   100% {
+    opacity: 1;
+  }
+}
+
+/* A card back's tubes: off almost all the time; once a cycle they strike
+   with a stutter, hold for about a second, and go out. */
+@keyframes neon-back-blink {
+  0%,
+  92%,
+  99%,
+  100% {
+    opacity: 0;
+  }
+  92.6% {
+    opacity: 0.9;
+  }
+  93.1% {
+    opacity: 0.1;
+  }
+  93.7% {
+    opacity: 1;
+  }
+  94.2% {
+    opacity: 0.3;
+  }
+  94.8%,
+  98% {
     opacity: 1;
   }
 }

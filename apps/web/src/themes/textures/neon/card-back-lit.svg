@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 70 100" preserveAspectRatio="none">
+  <defs>
+    <radialGradient id="star-spill" cx="35" cy="31" r="22" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffc23d" stop-opacity=".28"/>
+      <stop offset="1" stop-color="#ffc23d" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="arrow-spill" cx="37" cy="64" r="26" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ff5fb0" stop-opacity=".24"/>
+      <stop offset="1" stop-color="#ff5fb0" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect x="6.5" y="6.5" width="57" height="87" rx="1.5" fill="url(#star-spill)"/>
+  <rect x="6.5" y="6.5" width="57" height="87" rx="1.5" fill="url(#arrow-spill)"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M35 18 L38.6 27 L48 27.6 L40.8 33.4 L43.2 42.6 L35 37.4 L26.8 42.6 L29.2 33.4 L22 27.6 L31.4 27 Z" stroke="#ffc23d" stroke-opacity=".25" stroke-width="7"/>
+    <path d="M35 18 L38.6 27 L48 27.6 L40.8 33.4 L43.2 42.6 L35 37.4 L26.8 42.6 L29.2 33.4 L22 27.6 L31.4 27 Z" stroke="#ffc23d" stroke-width="3"/>
+    <path d="M35 18 L38.6 27 L48 27.6 L40.8 33.4 L43.2 42.6 L35 37.4 L26.8 42.6 L29.2 33.4 L22 27.6 L31.4 27 Z" stroke="#fff4d6" stroke-width="1.2"/>
+  </g>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M16 56 H50 V50 L59 62 L50 74 V68 H22 V82" stroke="#ff5fb0" stroke-opacity=".25" stroke-width="7"/>
+    <path d="M16 56 H50 V50 L59 62 L50 74 V68 H22 V82" stroke="#ff5fb0" stroke-width="3"/>
+    <path d="M16 56 H50 V50 L59 62 L50 74 V68 H22 V82" stroke="#ffe0ef" stroke-width="1.2"/>
+  </g>
+  <circle cx="16" cy="56" r="1.6" fill="#3a3d42"/><circle cx="22" cy="82" r="1.6" fill="#3a3d42"/>
+</svg>
