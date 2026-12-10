@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [2.25.0](https://github.com/klbsjpolp/skip-bo/compare/v2.24.1...v2.25.0) (2026-12-10)
+
+### Features
+
+* **neon:** card-back tubes strike and light up now and then ([da2a33d](https://github.com/klbsjpolp/skip-bo/commit/da2a33d7f64b30dd7949e6c26ce7d5a7ed87a236))
+* **neon:** keep card backs dark in flight ([0fbd105](https://github.com/klbsjpolp/skip-bo/commit/0fbd105ced15029995b5d0f75b7c4d0f62241c80))
+* **neon:** keep card-back tubes blinking in flight ([6612f16](https://github.com/klbsjpolp/skip-bo/commit/6612f16ccfc0721c38dbb9bf06d4092a541334e7))
+* **neon:** stagger card-back strikes per slot, unevenly ([c501a6d](https://github.com/klbsjpolp/skip-bo/commit/c501a6db48a6299fd2c24c885c811c3ea17f01bc))
+
+### Bug Fixes
+
+* **neon:** hide Skip-Bo corner name during build-pile morph ([e27c6a1](https://github.com/klbsjpolp/skip-bo/commit/e27c6a1d9a564cedac1d67a1e7398e71da2e2e08))
+
 ## [2.24.1](https://github.com/klbsjpolp/skip-bo/compare/v2.24.0...v2.24.1) (2026-12-10)
 
 ## [2.24.0](https://github.com/klbsjpolp/skip-bo/compare/v2.23.2...v2.24.0) (2026-12-09)
