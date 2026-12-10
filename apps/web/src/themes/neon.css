@@ -390,6 +390,13 @@
     }
   }
 
+  /* A card in flight keeps its back dark: nothing in a flying face may ask
+     the compositor for a layer of its own (see `animated-card` in
+     styles/card.css). */
+  & .animated-card .card .back::after {
+    animation: none;
+  }
+
   /* === Victory === */
   /* The winner's tube burns green and steady: no more worn flicker. */
   .player-area.winner::after {
