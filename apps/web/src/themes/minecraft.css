@@ -180,6 +180,8 @@
   .player-area .bg-layer::before,
   .center-area .bg-layer::before {
     opacity: 0.7;
+    /* The drift keyframes set opacity themselves; this scales their peak. */
+    --minecraft-particle-peak: 0.7;
     background-image:
       linear-gradient(#9adf5a, #9adf5a), linear-gradient(#9adf5a, #9adf5a), linear-gradient(#9adf5a, #9adf5a),
       linear-gradient(#ff5a58, #ff5a58), linear-gradient(#ff5a58, #ff5a58), linear-gradient(#c974ff, #c974ff),
@@ -212,6 +214,8 @@
   .player-area .bg-layer::after,
   .center-area .bg-layer::after {
     opacity: 0.6;
+    /* The drift keyframes set opacity themselves; this scales their peak. */
+    --minecraft-particle-peak: 0.6;
     background-image:
       linear-gradient(#9adf5a, #9adf5a), linear-gradient(#9adf5a, #9adf5a), linear-gradient(#ff5a58, #ff5a58),
       linear-gradient(#ff5a58, #ff5a58), linear-gradient(#c974ff, #c974ff), linear-gradient(#c974ff, #c974ff),
@@ -509,17 +513,17 @@
     transform: translate3d(0, 0, 0);
   }
   10% {
-    opacity: 0.5;
+    opacity: calc(0.5 * var(--minecraft-particle-peak, 1));
     transform: translate3d(0, 0, 0);
   }
   35% {
-    opacity: 1;
+    opacity: calc(1 * var(--minecraft-particle-peak, 1));
   }
   50% {
     transform: translate3d(-32px, 18px, 0);
   }
   90% {
-    opacity: 0.5;
+    opacity: calc(0.5 * var(--minecraft-particle-peak, 1));
     transform: translate3d(-64px, 36px, 0);
   }
   100% {
@@ -534,17 +538,17 @@
     transform: translate3d(0, 0, 0);
   }
   10% {
-    opacity: 0.4;
+    opacity: calc(0.4 * var(--minecraft-particle-peak, 1));
     transform: translate3d(0, 0, 0);
   }
   40% {
-    opacity: 0.8;
+    opacity: calc(0.8 * var(--minecraft-particle-peak, 1));
   }
   50% {
     transform: translate3d(24px, -20px, 0);
   }
   90% {
-    opacity: 0.4;
+    opacity: calc(0.4 * var(--minecraft-particle-peak, 1));
     transform: translate3d(48px, -40px, 0);
   }
   100% {
