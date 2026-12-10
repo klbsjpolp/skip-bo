@@ -302,9 +302,10 @@
 
     /* Back: the sign by day, but now and then its tubes strike — a stutter,
        a second lit, then off again. The lit sign is a layer over the dark
-       one. Like Rainbow's lightning, every back shares one rhythm (the whole
-       sign switches on at once), and the negative delay brings the first
-       strike a few seconds after load. */
+       one. Like Rainbow's lightning, the cycle is 20s and the negative delay
+       brings the first strike a few seconds after load; each hand slot, the
+       stock pile and the deck then strike at their own, unevenly spaced
+       moments (see the delays below). */
     .back::after {
       @apply content-[''] absolute inset-0 pointer-events-none opacity-0;
       border-radius: inherit;
@@ -388,6 +389,30 @@
         @apply visible;
       }
     }
+  }
+
+  /* Card backs strike one at a time, at uneven moments of the 20s cycle so
+     no rhythm shows. A strike starts 18.4s into the cycle, so a delay of D
+     lights the back at 18.4s + D (mod 20s) after load: slot 1 at 1.4s, slot 3
+     at 4.3s, the stock pile at 6.9s, slot 2 at 9.1s, slot 5 at 12s, slot 4 at
+     16.2s, the deck at 18.6s. */
+  & .hand-area > .card-holder:nth-child(2) .card .back::after {
+    animation-delay: -9.3s;
+  }
+  & .hand-area > .card-holder:nth-child(3) .card .back::after {
+    animation-delay: -14.1s;
+  }
+  & .hand-area > .card-holder:nth-child(4) .card .back::after {
+    animation-delay: -2.2s;
+  }
+  & .hand-area > .card-holder:nth-child(5) .card .back::after {
+    animation-delay: -6.4s;
+  }
+  & .stock-pile .card .back::after {
+    animation-delay: -11.5s;
+  }
+  & .deck .card .back::after {
+    animation-delay: -19.8s;
   }
 
   /* A card in flight keeps its back dark: nothing in a flying face may ask
