@@ -38,7 +38,7 @@
   @variant lg {
     --card-thickness: 4px;
   }
-  --card-back-color: #8c8c8c; /* stone base color (not really visible with texture) */
+  --card-back-color: #8c8c8c; /* cobblestone base color (not really visible with texture) */
   /* Drop shadow under text, offset down-right as in the game's own UI text. */
   --minecraft-text-shadow-color: #3f3f3f;
   --minecraft-button-outline: #1a1a1a;
@@ -291,10 +291,10 @@
     text-shadow: 0 1px 0 rgb(255 255 255 / 0.18);
   }
 
-  /* Card backs — stone texture with a diamond sword overlay */
+  /* Card faces on smooth stone, so values read against a quiet surface; backs on cobblestone with a diamond sword overlay */
   .card {
     &.normal-card {
-      background-image: url('./textures/cobblestone.webp');
+      background-image: url('./textures/stone.webp');
       background-size: 80px 80px;
       background-repeat: repeat;
 
@@ -381,7 +381,7 @@
     }
 
     .back {
-      background-image: url('./textures/stone.webp');
+      background-image: url('./textures/cobblestone.webp');
       background-size: 80px 80px;
       background-repeat: repeat;
 
