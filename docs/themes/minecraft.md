@@ -16,7 +16,7 @@
 ## Palette & Typography
 
 - Earthy pixel palette: dark brown `#3d2e1e`, gray `#8c8c8c`, white `#e6e6e6`, neon green `#9adf5a`, cyan `#37ceff`.
-- Card front `#e5e5e5`, card back `#8c8c8c` (overridden by stone texture).
+- Card front `#e5e5e5`, card back `#8c8c8c` (both overridden by textures).
 - Typography: two pixel fonts (Google Fonts, OFL). **Tiny5** for all UI text, with `font-synthesis: none` (one weight; a synthesised bold smears its pixel grid). **Press Start 2P** for card values only, at multiples of its 8px grid (16px on the phone card, 24px on desktop, 8px corners) so its pixels land on screen pixels: Tiny5's thin digits blurred at card size (9 read as 3), and Pixelify Sans, tried first, drew 2 like 8.
 - Text carries the game's drop shadow: the glyph again a quarter as bright, one font pixel down and right (`0.125em` on card values, `0.1em` on the turn prompt and headings, `1px` on buttons).
 
@@ -24,7 +24,7 @@
 
 - Buttons that paint a surface are bevelled like the game's menus: a black outline, a light top-left edge and a dark bottom-right one. Hover turns the outline white; pressing, a selected toggle (`aria-pressed`) or an open trigger (`aria-expanded`) flips the bevel. Ghost and link buttons stay flat. The focus ring's variables lead the `box-shadow` list so it survives.
 - Every element has `border-radius: 0` (enforced on all children via `!important`) — no rounding anywhere.
-- Body background uses a `dirt.webp` tile; playable areas use `grass.webp`; empty card slots use `wood.webp`, with "Vide" small and dark as if carved into the planks so an empty slot recedes; card backs use `stone.webp`.
+- Body background uses a `dirt.webp` tile; playable areas use `grass.webp`; empty card slots use `wood.webp`, with "Vide" small and dark as if carved into the planks so an empty slot recedes; card faces use smooth `stone.webp`, a quiet surface the values read against (they were on the busier `cobblestone.webp`, swapped for legibility), and card backs use `cobblestone.webp`.
 - Ambient particles drift slowly across the body background as tiny 4×4px squares in XP green, redstone red, and portal purple via fixed CSS layers behind the board. The ones over the player and center areas drift on a 40s / 56s cycle at 0.7 / 0.6 opacity: they used to cycle in 5s / 8s at about 0.9, and pulled the eye off the cards.
 - Active player area uses a `netherite` border texture.
 - Skip-Bo card layers `obsidian.webp` with `diamond.webp` overlay, and an enchantment glint: a violet band (`mix-blend-mode: screen`) sweeps across it every 3.2s, moved by `transform` only on a pseudo of `.card-inner-2`. Off under reduced motion.
