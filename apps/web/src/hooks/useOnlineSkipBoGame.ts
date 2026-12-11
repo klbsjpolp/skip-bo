@@ -1,13 +1,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { canPlayCard, type GameAction, type MoveResult } from '@skipbo/game-core';
+import { canPlayCard, getStoredStockSize, type GameAction, type MoveResult } from '@skipbo/game-core';
 
 import type { GameStatsRecord } from '@/monitoring/gameStats';
 import { type CreateRoomResponse, type RoomSummary } from '@klbsjpolp/realtime-core';
-import { isDebugAction, type ClientGameView, type HostRoomMeta, type SkipboHost } from '@skipbo/skipbo-runtime';
+import {
+  createRematchEvent,
+  isDebugAction,
+  type ClientGameView,
+  type HostRoomMeta,
+  type SkipboHost,
+} from '@skipbo/skipbo-runtime';
 
 import { useCardAnimation } from '@/contexts/useCardAnimation';
 import { clearOnlineSession } from '@/state/sessionPersistence';
+import { createOnlineRoom } from '@/online/api';
 
 import {
   applyOptimisticDiscardView,
@@ -31,6 +38,12 @@ import {
   END_GAME_STATS_GRACE_MS,
   type EndGameSignal,
 } from '@/hooks/useOnlineSkipBoGame/endGameSignal';
+import {
+  createRematchProvisioner,
+  selectUsableRematchOffer,
+  type RematchOffer,
+  type RematchProvisioner,
+} from '@/hooks/useOnlineSkipBoGame/rematch';
 import { useDebugActions } from '@/game/debugActions';
 import { preparePlayCardIntent, prepareDiscardCardIntent } from '@/game/moveIntents';
 import { startDiscardCardAnimation, startPlayCardAnimation } from '@/game/moveAnimations';
@@ -52,6 +65,9 @@ export function useOnlineSkipBoGame(session: CreateRoomResponse | null) {
   // The host-computed, authoritative end-of-game stats record, relayed to every
   // guest so all seats display identical numbers (see `broadcastGameStats`).
   const [receivedGameStats, setReceivedGameStats] = useState<GameStatsRecord | null>(null);
+  // The rematch room this seat may move into once the game is over: the one
+  // the host provisioned (host) or the one it announced (guests). See rematch.ts.
+  const [rematchOffer, setRematchOffer] = useState<RematchOffer | null>(null);
   const authoritativeViewRef = useRef<ClientGameView | null>(null);
   const interactionLockRef = useRef(false);
   const intentionalLeaveRef = useRef(false);
@@ -66,6 +82,8 @@ export function useOnlineSkipBoGame(session: CreateRoomResponse | null) {
   // Host only: the `endGame` message held back until the end-of-game stats have
   // been relayed (a finished room rejects relays). See endGameSignal.ts.
   const endGameSignalRef = useRef<EndGameSignal | null>(null);
+  // Host only: provisions and announces the rematch room once per game.
+  const rematchProvisionerRef = useRef<RematchProvisioner | null>(null);
   // Duration (ms) of the local play/discard animation that the user just
   // started. When that action ends the turn, the next player's draw animation
   // is held back by this much so the acting player sees the same sequence
@@ -117,17 +135,29 @@ export function useOnlineSkipBoGame(session: CreateRoomResponse | null) {
   );
 
   // Created lazily so it can close over `sendRaw`; one signal per hook instance.
+  // `endGame` goes out (at most once per game) when both the stats record and
+  // the rematch invitation are on the wire, or when the grace delay runs out.
   const getEndGameSignal = useCallback((): EndGameSignal => {
     endGameSignalRef.current ??= createEndGameSignal({
       send: (winnerSeatIndex) => sendRaw({ type: 'endGame', winnerSeatIndex }),
+      requirements: ['stats', 'rematch'],
     });
     return endGameSignalRef.current;
   }, [sendRaw]);
 
-  // Send the deferred `endGame` (see `pushAuthority`), at most once per game.
-  const flushEndGame = useCallback((): void => {
-    getEndGameSignal().flush();
-  }, [getEndGameSignal]);
+  // Host only: provision the rematch room and announce it while the relay is
+  // still open (a finished room rejects relays). Created lazily, once per hook
+  // instance — i.e. once per game, since each room gets its own screen.
+  const getRematchProvisioner = useCallback((): RematchProvisioner => {
+    rematchProvisionerRef.current ??= createRematchProvisioner({
+      createRoom: () => createOnlineRoom(hostRef.current?.getState().config.STOCK_SIZE ?? getStoredStockSize()),
+      canAnnounce: () => !getEndGameSignal().isSent(),
+      announce: (roomCode) => sendRelay('event', createRematchEvent(roomCode)),
+      onOffer: setRematchOffer,
+      onSettled: () => getEndGameSignal().satisfy('rematch'),
+    });
+    return rematchProvisionerRef.current;
+  }, [getEndGameSignal, sendRelay]);
 
   useEffect(() => () => endGameSignalRef.current?.dispose(), []);
 
@@ -143,9 +173,9 @@ export function useOnlineSkipBoGame(session: CreateRoomResponse | null) {
   const broadcastGameStats = useCallback(
     (record: GameStatsRecord): void => {
       sendRelay('event', { gameStats: record });
-      flushEndGame();
+      getEndGameSignal().satisfy('stats');
     },
-    [flushEndGame, sendRelay],
+    [getEndGameSignal, sendRelay],
   );
 
   // ---------------------------------------------------------------------------
@@ -323,8 +353,10 @@ export function useOnlineSkipBoGame(session: CreateRoomResponse | null) {
       // we just ingested), hence the deferral rather than an ordering swap.
       // `arm` is idempotent, so pushing authority again while finished is safe.
       getEndGameSignal().arm(host.winnerSeatIndex());
+      // The rematch invitation is the other thing `endGame` waits for.
+      void getRematchProvisioner().start();
     }
-  }, [getEndGameSignal, sendRaw, sendRelay, session]);
+  }, [getEndGameSignal, getRematchProvisioner, sendRaw, sendRelay, session]);
 
   const applyHostAction = useCallback(
     (action: GameAction): void => {
@@ -392,6 +424,7 @@ export function useOnlineSkipBoGame(session: CreateRoomResponse | null) {
     setRoomSummary,
     setLobbyRemovalReason,
     setReceivedGameStats,
+    setRematchOffer,
   });
 
   const gameState = useMemo(() => {
@@ -606,6 +639,8 @@ export function useOnlineSkipBoGame(session: CreateRoomResponse | null) {
     disconnectedSeats,
     gameState,
     receivedGameStats,
+    // Usable only once the room is FINISHED (see selectUsableRematchOffer).
+    rematchOffer: selectUsableRematchOffer(rematchOffer, roomStatus),
     // True once a real server view has been ingested. Until then `gameState`
     // is the seat-capacity placeholder, which must not be recorded as a game.
     hasGameView: view !== null,

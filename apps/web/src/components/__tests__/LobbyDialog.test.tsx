@@ -30,6 +30,21 @@ describe('LobbyDialog', () => {
 
     expect(screen.getByTestId('invite-link-button').getAttribute('data-invite-link')).toContain('?join=KMP');
   });
+
+  test('labels each other seat as ready or not', () => {
+    render(<LobbyDialog {...baseProps} />);
+
+    expect(screen.getByTestId('lobby-seat-1-state').textContent).toBe('Prêt');
+    expect(screen.getByTestId('lobby-seat-2-state').textContent).toBe('Pas encore prêt');
+  });
+
+  test('counts rematch acceptances against the previous game', () => {
+    const { rerender } = render(<LobbyDialog {...baseProps} />);
+    expect(screen.queryByTestId('lobby-rematch-status')).toBeNull();
+
+    rerender(<LobbyDialog {...baseProps} rematchPlayerCount={3} />);
+    expect(screen.getByTestId('lobby-rematch-status').textContent).toContain('Revanche : 2/3 joueurs prêts');
+  });
 });
 
 describe('LobbyRemovedDialog', () => {

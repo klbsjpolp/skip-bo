@@ -307,6 +307,13 @@ describe('App online start handlers and pending updates', () => {
 });
 
 interface CapturedOnlineScreenProps {
+  onAcceptRematch: (acceptance: {
+    announced: boolean;
+    expectedPlayerCount: number;
+    roomCode: string;
+    session: typeof session | null;
+  }) => Promise<void>;
+  rematch: { expectedPlayerCount: number } | null;
   session: typeof session;
 }
 const lastOnlineScreenProps = () => {
@@ -319,6 +326,103 @@ const lastInviteProps = () => {
   if (!props) throw new Error('JoinInviteDialog never rendered');
   return props;
 };
+
+describe('App online rematch', () => {
+  const rematchSession = { ...session, roomCode: 'KMP', seatToken: 'rematch-token' };
+
+  const renderOnlineGame = async () => {
+    render(<App />);
+    await act(async () => {
+      await lastShellProps().onStartOnlineGame();
+    });
+    await waitFor(() => {
+      expect(onlineScreenCalls.length).toBeGreaterThan(0);
+    });
+    expect(lastOnlineScreenProps().rematch).toBeNull();
+  };
+
+  it('moves the host into the room it provisioned, without another request', async () => {
+    await renderOnlineGame();
+
+    await act(async () => {
+      await lastOnlineScreenProps().onAcceptRematch({
+        announced: true,
+        expectedPlayerCount: 3,
+        roomCode: 'KMP',
+        session: rematchSession,
+      });
+    });
+
+    expect(joinOnlineRoomMock).not.toHaveBeenCalled();
+    expect(saveOnlineSessionMock).toHaveBeenLastCalledWith(rematchSession);
+    await waitFor(() => {
+      expect(lastOnlineScreenProps().session).toBe(rematchSession);
+    });
+    expect(lastOnlineScreenProps().rematch).toEqual({ expectedPlayerCount: 3 });
+  });
+
+  it('joins the announced room by code for a guest', async () => {
+    await renderOnlineGame();
+    joinOnlineRoomMock.mockResolvedValue(rematchSession);
+
+    await act(async () => {
+      await lastOnlineScreenProps().onAcceptRematch({
+        announced: true,
+        expectedPlayerCount: 2,
+        roomCode: 'KMP',
+        session: null,
+      });
+    });
+
+    expect(joinOnlineRoomMock).toHaveBeenCalledWith('KMP');
+    await waitFor(() => {
+      expect(lastOnlineScreenProps().session).toBe(rematchSession);
+    });
+    expect(lastOnlineScreenProps().rematch).toEqual({ expectedPlayerCount: 2 });
+  });
+
+  it('treats an unannounced room as a plain new game', async () => {
+    await renderOnlineGame();
+
+    await act(async () => {
+      await lastOnlineScreenProps().onAcceptRematch({
+        announced: false,
+        expectedPlayerCount: 2,
+        roomCode: 'KMP',
+        session: rematchSession,
+      });
+    });
+
+    await waitFor(() => {
+      expect(lastOnlineScreenProps().session).toBe(rematchSession);
+    });
+    expect(lastOnlineScreenProps().rematch).toBeNull();
+  });
+
+  it('applies a required hard update instead of joining the rematch', async () => {
+    // Boot straight into an online room (an invite to the stored session's
+    // room) so the screen renders with the hard update already required.
+    versionGate.isHardUpdateRequired = true;
+    storedSession = { ...session, roomCode: 'KMP' };
+    window.history.replaceState(null, '', '/?join=KMP');
+    render(<App />);
+    await waitFor(() => {
+      expect(onlineScreenCalls.length).toBeGreaterThan(0);
+    });
+
+    await act(async () => {
+      await lastOnlineScreenProps().onAcceptRematch({
+        announced: true,
+        expectedPlayerCount: 2,
+        roomCode: 'KMP',
+        session: null,
+      });
+    });
+
+    expect(versionGate.reloadToUpdate).toHaveBeenCalledWith(FORCE_UPDATE);
+    expect(joinOnlineRoomMock).not.toHaveBeenCalled();
+  });
+});
 
 describe('App invite links', () => {
   it('opens no invite without a join parameter', () => {

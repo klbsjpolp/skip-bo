@@ -1,8 +1,9 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import type { CreateRoomResponse } from '@klbsjpolp/realtime-core';
 
 import { AppShell, type SessionScreenProps } from '@/components/AppShell';
+import { Alert, AlertTitle } from '@/components/ui/alert';
 import { DebugStrip } from '@/components/DebugStrip';
 import { LobbyDialog, LobbyRemovedDialog } from '@/components/LobbyDialog';
 import { LocalGameBoard } from '@/components/LocalGameBoard';
@@ -15,10 +16,22 @@ import { buildGameStatsSnapshot, shouldRecordOnlineStats, useGameStatsRecorder }
 import { withViewerSeat } from '@/monitoring/gameStats';
 import { canPlayCard } from '@skipbo/game-core';
 import { appendGameStatsRecord } from '@/state/gameStatsHistory';
+import { getStoredPlayerName } from '@/state/lobbyPreferences';
+import {
+  getReplayLabel,
+  shouldAutoReadyForRematch,
+  shouldAutoStartRematch,
+  type RematchAcceptance,
+  type RematchContext,
+} from '@/hooks/useOnlineSkipBoGame/rematch';
 
 export interface OnlineGameScreenProps extends SessionScreenProps {
   applyUpdateWhenSafe: () => void;
+  /** Moves the local player into the rematch room (« Revanche »). */
+  onAcceptRematch: (acceptance: RematchAcceptance) => Promise<void>;
   onLeaveSession: () => void;
+  /** Set when this room was entered through « Revanche »: auto-ready, auto-start. */
+  rematch?: RematchContext | null;
   session: CreateRoomResponse;
 }
 
@@ -32,12 +45,14 @@ function OnlineGameScreen({
   applyUpdateWhenSafe,
   isApplyingUpdate,
   isUpdatePending,
+  onAcceptRematch,
   onJoinOnlineGame,
   onLeaveSession,
   onReplay,
   onStartLocalGame,
   onStartOnlineGame,
   onUpdateNow,
+  rematch = null,
   session,
   updateNotice,
 }: OnlineGameScreenProps) {
@@ -65,6 +80,7 @@ function OnlineGameScreen({
     playCard,
     playersBySeatIndex,
     receivedGameStats,
+    rematchOffer,
     roomCode,
     roomStatus,
     seatCapacity,
@@ -139,6 +155,75 @@ function OnlineGameScreen({
     onLeaveSession();
   };
 
+  // --- Rematch (« Revanche ») ------------------------------------------------
+  // End of game: accept the rematch room the host provisioned (see rematch.ts),
+  // or fall back to the regular replay (a brand-new room) when there is none.
+  const [rematchError, setRematchError] = useState<string | null>(null);
+  const handleReplay = async () => {
+    if (!rematchOffer) {
+      await onReplay();
+      return;
+    }
+
+    setRematchError(null);
+    try {
+      await onAcceptRematch({ ...rematchOffer, expectedPlayerCount: gameState.players.length });
+    } catch (error) {
+      setRematchError(error instanceof Error ? error.message : 'Impossible de rejoindre la revanche.');
+    }
+  };
+
+  // Rematch room: tapping « Revanche » was the acceptance, so ready up with the
+  // stored name; the host then starts once every previous player is back.
+  const autoReadySentRef = useRef(false);
+  const shouldAutoReady =
+    rematch !== null &&
+    shouldAutoReadyForRematch({
+      connectionStatus,
+      lobbySeats,
+      myReadyState,
+      mySeatIndex: session.seatIndex,
+      roomStatus,
+    });
+  useEffect(() => {
+    if (shouldAutoReady && !autoReadySentRef.current) {
+      autoReadySentRef.current = true;
+      sendSetReady(getStoredPlayerName().trim() || undefined);
+    }
+  }, [sendSetReady, shouldAutoReady]);
+
+  const autoStartSentRef = useRef(false);
+  const shouldAutoStart =
+    rematch !== null &&
+    shouldAutoStartRematch({
+      canStartGame,
+      connectedSeats,
+      expectedPlayerCount: rematch.expectedPlayerCount,
+      lobbySeats,
+      roomStatus,
+    });
+  useEffect(() => {
+    if (shouldAutoStart && !autoStartSentRef.current) {
+      autoStartSentRef.current = true;
+      startGame();
+    }
+  }, [shouldAutoStart, startGame]);
+
+  const rematchNotice = rematchError ? (
+    <Alert variant="destructive" className="bg-destructive/10 p-2" data-testid="rematch-error">
+      <AlertTitle>{rematchError}</AlertTitle>
+    </Alert>
+  ) : null;
+  const screenNotice =
+    rematchNotice && updateNotice ? (
+      <div className="flex flex-col gap-3">
+        {rematchNotice}
+        {updateNotice}
+      </div>
+    ) : (
+      (rematchNotice ?? updateNotice)
+    );
+
   const gameBoard =
     roomStatus === 'WAITING' ? (
       <LocalGameBoard
@@ -188,6 +273,7 @@ function OnlineGameScreen({
         onStartGame={startGame}
         onUnready={sendSetUnready}
         open={roomStatus === 'WAITING' && lobbyRemovalReason === null}
+        rematchPlayerCount={rematch?.expectedPlayerCount ?? null}
         roomCode={roomCode}
         seatCapacity={seatCapacity}
       />
@@ -207,10 +293,11 @@ function OnlineGameScreen({
         isGameOver={gameState.gameIsOver}
         isUpdatePending={isUpdatePending}
         onJoinOnlineGame={onJoinOnlineGame}
-        onReplay={onReplay}
+        onReplay={handleReplay}
         onStartLocalGame={onStartLocalGame}
         onStartOnlineGame={onStartOnlineGame}
         onUpdateNow={onUpdateNow}
+        replayLabel={getReplayLabel(rematchOffer)}
         statsRecord={statsRecord}
         statusStrip={
           <OnlineStatusStrip
@@ -226,7 +313,7 @@ function OnlineGameScreen({
             seatCapacity={seatCapacity}
           />
         }
-        updateNotice={updateNotice}
+        updateNotice={screenNotice}
       />
     </>
   );
