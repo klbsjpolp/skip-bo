@@ -11,6 +11,7 @@
 
 - `computeBestMove.ts`: public AI entry points — `computeBestMove` (paced, AI seats only, used by the game loop) and `chooseMove` (synchronous, no delays, any seat)
 - `aiDifficulty.ts`: the difficulty levels offered in the New Game dialog and their labels
+- `suggestMove.ts`: the « Indice » hint — `chooseMove` for the current (human) player at the `hard` profile
 - `lookAheadStrategy.ts`: short turn search simulated through the reducer
 - `discardUtils.ts`: discard and discard-pile heuristics
 - `strategyUtils.ts`: shared helpers for stock pressure, build-pile needs, and card visibility
@@ -41,6 +42,10 @@
 - `normal` and `easy` are derived from `hard` by `deriveProfile`: a shallower search, wider random windows (a near-best option is picked among more candidates), opponent-reading weights scaled down (`easy` ignores the opponents entirely), discard-care weights scaled down, and _blunders_.
 - Blunders are rolled once per decision and never for a chance of 0, so `hard` consumes exactly the random draws it always did: `overlookStockChance` hides the stock from the search for that decision (stock plays are dropped and the stock-protection rule is lifted), `randomDiscardChance` replaces the chosen discard with any legal non-Skip-Bo discard.
 - `__tests__/difficultySimulation.test.ts` plays seeded headless games through the real reducer. The exact parameters and the measured win rates are likely to drift: read `aiConfig.ts` and re-run the simulation rather than copying numbers here.
+
+## Hint (« Indice »)
+
+`suggestMove(state)` runs `chooseMove` at the `hard` profile for the current player, AI or not, on a copy of the state with no selection, and returns the suggested source and destination (or `null`). It never dispatches anything: the UI selects the suggested card through the normal selection path and only highlights the destination.
 
 ## Current Limits
 
