@@ -22,6 +22,13 @@ export interface HandSectionProps {
   clearSelection: () => void;
   /** Whether the vertical "Main" label is shown (a compact seat summary omits it). */
   showLabel?: boolean;
+  /**
+   * Folded away (phones, while another seat plays). The section stays mounted
+   * but out of flow and invisible: online, a view that hands the turn to the
+   * local seat measures the hand's slots for the draw flights before the
+   * presented turn — and so the fold — catches up.
+   */
+  folded?: boolean;
 }
 
 export function HandSection({
@@ -34,6 +41,7 @@ export function HandSection({
   discardCard,
   clearSelection,
   showLabel = true,
+  folded = false,
 }: HandSectionProps) {
   const { isCardBeingAnimated } = useCardAnimation();
   // The local seat, which is the only one whose cards are face-up and
@@ -59,7 +67,11 @@ export function HandSection({
   };
 
   return (
-    <div className="flex items-center gap-2">
+    <div
+      className={cn('flex items-center gap-2', folded && 'hand-section-folded')}
+      aria-hidden={folded || undefined}
+      inert={folded || undefined}
+    >
       {showLabel ? <h2 className="vertical-text">Main</h2> : null}
       <div className={cn('hand-area', handOverlaps && 'overlap-hand')}>
         {player.hand.map((card, index) => (
