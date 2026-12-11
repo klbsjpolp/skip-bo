@@ -2,6 +2,45 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [3.0.0](https://github.com/klbsjpolp/skip-bo/compare/v2.26.3...v3.0.0) (2026-12-11)
+
+### ⚠ BREAKING CHANGES
+
+* **agents:** Skip-Bo 3.0 reworks how a game is set up and replayed.
+  Local games are played against 1 to 3 AIs at a chosen difficulty on a
+  multi-seat board; online, « Rejouer » becomes a « Revanche » that moves
+  the same players to a new room, rooms can be joined from an invite link
+  and 3- and 4-player tables get their own board. Game history is stored
+  in schema v2 (older records are upgraded when read).
+
+* **agents:** tables now seat 2 to 4 players ([73ade6f](https://github.com/klbsjpolp/skip-bo/commit/73ade6fafa08675366e2b4ce95c17cf3c8ecb9d6))
+
+### Features
+
+* **ai:** add suggestMove to advise the current player ([881ba35](https://github.com/klbsjpolp/skip-bo/commit/881ba35d042d9fa84a1ad803f81cefe72a70e4a0))
+* **ai:** make easy and normal difficulties actually weaker ([664ebe9](https://github.com/klbsjpolp/skip-bo/commit/664ebe9950d352b604e80f755f2003affcf3f03e))
+* **runtime:** add the rematch invitation relay event ([3156ff6](https://github.com/klbsjpolp/skip-bo/commit/3156ff6c46ce527c691eaa7d21b55de4e1343555))
+* **stats:** add a statistics and history dialog to the toolbar ([c6c7ea9](https://github.com/klbsjpolp/skip-bo/commit/c6c7ea9c379180dd7dc0cdc81e0915b2c2fb45ff))
+* **stats:** add pure history aggregation and format helpers ([483e7a9](https://github.com/klbsjpolp/skip-bo/commit/483e7a9c7d8b4c72c4d891e8e2b0819023a49cbd))
+* **stats:** record viewer seat and AI difficulty per game ([3871fb9](https://github.com/klbsjpolp/skip-bo/commit/3871fb9c6234b4660338d2619cd525a1e3900561))
+* **web:** add an « Indice » hint to local games ([d7b703f](https://github.com/klbsjpolp/skip-bo/commit/d7b703f98dc1f0baecbfaeac5d72032e0bbb8da0))
+* **web:** choose opponent count and AI difficulty for local games ([7aeab96](https://github.com/klbsjpolp/skip-bo/commit/7aeab96efb0759bf3875ff39476fda28f898558a))
+* **web:** multi-seat board for 3 and 4 players ([5686197](https://github.com/klbsjpolp/skip-bo/commit/56861977dfafb9095f0d13e102a259982713f468))
+* **web:** offer an online rematch in a new room ([0b1a014](https://github.com/klbsjpolp/skip-bo/commit/0b1a014057312cc491486c245462a3f87ba31d40))
+* **web:** scale card flights to and from zoomed seats ([c9217dc](https://github.com/klbsjpolp/skip-bo/commit/c9217dcf0b91cd844d039dd6287607b93d304560))
+* **web:** share invite links and join from ?join= ([c412488](https://github.com/klbsjpolp/skip-bo/commit/c412488c4ee68fef93cb4251435bedc8ffd8f003))
+
+### Bug Fixes
+
+* **online:** wait longer for the rematch room and flag a missing host ([b6c5b71](https://github.com/klbsjpolp/skip-bo/commit/b6c5b717bc9139458fc212dae9cfc2c5a84eb4e1))
+* **stats:** count pre-difficulty local games as hard ([6350d7c](https://github.com/klbsjpolp/skip-bo/commit/6350d7c9654d30b2398f1e4c61e051a140d9162d))
+* **web:** announce status, hints and rematch progress to screen readers ([6ef1121](https://github.com/klbsjpolp/skip-bo/commit/6ef1121b2ca63d2c76de77a59295c0ca9045ea23))
+* **web:** fit the toolbar on 375px phones ([b7b2215](https://github.com/klbsjpolp/skip-bo/commit/b7b221587a749aebc80191469f22ae08beb58e98))
+* **web:** keep a folded hand mounted for online draw flights ([1d19e1b](https://github.com/klbsjpolp/skip-bo/commit/1d19e1b0c61e16946a2ad95c4f5cdff4ff002e5d))
+* **web:** keep the online lobby backdrop heads-up ([4c0332d](https://github.com/klbsjpolp/skip-bo/commit/4c0332d47f62ba7e7984d04e30f9e23418d0152f))
+* **web:** save settings on start and trust only host stats ([ce3379e](https://github.com/klbsjpolp/skip-bo/commit/ce3379eefb67f2bce380a572dc6820cab633803f))
+* **web:** start each AI seat's turn with its own draw ([629da18](https://github.com/klbsjpolp/skip-bo/commit/629da18571518be7694bb1ab4eb59cee2101ec2d))
+
 ## [2.26.3](https://github.com/klbsjpolp/skip-bo/compare/v2.26.2...v2.26.3) (2026-12-11)
 
 ## [2.26.2](https://github.com/klbsjpolp/skip-bo/compare/v2.26.1...v2.26.2) (2026-12-11)
