@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { InviteLinkButton } from '@/components/InviteLinkButton';
-import { countReadySeats, isWaitingForRematchHost } from '@/hooks/useOnlineSkipBoGame/rematch';
+import { countReadySeats, describeRematchProgress, isWaitingForRematchHost } from '@/hooks/useOnlineSkipBoGame/rematch';
 import { MAX_PLAYER_NAME_LENGTH } from '@klbsjpolp/realtime-core';
 import type { LobbySeatInfo, LobbyReadyState } from '@klbsjpolp/realtime-core';
 import { getStoredPlayerName, storePlayerName } from '@/state/lobbyPreferences';
@@ -167,6 +167,19 @@ export function LobbyDialog({
             </div>
           </div>
 
+          {/* Says the rematch's progress out loud. A live region is announced
+              only when it was already there before its text changed, so it is
+              mounted for the whole lobby, out of the layout (an absolutely
+              positioned child takes no flex gap); the lines below stay visual. */}
+          <p className="sr-only" role="status" data-testid="lobby-rematch-announcement">
+            {describeRematchProgress({
+              connectedSeats,
+              hostSeatIndex,
+              isHost,
+              lobbySeats,
+              rematchPlayerCount,
+            })}
+          </p>
           {rematchPlayerCount !== null ? (
             <div className="flex items-center gap-2 text-sm font-medium" data-testid="lobby-rematch-status">
               <Swords className="size-4 shrink-0" />
@@ -176,7 +189,7 @@ export function LobbyDialog({
             </div>
           ) : null}
           {rematchPlayerCount !== null && isWaitingForRematchHost(isHost, connectedSeats, hostSeatIndex) ? (
-            <p className="text-xs text-muted-foreground" role="status" data-testid="lobby-rematch-waiting-host">
+            <p className="text-xs text-muted-foreground" data-testid="lobby-rematch-waiting-host">
               En attente de l’hôte : seul l’hôte peut lancer la revanche.
             </p>
           ) : null}

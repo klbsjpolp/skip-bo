@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { CreateRoomResponse, LobbySeatInfo } from '@klbsjpolp/realtime-core';
 
 import {
+  describeRematchProgress,
   countReadySeats,
   isWaitingForRematchHost,
   createRematchProvisioner,
@@ -173,5 +174,46 @@ describe('isWaitingForRematchHost', () => {
     expect(isWaitingForRematchHost(false, [1, 2], 0)).toBe(true);
     expect(isWaitingForRematchHost(false, [0, 1], 0)).toBe(false);
     expect(isWaitingForRematchHost(true, [0], 0)).toBe(false);
+  });
+});
+
+describe('describeRematchProgress', () => {
+  const lobbySeats = [
+    { seatIndex: 0, readyState: 'ready' as const, displayName: 'Hôte' },
+    { seatIndex: 1, readyState: 'ready' as const, displayName: 'Invité' },
+    { seatIndex: 2, readyState: 'never-ready' as const, displayName: null },
+  ];
+
+  it('is empty outside a rematch lobby', () => {
+    expect(
+      describeRematchProgress({
+        connectedSeats: [0, 1],
+        hostSeatIndex: 0,
+        isHost: true,
+        lobbySeats,
+        rematchPlayerCount: null,
+      }),
+    ).toBe('');
+  });
+
+  it('counts the ready players and tells a guest the host is missing', () => {
+    expect(
+      describeRematchProgress({
+        connectedSeats: [0, 1, 2],
+        hostSeatIndex: 0,
+        isHost: true,
+        lobbySeats,
+        rematchPlayerCount: 3,
+      }),
+    ).toBe('Revanche : 2/3 joueurs prêts.');
+    expect(
+      describeRematchProgress({
+        connectedSeats: [1, 2],
+        hostSeatIndex: 0,
+        isHost: false,
+        lobbySeats,
+        rematchPlayerCount: 3,
+      }),
+    ).toBe('Revanche : 1/3 joueurs prêts. En attente de l’hôte : seul l’hôte peut lancer la revanche.');
   });
 });
