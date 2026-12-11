@@ -11,6 +11,7 @@ import {
   type GameStatsTracker,
 } from '@/monitoring/gameStats';
 import { appendGameStatsRecord } from '@/state/gameStatsHistory';
+import { loadLocalGameSettings } from '@/state/localGameSettings';
 
 interface UseGameStatsRecorderOptions {
   mode: GameStatsMode;
@@ -60,6 +61,7 @@ export const buildGameStatsSnapshot = (gameState: GameState): GameStatsSnapshot 
       name: resolvePlayerName(player, index, aiCount),
       isAI: player.isAI,
       leftoverStock: player.stockPile.length,
+      ...(player.seatIndex !== undefined ? { seatIndex: player.seatIndex } : {}),
     })),
   };
 };
@@ -87,9 +89,16 @@ export function useGameStatsRecorder(
   // One tracker per screen instance, created lazily so `mode` is captured once.
   // A remount (e.g. a replayed game) gets a fresh tracker and a cleared record.
   // The callback only stores the record; persisting and reporting happen in the
-  // effect below, after commit.
+  // effect below, after commit. A local game's AI difficulty is read from the
+  // saved settings here, like `useSkipBoGame` reads them when the same screen
+  // mounts, so the record carries the difficulty the game was played at.
   const [tracker] = useState<GameStatsTracker>(() =>
-    createGameStatsTracker({ appVersion: APP_VERSION, mode, onComplete: setLastRecord }),
+    createGameStatsTracker({
+      appVersion: APP_VERSION,
+      mode,
+      aiDifficulty: mode === 'local' ? loadLocalGameSettings().aiDifficulty : undefined,
+      onComplete: setLastRecord,
+    }),
   );
 
   useEffect(() => {

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createGameStatsTracker, type GameStatsRecord, type GameStatsSnapshot } from '../gameStats';
+import { createGameStatsTracker, withViewerSeat, type GameStatsRecord, type GameStatsSnapshot } from '../gameStats';
 
 type PlayerTuple = [name: string, isAI: boolean, leftoverStock: number];
 
@@ -411,5 +411,60 @@ describe('createGameStatsTracker', () => {
     expect(record.players[0].cardsCleared).toBe(10);
     expect(record.players[1].leftoverStock).toBe(0); // missing in final snapshot → 0
     expect(record.players[1].cardsCleared).toBe(10);
+  });
+});
+
+describe('viewer, seats, and AI difficulty', () => {
+  const finish = (options: { aiDifficulty?: 'easy' | 'normal' | 'hard'; mode?: 'local' | 'online' }) => {
+    const onComplete = vi.fn();
+    const tracker = createGameStatsTracker({
+      appVersion: 'v9.9.9',
+      mode: options.mode ?? 'local',
+      aiDifficulty: options.aiDifficulty,
+      onComplete,
+      generateId: () => 'id',
+    });
+    const players = [
+      { name: 'Alice', isAI: false, leftoverStock: 10, seatIndex: 0 },
+      { name: 'Bob', isAI: false, leftoverStock: 10, seatIndex: 3 },
+    ];
+    tracker.observe({ gameIsOver: false, currentPlayerIndex: 0, winnerIndex: null, stockSize: 10, players }, 0);
+    tracker.observe(
+      {
+        gameIsOver: true,
+        currentPlayerIndex: 0,
+        winnerIndex: 1,
+        stockSize: 10,
+        players: players.map((player, index) => ({ ...player, leftoverStock: index === 1 ? 0 : 4 })),
+      },
+      1000,
+    );
+    return onComplete.mock.calls[0][0] as GameStatsRecord;
+  };
+
+  it('records the viewer as player 0, the seats, and the AI difficulty', () => {
+    const record = finish({ aiDifficulty: 'normal' });
+    expect(record.schemaVersion).toBe(2);
+    expect(record.viewerIndex).toBe(0);
+    expect(record.aiDifficulty).toBe('normal');
+    expect(record.players.map((player) => player.seatIndex)).toEqual([0, 3]);
+  });
+
+  it('omits the difficulty and seat fields when none are given', () => {
+    const onComplete = vi.fn();
+    const tracker = makeTracker(onComplete);
+    tracker.observe(snap(false, 0, null, [['Alice', false, 10]]), 0);
+    tracker.observe(snap(true, 0, 0, [['Alice', false, 0]]), 10);
+    const record = onComplete.mock.calls[0][0] as GameStatsRecord;
+    expect(record).not.toHaveProperty('aiDifficulty');
+    expect(record.players[0]).not.toHaveProperty('seatIndex');
+  });
+
+  it('re-centres a host record on a guest seat', () => {
+    const hostRecord = finish({ mode: 'online' });
+    expect(withViewerSeat(hostRecord, 3).viewerIndex).toBe(1);
+    expect(withViewerSeat(hostRecord, 0).viewerIndex).toBe(0);
+    // No seat match (e.g. an older host without seats): unknown, never guessed.
+    expect(withViewerSeat(hostRecord, 2).viewerIndex).toBeNull();
   });
 });

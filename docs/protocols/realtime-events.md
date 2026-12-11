@@ -86,7 +86,10 @@ The host also broadcasts its finalized end-of-game stats as
 host's own `GameStatsRecord` (computed from its own state, with no network
 delay) is trustworthy; guests display and persist that record instead of
 reconstructing their own from asynchronously-delivered `view`s, which would
-otherwise show a different duration/turn count per seat.
+otherwise show a different duration/turn count per seat. The record is built
+from the host's view (host = player 0, `viewerIndex: 0`) and carries each
+player's room `seatIndex`; a guest re-centres it on its own seat
+(`withViewerSeat`) before persisting, so its history credits the right player.
 
 ### Server → client
 

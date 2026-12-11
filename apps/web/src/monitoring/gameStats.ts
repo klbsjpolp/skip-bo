@@ -19,9 +19,17 @@
  * never call `setHidden` (see `useGameStatsRecorder`): a guest's own tab
  * visibility says nothing about whether the game itself is paused, since
  * other seats keep playing regardless.
+ *
+ * Schema history (persisted records are parsed forgivingly by
+ * `gameStatsHistory`, so every field added after v1 is optional):
+ * - v1: the original record.
+ * - v2: `viewerIndex` (which player is this device's), `aiDifficulty` (local
+ *   games), and per-player `seatIndex` (online games).
  */
 
-export const GAME_STATS_SCHEMA_VERSION = 1;
+import type { AiDifficulty } from '@/ai/aiDifficulty';
+
+export const GAME_STATS_SCHEMA_VERSION = 2;
 
 export type GameStatsMode = 'local' | 'online';
 
@@ -29,6 +37,8 @@ export type GameStatsMode = 'local' | 'online';
 export interface GameStatsPlayer {
   /** Player-array index in the recorder's perspective (seat order on the host). */
   index: number;
+  /** Online room seat of this player (v2+, online only). */
+  seatIndex?: number;
   name: string;
   isAI: boolean;
   /** Stock cards at the start of the game (= configured stock size). */
@@ -65,6 +75,14 @@ export interface GameStatsRecord {
   winnerName: string | null;
   winnerIsAI: boolean | null;
   players: GameStatsPlayer[];
+  /**
+   * Index in `players` of the player who used this device, or `null` when it
+   * cannot be told (a v1 online record: a guest stored the host's record
+   * verbatim, so index 0 was the host, not the guest). v2+.
+   */
+  viewerIndex?: number | null;
+  /** AI difficulty of a local game (v2+, local only). */
+  aiDifficulty?: AiDifficulty;
 }
 
 /** Per-player slice of a live snapshot fed to the tracker. */
@@ -73,6 +91,8 @@ export interface GameStatsPlayerSnapshot {
   isAI: boolean;
   /** Current stock-pile length. */
   leftoverStock: number;
+  /** Online room seat, when the state carries one. */
+  seatIndex?: number;
 }
 
 /** The minimal, mode-agnostic view of the game the tracker observes each tick. */
@@ -88,6 +108,8 @@ export interface GameStatsSnapshot {
 export interface GameStatsTrackerOptions {
   appVersion: string;
   mode: GameStatsMode;
+  /** AI difficulty of a local game, stored on the record. */
+  aiDifficulty?: AiDifficulty;
   /** Invoked once with the finished record when a game ends. */
   onComplete: (record: GameStatsRecord) => void;
   /** Override the id generator (tests). Defaults to `crypto.randomUUID()`. */
@@ -106,6 +128,7 @@ export interface GameStatsTracker {
 interface PlayerAccumulator {
   name: string;
   isAI: boolean;
+  seatIndex?: number;
   turns: number;
   playTimeMs: number;
 }
@@ -165,6 +188,7 @@ export function createGameStatsTracker(options: GameStatsTrackerOptions): GameSt
       players: snapshot.players.map((player) => ({
         name: player.name,
         isAI: player.isAI,
+        seatIndex: player.seatIndex,
         turns: 0,
         playTimeMs: 0,
       })),
@@ -200,6 +224,7 @@ export function createGameStatsTracker(options: GameStatsTrackerOptions): GameSt
       const leftoverStock = Math.max(0, snapshot.players[index]?.leftoverStock ?? 0);
       return {
         index,
+        ...(accumulator.seatIndex !== undefined ? { seatIndex: accumulator.seatIndex } : {}),
         name: accumulator.name,
         isAI: accumulator.isAI,
         startStock: open!.stockSize,
@@ -227,6 +252,10 @@ export function createGameStatsTracker(options: GameStatsTrackerOptions): GameSt
       winnerName: winner ? winner.name : null,
       winnerIsAI: winner ? winner.isAI : null,
       players,
+      // The tracker always observes the viewer's own state: the local human
+      // is player 0, and an online view is recentred on the viewing seat.
+      viewerIndex: 0,
+      ...(options.aiDifficulty ? { aiDifficulty: options.aiDifficulty } : {}),
     };
 
     open = null;
@@ -278,3 +307,14 @@ export function createGameStatsTracker(options: GameStatsTrackerOptions): GameSt
     },
   };
 }
+
+/**
+ * Re-centres a record received from the online host on this device's seat.
+ * The host's record is built from the host's own view (host = index 0); a
+ * guest finds itself by room seat so its history credits the right player.
+ * Without a matching seat the viewer is unknown (`null`), never guessed.
+ */
+export const withViewerSeat = (record: GameStatsRecord, seatIndex: number): GameStatsRecord => {
+  const viewer = record.players.find((player) => player.seatIndex === seatIndex);
+  return { ...record, viewerIndex: viewer ? viewer.index : null };
+};
