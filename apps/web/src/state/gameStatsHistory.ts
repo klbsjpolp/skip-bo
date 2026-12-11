@@ -107,8 +107,18 @@ export const normalizeGameStatsRecord = (value: unknown): GameStatsRecord | null
     winnerIsAI: winner ? winner.isAI : null,
     players,
     viewerIndex,
-    ...(mode === 'local' && isAiDifficulty(value.aiDifficulty) ? { aiDifficulty: value.aiDifficulty } : {}),
+    ...(mode === 'local' ? resolveLocalDifficulty(value.aiDifficulty) : {}),
   };
+};
+
+/**
+ * A local record's difficulty. Records written before difficulties existed
+ * carry none, and every one of those games was played against the single
+ * profile that is now `hard` (D-009), so they count as `hard`.
+ */
+const resolveLocalDifficulty = (value: unknown): Pick<GameStatsRecord, 'aiDifficulty'> => {
+  if (value === undefined) return { aiDifficulty: 'hard' };
+  return isAiDifficulty(value) ? { aiDifficulty: value } : {};
 };
 
 /** Returns the saved games, newest last, or an empty array if none/corrupt. */

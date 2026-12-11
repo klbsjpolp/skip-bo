@@ -94,7 +94,8 @@ describe('gameStatsHistory', () => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 1, games: [record('a')] }));
     const [game] = loadGameStatsHistory();
     expect(game.viewerIndex).toBe(0);
-    expect(game.aiDifficulty).toBeUndefined();
+    // Played against the former single profile, which is now `hard`.
+    expect(game.aiDifficulty).toBe('hard');
   });
 
   it('leaves the viewer of a v1 online record unknown', () => {
@@ -163,6 +164,7 @@ describe('normalizeGameStatsRecord', () => {
       winnerName: 'IA',
       winnerIsAI: true,
       viewerIndex: 0,
+      aiDifficulty: 'hard',
       players: [
         {
           index: 0,
