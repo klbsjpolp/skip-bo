@@ -35,6 +35,7 @@ render the views the host relays. v1 clients are rejected at `auth` with HTTP 42
 - Length: `3`
 - Alphabet: 23 uppercase letters (`A-Z` excluding the ambiguous `I`, `L`, `O`)
 - Canonical output: uppercase; input parsing ignores case
+- Invite links carry the code as `?join=<CODE>` on the web app's URL; a code that does not have exactly 3 valid letters is reported as an invalid link rather than truncated
 
 ## HTTP Endpoints
 
@@ -90,6 +91,15 @@ otherwise show a different duration/turn count per seat. The record is built
 from the host's view (host = player 0, `viewerIndex: 0`) and carries each
 player's room `seatIndex`; a guest re-centres it on its own seat
 (`withViewerSeat`) before persisting, so its history credits the right player.
+
+When the game ends, the host also announces the rematch room it just created as
+`relay { kind: 'event', payload: { rematch: { roomCode } } }` (schema:
+`rematchEventSchema` in `packages/skipbo-runtime/src/rematch.ts`). Like the stats
+record, it must go out before `endGame` closes the relay, so the host releases
+`endGame` once both are on the wire (or after the grace delay). Guests honour it
+only from the host seat and accept by joining that room with `POST /rooms/join`;
+the relay protocol itself is unchanged. See
+[../architecture/online-multiplayer.md](../architecture/online-multiplayer.md#rematch--revanche-).
 
 ### Server → client
 

@@ -51,6 +51,24 @@ decision is recorded in [decision-log.md](decision-log.md).
 - The host disconnecting during `ACTIVE` pauses the game under the disconnect grace; on return it rebuilds from its `snapshotRestore` blob and re-pushes views. A guest reconnecting requests a resync from the host.
 - **`endGame` closes the relay.** The server flips the room to `FINISHED` and rejects every subsequent relay (409), so anything the host still owes the guests must be on the wire first. The host therefore holds `endGame` back until it has relayed the end-of-game statistics record (`END_GAME_STATS_GRACE_MS` is the fallback that sends it anyway, so the room always reaches `FINISHED`).
 
+## Invite Links
+
+- A waiting room can be shared as a link, `<origin><BASE_URL>?join=<CODE>` (`apps/web/src/online/inviteLink.ts`); the bare code stays available. `InviteLinkButton` (lobby dialog and status strip) hands the link to `navigator.share` when the platform has one, and copies it to the clipboard otherwise.
+- Opening the app with `?join=` never joins on its own: `JoinInviteDialog` asks for one tap, then goes through the same `joinGame` handler as the New Game dialog, so the hard/soft PWA update gates still apply first. An invalid code, an unknown room, or a room that already started is explained in the dialog.
+- A link to the room this device already holds a seat in (the stored session) resumes that session instead — joining again would reserve a second seat (`planInviteBoot`).
+- The parameter is removed with `history.replaceState` once the player is in a room or dismisses the dialog, but kept while a join is pending, so an update reload triggered by the join still finds it.
+
+## Rematch (« Revanche »)
+
+The relay cannot restart a game in a `FINISHED` room — `endGame` closes the relay for good — so a rematch is played in a **new room**, with no protocol change:
+
+1. When the game ends, the host (which already holds back `endGame` for the stats record) also creates the rematch room over HTTP and announces its code with an opaque `relay { kind: 'event', payload: { rematch: { roomCode } } }` (`createRematchEvent` / `parseRematchEvent` in `packages/skipbo-runtime/src/rematch.ts`). `endGame` waits for both the stats record and the invitation (`createEndGameSignal({ requirements })`), with the same grace-delay fallback.
+2. Guests accept the invitation only from the host seat. Once the room is `FINISHED`, the end-of-game button reads « Revanche » on every seat.
+3. Tapping it is the acceptance: the host moves into the room it holds seat 0 in, guests join it by code (`acceptRematch` in `App.tsx`). Each player is readied automatically with their stored name, and the lobby shows who is ready (« Prêt ») against the previous game's player count.
+4. The host starts the rematch as soon as every player of the previous game is back and ready; it can also start by hand with whoever is ready. Declining is simply not tapping « Revanche » (or « Quitter le salon » from the new lobby) — once the old room is finished there is no channel left to announce it.
+
+If the room could not be created before the grace delay closed the relay, nobody is told; the host keeps the room for a plain « Rejouer » (a fresh room to share). The decision is recorded as D-010 in [decision-log.md](decision-log.md).
+
 ## Redaction Model
 
 - Redaction runs **on the host**, per seat, via `serializeClientGameView`.
@@ -66,7 +84,8 @@ The exact contract lives in [../protocols/realtime-events.md](../protocols/realt
 
 - `LocalGameBoard` preserves the browser-owned human-vs-AI board shell.
 - `OnlineGameBoard` owns the viewer-relative online presentation and room-aware status controls.
-- `OnlineStatusStrip` is the waiting-room control surface on the play screen; lobby data comes from `presence`.
+- `OnlineStatusStrip` is the waiting-room control surface on the play screen; lobby data comes from `presence`. It and `LobbyDialog` carry the invite-link button.
+- `JoinInviteDialog` (rendered by `App.tsx`) confirms a `?join=` invite link.
 - Host and guest share one rendering path (`ingestView`); online animations are inferred from successive `ClientGameView` diffs.
 - Guests apply moves optimistically and the host echoes one authoritative view per move. Echoes that predate a newer in-flight local move (fast select→play, drag-and-drop) are stale and are skipped, not rendered — otherwise they would briefly revert the optimistic play and be mis-inferred as a draw animation.
 

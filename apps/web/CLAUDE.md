@@ -125,6 +125,12 @@ index) until the first real `view` is ingested, while `roomStatus` may already b
 `ACTIVE`/`FINISHED` via presence. Any consumer reading `gameState.players` (stats,
 summaries) must gate on the returned `hasGameView` flag, not on `roomStatus` alone.
 
+**Invite links and rematch:** `?join=<CODE>` opens `JoinInviteDialog` (helpers in
+`src/online/inviteLink.ts`; distinct from the test-only `?fixture=`). « Revanche »
+moves everyone into a new room the host announced before `endGame` (helpers in
+`src/hooks/useOnlineSkipBoGame/rematch.ts`). See
+[`docs/architecture/online-multiplayer.md`](../../docs/architecture/online-multiplayer.md).
+
 ### Testing multiplayer without the real backend
 
 `tests/mock-relay/mockRelayServer.ts` is an in-process, protocol-v2-faithful fake
