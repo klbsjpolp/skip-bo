@@ -494,3 +494,29 @@ describe('useSkipBoGame', () => {
     ]);
   });
 });
+
+describe('useSkipBoGame seat count', () => {
+  beforeEach(() => {
+    workingState.current = initialGameState();
+    useMachineMock.mockClear();
+    localStorage.setItem('skipbo_local_game_settings', JSON.stringify({ opponentCount: 3, aiDifficulty: 'easy' }));
+  });
+
+  afterEach(() => {
+    localStorage.clear();
+  });
+
+  const machineInput = () =>
+    (useMachineMock.mock.calls[0] as unknown as [unknown, { input: { playerCount: number; aiDifficulty: string } }])[1]
+      .input;
+
+  it('deals the stored opponent count by default', () => {
+    renderHook(() => useSkipBoGame());
+    expect(machineInput()).toMatchObject({ playerCount: 4, aiDifficulty: 'easy' });
+  });
+
+  it('lets a caller pin the seat count', () => {
+    renderHook(() => useSkipBoGame({ playerCount: 2 }));
+    expect(machineInput()).toMatchObject({ playerCount: 2, aiDifficulty: 'easy' });
+  });
+});

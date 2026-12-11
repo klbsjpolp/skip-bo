@@ -90,7 +90,7 @@ function OnlineGameScreen({
     startGame,
     lobbyRemovalReason,
   } = useOnlineSkipBoGame(session);
-  const { gameState: localGameState } = useLocalSkipBoGame();
+  const { gameState: localGameState } = useLocalSkipBoGame({ playerCount: 2 });
 
   // Only the host tracks stats: its own view is produced synchronously from
   // its own state with no network delay, so it is the only client that can

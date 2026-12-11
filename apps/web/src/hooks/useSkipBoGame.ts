@@ -9,7 +9,16 @@ import { getAiHandOverride } from '@/lib/debugOverrides';
 import { useCardAnimation } from '@/contexts/useCardAnimation.ts';
 import { loadLocalGameSettings } from '@/state/localGameSettings';
 
-export function useSkipBoGame() {
+export interface UseSkipBoGameOptions {
+  /**
+   * Seats to deal, human included. Overrides the stored local game settings —
+   * the online lobby's inert backdrop board stays heads-up whatever the player
+   * last picked for local games.
+   */
+  playerCount?: number;
+}
+
+export function useSkipBoGame({ playerCount }: UseSkipBoGameOptions = {}) {
   const { driver } = useCardAnimation();
   // Machine input is read once at actor creation; the driver from context is
   // stable for the provider's lifetime, and the aiHand debug override is
@@ -18,7 +27,7 @@ export function useSkipBoGame() {
   // game remounts the screen (App's `localSessionVersion`).
   const [machineInput] = React.useState(() => {
     const { opponentCount, aiDifficulty } = loadLocalGameSettings();
-    return { driver, debugAiHand: getAiHandOverride(), playerCount: opponentCount + 1, aiDifficulty };
+    return { driver, debugAiHand: getAiHandOverride(), playerCount: playerCount ?? opponentCount + 1, aiDifficulty };
   });
   const [snapshot, dispatch, actorRef] = useMachine(gameMachine, { input: machineInput });
   const state = snapshot.context.G;
