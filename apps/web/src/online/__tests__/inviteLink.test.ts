@@ -1,0 +1,144 @@
+import { describe, expect, it, vi } from 'vitest';
+
+import {
+  buildInviteLink,
+  canShareInvite,
+  clearJoinParamFromLocation,
+  parseJoinInvite,
+  planInviteBoot,
+  removeJoinParam,
+  shareInviteLink,
+} from '@/online/inviteLink';
+
+describe('buildInviteLink', () => {
+  it('points at the app root under the deployed base path', () => {
+    expect(buildInviteLink('kmp', 'https://example.github.io', '/skip-bo/')).toBe(
+      'https://example.github.io/skip-bo/?join=KMP',
+    );
+  });
+
+  it('works at the origin root in development', () => {
+    expect(buildInviteLink('KMP', 'http://localhost:5173', '/')).toBe('http://localhost:5173/?join=KMP');
+  });
+
+  it('defaults to the current origin and Vite base path', () => {
+    expect(buildInviteLink('KMP')).toBe(`${window.location.origin}${import.meta.env.BASE_URL}?join=KMP`);
+  });
+});
+
+describe('parseJoinInvite', () => {
+  it('returns null without a join parameter', () => {
+    expect(parseJoinInvite('')).toBeNull();
+    expect(parseJoinInvite('?fixture=human-turn')).toBeNull();
+  });
+
+  it('normalizes a valid code', () => {
+    expect(parseJoinInvite('?join=kmp')).toEqual({ status: 'valid', roomCode: 'KMP' });
+    expect(parseJoinInvite('?theme=x&join=%20KMP%20')).toEqual({ status: 'valid', roomCode: 'KMP' });
+  });
+
+  it('flags a code that cannot be a room code', () => {
+    expect(parseJoinInvite('?join=LOL')).toEqual({ status: 'invalid', rawCode: 'LOL' });
+    expect(parseJoinInvite('?join=')).toEqual({ status: 'invalid', rawCode: '' });
+    expect(parseJoinInvite('?join=ABCDE')).toEqual({ status: 'invalid', rawCode: 'ABCDE' });
+  });
+});
+
+describe('removeJoinParam', () => {
+  it('drops only the join parameter and keeps the rest', () => {
+    expect(removeJoinParam('https://x.test/skip-bo/?a=1&join=KMP#top')).toBe('/skip-bo/?a=1#top');
+    expect(removeJoinParam('https://x.test/skip-bo/?join=KMP')).toBe('/skip-bo/');
+  });
+
+  it('returns null when there is nothing to remove', () => {
+    expect(removeJoinParam('https://x.test/skip-bo/?a=1')).toBeNull();
+  });
+});
+
+describe('clearJoinParamFromLocation', () => {
+  it('rewrites the address bar without navigating', () => {
+    const history = { state: { key: 1 }, replaceState: vi.fn() };
+    clearJoinParamFromLocation({ href: 'https://x.test/?join=KMP' }, history);
+    expect(history.replaceState).toHaveBeenCalledWith({ key: 1 }, '', '/');
+  });
+
+  it('leaves the history alone when the URL has no invite', () => {
+    const history = { state: null, replaceState: vi.fn() };
+    clearJoinParamFromLocation({ href: 'https://x.test/' }, history);
+    expect(history.replaceState).not.toHaveBeenCalled();
+  });
+
+  it('defaults to the real window location', () => {
+    window.history.replaceState(null, '', '/?join=KMP&keep=1');
+    clearJoinParamFromLocation();
+    expect(window.location.search).toBe('?keep=1');
+    window.history.replaceState(null, '', '/');
+  });
+});
+
+describe('shareInviteLink', () => {
+  const link = 'https://x.test/?join=KMP';
+
+  it('uses the share sheet when available', async () => {
+    const share = vi.fn().mockResolvedValue(undefined);
+    const writeText = vi.fn();
+    expect(canShareInvite({ share })).toBe(true);
+    await expect(shareInviteLink('KMP', link, { share, clipboard: { writeText } })).resolves.toBe('shared');
+    expect(share).toHaveBeenCalledWith(expect.objectContaining({ url: link }));
+    expect(writeText).not.toHaveBeenCalled();
+  });
+
+  it('reports a dismissed share sheet without copying', async () => {
+    const abort = Object.assign(new Error('dismissed'), { name: 'AbortError' });
+    const share = vi.fn().mockRejectedValue(abort);
+    const writeText = vi.fn();
+    await expect(shareInviteLink('KMP', link, { share, clipboard: { writeText } })).resolves.toBe('cancelled');
+    expect(writeText).not.toHaveBeenCalled();
+  });
+
+  it('falls back to the clipboard when sharing fails', async () => {
+    const share = vi.fn().mockRejectedValue(new Error('NotAllowedError'));
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    await expect(shareInviteLink('KMP', link, { share, clipboard: { writeText } })).resolves.toBe('copied');
+    expect(writeText).toHaveBeenCalledWith(link);
+  });
+
+  it('copies the link when there is no share sheet', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    expect(canShareInvite({ clipboard: { writeText } })).toBe(false);
+    await expect(shareInviteLink('KMP', link, { clipboard: { writeText } })).resolves.toBe('copied');
+  });
+
+  it('reports a failure when neither sharing nor copying works', async () => {
+    await expect(shareInviteLink('KMP', link, {})).resolves.toBe('failed');
+    const writeText = vi.fn().mockRejectedValue(new Error('denied'));
+    await expect(shareInviteLink('KMP', link, { clipboard: { writeText } })).resolves.toBe('failed');
+  });
+});
+
+describe('planInviteBoot', () => {
+  const stored = { roomCode: 'KMP', seatIndex: 1 };
+
+  it('offers the stored session through the banner without an invite', () => {
+    expect(planInviteBoot(null, stored)).toEqual({ invite: null, resumeSession: null, pendingResumeSession: stored });
+    expect(planInviteBoot(null, null)).toEqual({ invite: null, resumeSession: null, pendingResumeSession: null });
+  });
+
+  it('resumes the stored session when the link targets its room', () => {
+    expect(planInviteBoot({ status: 'valid', roomCode: 'KMP' }, stored)).toEqual({
+      invite: null,
+      resumeSession: stored,
+      pendingResumeSession: null,
+    });
+  });
+
+  it('asks to confirm a link to another room and keeps the banner', () => {
+    const invite = { status: 'valid', roomCode: 'ABC' } as const;
+    expect(planInviteBoot(invite, stored)).toEqual({ invite, resumeSession: null, pendingResumeSession: stored });
+  });
+
+  it('reports an invalid link even with a stored session', () => {
+    const invite = { status: 'invalid', rawCode: 'KM' } as const;
+    expect(planInviteBoot(invite, stored)).toEqual({ invite, resumeSession: null, pendingResumeSession: stored });
+  });
+});

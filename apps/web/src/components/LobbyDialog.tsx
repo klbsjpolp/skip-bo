@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { InviteLinkButton } from '@/components/InviteLinkButton';
 import { MAX_PLAYER_NAME_LENGTH } from '@klbsjpolp/realtime-core';
 import type { LobbySeatInfo, LobbyReadyState } from '@klbsjpolp/realtime-core';
 import { getStoredPlayerName, storePlayerName } from '@/state/lobbyPreferences';
@@ -144,13 +145,16 @@ export function LobbyDialog({
                 {roomCode}
               </p>
             </div>
-            {import.meta.env.DEV && (
-              <Button type="button" size="sm" variant="outline" onClick={() => void handleCopy()}>
-                {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
-                &nbsp;
-                {copied ? 'Copié' : 'Copier'}
-              </Button>
-            )}
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              <InviteLinkButton roomCode={roomCode} />
+              {import.meta.env.DEV && (
+                <Button type="button" size="sm" variant="outline" onClick={() => void handleCopy()}>
+                  {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
+                  &nbsp;
+                  {copied ? 'Copié' : 'Copier'}
+                </Button>
+              )}
+            </div>
           </div>
 
           {/* My controls */}
