@@ -74,6 +74,24 @@ describe('drawAnimationService', () => {
     expect(total).toBe(calculateMultipleDrawAnimationDuration(0, [0, 1], 500, 0));
   });
 
+  it('lands a draw at the zoom of a compact seat, and without a scale elsewhere', async () => {
+    mountBoard();
+    const card = { value: 4, isSkipBo: false };
+
+    await triggerMultipleDrawAnimations({ startAnimation }, 0, [card], [0], 500, 0);
+    expect(startAnimation.mock.calls[0][0]).not.toHaveProperty('endScale');
+
+    const handArea = document.querySelector<HTMLElement>('.hand-area')!;
+    handArea.style.setProperty('--seat-card-zoom', '0.5');
+    await triggerMultipleDrawAnimations({ startAnimation }, 0, [card], [1], 500, 0);
+    expect(startAnimation.mock.calls[1][0]).toMatchObject({ endScale: 0.5 });
+    // Slot 1 of a zoomed hand: the slot geometry (80px cards, 10px overlap)
+    // is halved from the hand's measured left edge.
+    expect(startAnimation.mock.calls[1][0]).toMatchObject({
+      endPosition: { x: 120 + 0.5 * (1 * 70 + 40), y: 420 + 0.5 * (-3 + 60) },
+    });
+  });
+
   it('returns 0 without firing when the board is not mounted', async () => {
     const total = await triggerMultipleDrawAnimations({ startAnimation }, 0, [{ value: 4, isSkipBo: false }], [0]);
 

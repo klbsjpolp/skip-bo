@@ -4,6 +4,7 @@ import {
   getDeckPosition,
   getHandCardAngle,
   getHandSlotLayoutPosition,
+  getCardZoom,
 } from '@/utils/cardPositions';
 import type { CardAnimationData } from '@/contexts/CardAnimationContext.tsx';
 import {
@@ -23,6 +24,8 @@ const getDrawAnimationMetrics = (
   startPosition: { x: number; y: number };
   endPosition: { x: number; y: number };
   endAngleDeg: number;
+  /** The zoom the destination hand draws its cards at (1 on a full-size area). */
+  endScale: number;
   duration: number;
 } | null => {
   try {
@@ -52,6 +55,7 @@ const getDrawAnimationMetrics = (
       startPosition,
       endPosition,
       endAngleDeg,
+      endScale: getCardZoom(handContainer),
       duration,
     };
   } catch (error) {
@@ -80,6 +84,7 @@ const triggerDrawAnimation = (
       startPosition: metrics.startPosition,
       endPosition: metrics.endPosition,
       endAngleDeg: metrics.endAngleDeg,
+      ...(metrics.endScale !== 1 ? { endScale: metrics.endScale } : {}),
       sourceRevealed: false, // Cards drawn from deck are face-down
       targetRevealed: playerIndex === 0, // Reveal to human player only
       animationType: 'draw',

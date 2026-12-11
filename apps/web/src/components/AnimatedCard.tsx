@@ -12,6 +12,7 @@ import {
   buildFaceKeyframes,
   buildShadowKeyframes,
   describeSlab,
+  flightTransform,
   flipTurnFor,
   flipWindowFor,
 } from '@/utils/cardFlip';
@@ -46,8 +47,11 @@ export const AnimatedCard: React.FC<AnimatedCardProps> = ({ animation }) => {
   // card lands and the real card mounts at its lower slot z-index.
   const portalTarget = useMemo<HTMLElement | null>(() => {
     if (animation.animationType !== 'draw') return null;
+    // Not into a compact seat summary: its cards are zoomed, and a card
+    // portaled there would be zoomed again on top of its own flight scale.
+    // Nothing in that small fan needs the shared stacking context either.
     return document.querySelector<HTMLElement>(
-      `.player-area[data-player-index="${animation.sourceInfo.playerIndex}"] .hand-area.overlap-hand`,
+      `.player-area[data-player-index="${animation.sourceInfo.playerIndex}"]:not(.seat-summary) .hand-area.overlap-hand`,
     );
   }, [animation.animationType, animation.sourceInfo.playerIndex]);
   // Card is invisible during the initial delay — same UX as before
@@ -143,8 +147,13 @@ export const AnimatedCard: React.FC<AnimatedCardProps> = ({ animation }) => {
     const ex = animation.endPosition.x - halfW - offX;
     const ey = animation.endPosition.y - halfH - offY;
 
+    // A card leaving or reaching a compact seat changes size on the way
+    // (`flightTransform`); every other flight keeps its two-function transform.
+    const startTransform = flightTransform(sx, sy, startAngle, animation.startScale, animation.endScale);
+    const endTransform = flightTransform(ex, ey, endAngle, animation.endScale, animation.startScale);
+
     // Pin the card at startPosition before WAAPI fires so it's never at 0,0
-    el.style.transform = `translate(${sx}px, ${sy}px) rotateZ(${startAngle}deg)`;
+    el.style.transform = startTransform;
 
     const { duration } = animation;
 
@@ -158,13 +167,11 @@ export const AnimatedCard: React.FC<AnimatedCardProps> = ({ animation }) => {
     }
 
     // Main travel animation — no two-frame dance; WAAPI handles timing precisely
-    const travelAnim = el.animate(
-      [
-        { transform: `translate(${sx}px, ${sy}px) rotateZ(${startAngle}deg)` },
-        { transform: `translate(${ex}px, ${ey}px) rotateZ(${endAngle}deg)` },
-      ],
-      { duration, easing: 'cubic-bezier(0.4, 0.0, 0.2, 1)', fill: 'forwards' },
-    );
+    const travelAnim = el.animate([{ transform: startTransform }, { transform: endTransform }], {
+      duration,
+      easing: 'cubic-bezier(0.4, 0.0, 0.2, 1)',
+      fill: 'forwards',
+    });
 
     // Remove from context once travel completes — no setTimeout guess needed.
     // Removal follows the travel only, so everything below must be over by
