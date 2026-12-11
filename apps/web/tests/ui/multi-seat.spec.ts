@@ -37,7 +37,7 @@ test.describe('Tables of 3 and 4 seats', () => {
       for (const seat of await seats.all()) {
         await expect(seat).toBeInViewport();
         await expect(seat.locator('.discard-pile-stack')).toHaveCount(4);
-        await expect(seat.locator('.stock-pile .card')).toBeVisible();
+        await expect(seat.locator('.stock-pile .card:not(.empty-card)')).toBeVisible();
       }
 
       await expectNoHorizontalOverflow(page);

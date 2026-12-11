@@ -183,8 +183,8 @@ test.describe('@desktop keyboard shortcuts', () => {
     await expect(sheet.getByRole('heading', { name: 'Raccourcis clavier' })).toBeVisible();
 
     // Every binding is listed: 4 build + 1 talon + 5 hand + 4 discard, plus
-    // Space, Enter, Escape and Alt.
-    await expect(sheet.locator('kbd')).toHaveCount(18);
+    // Space, Enter, Escape, Alt and H (« Indice », local games only).
+    await expect(sheet.locator('kbd')).toHaveCount(19);
 
     await page.keyboard.press('Escape');
     await expect(sheet).toHaveCount(0);
