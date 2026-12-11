@@ -2,6 +2,7 @@ import { type ReactNode } from 'react';
 
 import { ThemeSwitcher } from '@/components/ThemeSwitcher';
 import { Button } from '@/components/ui/button';
+import { GameHistoryDialog } from '@/components/GameHistoryDialog';
 import { GameStatsDialog } from '@/components/GameStatsDialog';
 import NewGame from '@/components/NewGame';
 import { APP_VERSION } from '@/lib/appVersion';
@@ -70,7 +71,10 @@ export function AppShell({
             />
             {statusStrip}
           </div>
-          <ThemeSwitcher />
+          <div className="flex flex-row gap-1 items-center sm:gap-2" data-testid="app-toolbar-right">
+            <GameHistoryDialog />
+            <ThemeSwitcher />
+          </div>
         </div>
         {updateNotice ? <div className="mb-3">{updateNotice}</div> : null}
         {gameBoard}
