@@ -315,7 +315,8 @@ export function useOnlineConnection(params: UseOnlineConnectionParams): void {
                 ingestRelayedView(message.payload as ClientGameView);
               } else if (message.kind === 'event') {
                 const payload = message.payload as { gameStats?: GameStatsRecord } | null;
-                if (payload?.gameStats) {
+                // Like the rematch invite, only the host's record is trusted.
+                if (payload?.gameStats && message.fromSeat === activeSession.hostSeatIndex) {
                   setReceivedGameStats(payload.gameStats);
                 }
                 // Only the host may announce the rematch room.

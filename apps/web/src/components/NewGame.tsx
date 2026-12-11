@@ -68,11 +68,7 @@ function NewGame({ onJoinOnlineGame, onStartLocalGame, onStartOnlineGame }: NewG
   const [localSettings, setLocalSettings] = useState<LocalGameSettings>(() => loadLocalGameSettings());
 
   const updateLocalSettings = (patch: Partial<LocalGameSettings>) => {
-    setLocalSettings((current) => {
-      const next = { ...current, ...patch };
-      saveLocalGameSettings(next);
-      return next;
-    });
+    setLocalSettings((current) => ({ ...current, ...patch }));
   };
 
   const stockSizeSummary = `${stockSize} cartes par joueur`;
@@ -143,6 +139,9 @@ function NewGame({ onJoinOnlineGame, onStartLocalGame, onStartOnlineGame }: NewG
   };
 
   const handleStartLocal = () => {
+    // Saved only now: a choice made in a dialog that is then dismissed must not
+    // leak into the next « Rejouer ».
+    saveLocalGameSettings(localSettings);
     setQueuedLocalStart(true);
     setIsOpen(false);
   };
