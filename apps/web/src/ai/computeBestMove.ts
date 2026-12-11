@@ -2,7 +2,7 @@ import type { GameState } from '@skipbo/game-core';
 import type { GameAction } from '@skipbo/game-core';
 import { canPlayCard } from '@skipbo/game-core';
 import { findBestDiscardPile, findBestDiscardPileToPlayFrom, selectCardToDiscard } from './discardUtils';
-import { getDelay, getRandomnessWindow, getSearchDepth } from './aiConfig';
+import { getAIProfile, getDelay, type AIProfile } from './aiConfig';
 import type { MoveEvaluation } from './lookAheadStrategy';
 import { lookAheadEvaluation } from './lookAheadStrategy';
 import { pickRandomNearBestOption } from './strategyUtils';
@@ -10,7 +10,7 @@ import type { AiDifficulty } from './aiDifficulty';
 
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-const chooseBestBuildPile = (gameState: GameState): number | null => {
+const chooseBestBuildPile = (gameState: GameState, profile: AIProfile): number | null => {
   const selectedCard = gameState.selectedCard;
 
   if (!selectedCard) {
@@ -37,7 +37,7 @@ const chooseBestBuildPile = (gameState: GameState): number | null => {
     scoredBuildPiles.push({ option: buildPileIndex, score });
   });
 
-  return pickRandomNearBestOption(scoredBuildPiles, getRandomnessWindow('buildPileScoreWindow'))?.option ?? null;
+  return pickRandomNearBestOption(scoredBuildPiles, profile.randomness.buildPileScoreWindow)?.option ?? null;
 };
 
 const selectionActionFromMove = (move: MoveEvaluation): GameAction | null => {
@@ -60,20 +60,22 @@ export interface ComputeBestMoveOptions {
   difficulty?: AiDifficulty;
 }
 
-export const computeBestMove = async (
-  gameState: GameState,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- wired by the difficulty profiles
-  _options: ComputeBestMoveOptions = {},
-): Promise<GameAction> => {
+/**
+ * The AI's next action for the current player, synchronously and without the
+ * artificial delays: a selection (carrying its planned destination) when
+ * nothing is selected, otherwise the play or discard that resolves it.
+ *
+ * Evaluates whoever's turn it is, AI or not — `computeBestMove` is the
+ * AI-only, paced entry point and `suggestMove` the hint for a human.
+ */
+export const chooseMove = (gameState: GameState, profile: AIProfile = getAIProfile()): GameAction => {
   const aiPlayer = gameState.players[gameState.currentPlayerIndex];
 
-  if (!aiPlayer.isAI || gameState.gameIsOver) {
+  if (gameState.gameIsOver) {
     return { type: 'END_TURN' };
   }
 
   if (gameState.selectedCard) {
-    await delay(getDelay('afterCardSelection'));
-
     const { selectedCard } = gameState;
 
     if (
@@ -91,7 +93,7 @@ export const computeBestMove = async (
       return { type: 'DISCARD_CARD', discardPile: selectedCard.plannedDiscardPileIndex };
     }
 
-    const fallbackBuildPile = chooseBestBuildPile(gameState);
+    const fallbackBuildPile = chooseBestBuildPile(gameState, profile);
     if (fallbackBuildPile !== null) {
       return { type: 'PLAY_CARD', buildPile: fallbackBuildPile };
     }
@@ -99,16 +101,14 @@ export const computeBestMove = async (
     if (selectedCard.source === 'hand' && !selectedCard.card.isSkipBo) {
       return {
         type: 'DISCARD_CARD',
-        discardPile: findBestDiscardPile(selectedCard.card, aiPlayer.discardPiles, gameState),
+        discardPile: findBestDiscardPile(selectedCard.card, aiPlayer.discardPiles, gameState, profile),
       };
     }
 
     return { type: 'CLEAR_SELECTION' };
   }
 
-  await delay(getDelay('beforeMove'));
-
-  const bestMove = lookAheadEvaluation(gameState, getSearchDepth());
+  const bestMove = lookAheadEvaluation(gameState, profile);
   if (bestMove) {
     const action = selectionActionFromMove(bestMove);
     if (action) {
@@ -138,7 +138,7 @@ export const computeBestMove = async (
     );
     const buildPileIndex = pickRandomNearBestOption(
       playableBuildPiles,
-      getRandomnessWindow('buildPileScoreWindow'),
+      profile.randomness.buildPileScoreWindow,
     )?.option;
 
     if (buildPileIndex !== undefined) {
@@ -175,7 +175,7 @@ export const computeBestMove = async (
     );
     const buildPileIndex = pickRandomNearBestOption(
       playableBuildPiles,
-      getRandomnessWindow('buildPileScoreWindow'),
+      profile.randomness.buildPileScoreWindow,
     )?.option;
 
     if (buildPileIndex !== undefined) {
@@ -188,7 +188,12 @@ export const computeBestMove = async (
     }
   }
 
-  const bestDiscardPlay = findBestDiscardPileToPlayFrom(aiPlayer.discardPiles, gameState.buildPiles, gameState);
+  const bestDiscardPlay = findBestDiscardPileToPlayFrom(
+    aiPlayer.discardPiles,
+    gameState.buildPiles,
+    gameState,
+    profile,
+  );
   if (bestDiscardPlay) {
     const discardPile = aiPlayer.discardPiles[bestDiscardPlay.discardPileIndex];
     return {
@@ -200,7 +205,7 @@ export const computeBestMove = async (
     };
   }
 
-  const discardCardIndex = selectCardToDiscard(aiPlayer.hand, gameState);
+  const discardCardIndex = selectCardToDiscard(aiPlayer.hand, gameState, profile);
   if (discardCardIndex !== -1) {
     const card = aiPlayer.hand[discardCardIndex];
     if (card) {
@@ -208,10 +213,30 @@ export const computeBestMove = async (
         type: 'SELECT_CARD',
         source: 'hand',
         index: discardCardIndex,
-        plannedDiscardPileIndex: findBestDiscardPile(card, aiPlayer.discardPiles, gameState),
+        plannedDiscardPileIndex: findBestDiscardPile(card, aiPlayer.discardPiles, gameState, profile),
       };
     }
   }
 
   return { type: 'END_TURN' };
+};
+
+/**
+ * The paced entry point the game loop awaits on an AI seat's turn: waits the
+ * artificial delay, then plays `chooseMove` at the seat's difficulty. Ends the
+ * turn for a human seat or a finished game.
+ */
+export const computeBestMove = async (
+  gameState: GameState,
+  options: ComputeBestMoveOptions = {},
+): Promise<GameAction> => {
+  const aiPlayer = gameState.players[gameState.currentPlayerIndex];
+
+  if (!aiPlayer.isAI || gameState.gameIsOver) {
+    return { type: 'END_TURN' };
+  }
+
+  await delay(getDelay(gameState.selectedCard ? 'afterCardSelection' : 'beforeMove'));
+
+  return chooseMove(gameState, getAIProfile(options.difficulty));
 };

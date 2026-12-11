@@ -1,6 +1,6 @@
 import type { Card, GameState } from '@skipbo/game-core';
 import { canPlayCard } from '@skipbo/game-core';
-import { getRandomnessWindow, getWeights } from './aiConfig';
+import { getAIProfile, type AIProfile, type AIWeights } from './aiConfig';
 import {
   collectNeededValues,
   countVisibleNaturalCards,
@@ -90,8 +90,7 @@ const isUsefulDiscardTop = (card: Card, gameState: GameState): boolean => {
   return getStockBridgeUrgency(card, gameState) > 0;
 };
 
-const scoreDiscardPlacement = (card: Card, discardPile: Card[], gameState: GameState): number => {
-  const weights = getWeights();
+const scoreDiscardPlacement = (card: Card, discardPile: Card[], gameState: GameState, weights: AIWeights): number => {
   let score = 0;
 
   if (discardPile.length === 0) {
@@ -136,17 +135,26 @@ const scoreDiscardPlacement = (card: Card, discardPile: Card[], gameState: GameS
   return score;
 };
 
-export const findBestDiscardPile = (card: Card, discardPiles: Card[][], gameState: GameState): number => {
+export const findBestDiscardPile = (
+  card: Card,
+  discardPiles: Card[][],
+  gameState: GameState,
+  profile: AIProfile = getAIProfile(),
+): number => {
   const scoredPiles = discardPiles.map((pile, pileIndex) => ({
     option: pileIndex,
-    score: scoreDiscardPlacement(card, pile, gameState),
+    score: scoreDiscardPlacement(card, pile, gameState, profile.weights),
   }));
 
-  return pickRandomNearBestOption(scoredPiles, getRandomnessWindow('discardPileScoreWindow'))?.option ?? 0;
+  return pickRandomNearBestOption(scoredPiles, profile.randomness.discardPileScoreWindow)?.option ?? 0;
 };
 
-export const selectCardToDiscard = (hand: (Card | null)[], gameState: GameState): number => {
-  const weights = getWeights();
+export const selectCardToDiscard = (
+  hand: (Card | null)[],
+  gameState: GameState,
+  profile: AIProfile = getAIProfile(),
+): number => {
+  const { weights } = profile;
   const opponentAnalysis = analyzeOpponents(gameState);
   const neededSoonValues = getSoonNeededValues(gameState);
 
@@ -194,16 +202,21 @@ export const selectCardToDiscard = (hand: (Card | null)[], gameState: GameState)
     scoredCards.push({ option: index, score });
   });
 
-  return pickRandomNearBestOption(scoredCards, getRandomnessWindow('discardCardScoreWindow'))?.option ?? -1;
+  return pickRandomNearBestOption(scoredCards, profile.randomness.discardCardScoreWindow)?.option ?? -1;
 };
 
-export const evaluateDiscardMove = (card: Card, discardPileIndex: number, gameState: GameState): number => {
-  const weights = getWeights();
+export const evaluateDiscardMove = (
+  card: Card,
+  discardPileIndex: number,
+  gameState: GameState,
+  profile: AIProfile = getAIProfile(),
+): number => {
+  const { weights } = profile;
   const opponentAnalysis = analyzeOpponents(gameState);
   const neededSoonValues = getSoonNeededValues(gameState);
   const discardPile = getAIPlayer(gameState).discardPiles[discardPileIndex];
 
-  let score = scoreDiscardPlacement(card, discardPile, gameState);
+  let score = scoreDiscardPlacement(card, discardPile, gameState, weights);
   score += (card.value / 12) * weights.highValueDiscardBonus;
 
   if (neededSoonValues.has(card.value)) {
@@ -226,8 +239,9 @@ export const findBestDiscardPileToPlayFrom = (
   discardPiles: Card[][],
   buildPiles: Card[][],
   gameState: GameState,
+  profile: AIProfile = getAIProfile(),
 ): { discardPileIndex: number; buildPileIndex: number } | null => {
-  const weights = getWeights();
+  const { weights } = profile;
   const aiPlayer = getAIPlayer(gameState);
   const stockCard = getTopStockCard(aiPlayer);
 
@@ -281,5 +295,5 @@ export const findBestDiscardPileToPlayFrom = (
     }
   }
 
-  return pickRandomNearBestOption(scoredPlays, getRandomnessWindow('discardPileScoreWindow'))?.option ?? null;
+  return pickRandomNearBestOption(scoredPlays, profile.randomness.discardPileScoreWindow)?.option ?? null;
 };

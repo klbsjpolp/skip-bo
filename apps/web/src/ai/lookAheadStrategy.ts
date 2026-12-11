@@ -3,7 +3,7 @@ import type { GameAction } from '@skipbo/game-core';
 import { gameReducer } from '@skipbo/game-core';
 import { canPlayCard } from '@skipbo/game-core';
 import { evaluateDiscardMove } from './discardUtils';
-import { getRandomnessWindow, getStockWinBonus, getWeights } from './aiConfig';
+import { getAIProfile, rollBlunder, type AIProfile, type AIWeights } from './aiConfig';
 import {
   getAccessibleSkipBoCount,
   getAIPlayer,
@@ -264,15 +264,12 @@ const simulateOpponentStockPlay = (gameState: GameState, playerIndex: number, bu
   });
 };
 
-const getOpponentFollowUpThreat = (
-  gameState: GameState,
-  playerIndex: number,
-  weights: ReturnType<typeof getWeights>,
-): number => {
+const getOpponentFollowUpThreat = (gameState: GameState, playerIndex: number, weights: AIWeights): number => {
   const opponent = getAIPlayer(gameState, playerIndex);
   const stockCard = getTopStockCard(opponent);
 
-  if (!stockCard) {
+  // A profile blind to the opponents would multiply the whole simulation by 0.
+  if (!stockCard || (weights.opponentPlayableDiscardPenalty === 0 && weights.opponentStockFollowUpPenalty === 0)) {
     return 0;
   }
 
@@ -296,11 +293,8 @@ const getOpponentFollowUpThreat = (
   }, 0);
 };
 
-const getOpponentThreatPenalty = (
-  gameState: GameState,
-  aiPlayerIndex: number = gameState.currentPlayerIndex,
-): number => {
-  const weights = getWeights();
+const getOpponentThreatPenalty = (gameState: GameState, aiPlayerIndex: number, profile: AIProfile): number => {
+  const { weights } = profile;
 
   return gameState.players.reduce((penalty, player, playerIndex) => {
     if (playerIndex === aiPlayerIndex) {
@@ -310,7 +304,7 @@ const getOpponentThreatPenalty = (
     let playerPenalty = countPlayableTopDiscards(gameState, playerIndex) * weights.opponentPlayableDiscardPenalty;
 
     if (player.stockPile.length === 0) {
-      return penalty + getStockWinBonus();
+      return penalty + profile.stockWinBonus;
     }
 
     const stockGap = getClosestGapToStock(gameState, playerIndex);
@@ -326,12 +320,12 @@ const getOpponentThreatPenalty = (
   }, 0);
 };
 
-const evaluateState = (gameState: GameState, aiPlayerIndex: number = gameState.currentPlayerIndex): number => {
-  const weights = getWeights();
+const evaluateState = (gameState: GameState, aiPlayerIndex: number, profile: AIProfile): number => {
+  const { weights } = profile;
   const aiPlayer = getAIPlayer(gameState, aiPlayerIndex);
 
   if (aiPlayer.stockPile.length === 0) {
-    return getStockWinBonus();
+    return profile.stockWinBonus;
   }
 
   let score = -aiPlayer.stockPile.length * weights.stockStateBonus;
@@ -373,7 +367,7 @@ const evaluateState = (gameState: GameState, aiPlayerIndex: number = gameState.c
     score -= Math.max(0, 6 - closestOpponentStock) * weights.opponentPressurePenalty;
   }
 
-  score -= getOpponentThreatPenalty(gameState, aiPlayerIndex);
+  score -= getOpponentThreatPenalty(gameState, aiPlayerIndex, profile);
 
   return score;
 };
@@ -383,8 +377,9 @@ const evaluateMove = (
   move: MoveEvaluation,
   nextState: GameState,
   aiPlayerIndex: number,
+  profile: AIProfile,
 ): number => {
-  const weights = getWeights();
+  const { weights } = profile;
   const card = getCardForMove(gameState, move);
   let score = 0;
 
@@ -441,34 +436,52 @@ const evaluateMove = (
       score += (beforeGap - afterGap) * weights.stockGapPenalty * 2;
     }
 
-    const beforeOpponentThreat = getOpponentThreatPenalty(gameState, aiPlayerIndex);
-    const afterOpponentThreat = getOpponentThreatPenalty(nextState, aiPlayerIndex);
+    const beforeOpponentThreat = getOpponentThreatPenalty(gameState, aiPlayerIndex, profile);
+    const afterOpponentThreat = getOpponentThreatPenalty(nextState, aiPlayerIndex, profile);
     if (afterOpponentThreat < beforeOpponentThreat) {
       score += beforeOpponentThreat - afterOpponentThreat;
     }
   }
 
   if (move.action === 'discard' && card && move.discardPileIndex !== undefined) {
-    score += evaluateDiscardMove(card, move.discardPileIndex, gameState);
+    score += evaluateDiscardMove(card, move.discardPileIndex, gameState, profile);
   }
 
   return score;
 };
 
-const searchTurn = (gameState: GameState, aiPlayerIndex: number, depth: number): SearchResult => {
+interface SearchOptions {
+  /**
+   * The AI does not see its playable stock card this time: stock plays are
+   * left out and the stock-protection rule is lifted, as for a stock card that
+   * cannot be played. Only ever set at the root of a search.
+   */
+  overlookStock?: boolean;
+}
+
+const searchTurn = (
+  gameState: GameState,
+  aiPlayerIndex: number,
+  depth: number,
+  profile: AIProfile,
+  { overlookStock = false }: SearchOptions = {},
+): SearchResult => {
   if (depth <= 0 || gameState.gameIsOver) {
-    return { score: evaluateState(gameState, aiPlayerIndex), move: null };
+    return { score: evaluateState(gameState, aiPlayerIndex, profile), move: null };
   }
 
-  const stockIsPlayable = isTopStockPlayable(gameState, aiPlayerIndex);
+  const stockIsPlayable = !overlookStock && isTopStockPlayable(gameState, aiPlayerIndex);
+  const allPlayMoves = overlookStock
+    ? generatePlayMoves(gameState).filter((move) => move.source !== 'stock')
+    : generatePlayMoves(gameState);
   // A playable stock card is never given up: discarding ends the turn with it
   // still on the stock, and covering its build pile with another card throws
   // the play away. Neither is ever better than simply playing the stock card.
   const playMoves = stockIsPlayable
-    ? generatePlayMoves(gameState).filter(
+    ? allPlayMoves.filter(
         (move) => move.source === 'stock' || isTopStockPlayable(simulateResolvedMove(gameState, move), aiPlayerIndex),
       )
-    : generatePlayMoves(gameState);
+    : allPlayMoves;
   const discardMoves = stockIsPlayable ? [] : generateDiscardMoves(gameState);
 
   const rankedDiscardMoves = discardMoves
@@ -478,7 +491,7 @@ const searchTurn = (gameState: GameState, aiPlayerIndex: number, depth: number):
         move,
         score:
           card && move.discardPileIndex !== undefined
-            ? evaluateDiscardMove(card, move.discardPileIndex, gameState)
+            ? evaluateDiscardMove(card, move.discardPileIndex, gameState, profile)
             : Number.NEGATIVE_INFINITY,
       };
     })
@@ -490,7 +503,7 @@ const searchTurn = (gameState: GameState, aiPlayerIndex: number, depth: number):
 
   if (candidateMoves.length === 0) {
     return {
-      score: evaluateState(gameState, aiPlayerIndex) - 5,
+      score: evaluateState(gameState, aiPlayerIndex, profile) - 5,
       move: { action: 'end', score: 0 },
     };
   }
@@ -499,11 +512,11 @@ const searchTurn = (gameState: GameState, aiPlayerIndex: number, depth: number):
 
   candidateMoves.forEach((move) => {
     const nextState = simulateResolvedMove(gameState, move);
-    const localScore = evaluateMove(gameState, move, nextState, aiPlayerIndex);
+    const localScore = evaluateMove(gameState, move, nextState, aiPlayerIndex, profile);
     const futureScore =
       move.action === 'play' && !nextState.gameIsOver
-        ? searchTurn(nextState, aiPlayerIndex, depth - 1).score
-        : evaluateState(nextState, aiPlayerIndex);
+        ? searchTurn(nextState, aiPlayerIndex, depth - 1, profile).score
+        : evaluateState(nextState, aiPlayerIndex, profile);
     const totalScore = localScore + futureScore;
 
     scoredMoves.push({
@@ -512,7 +525,7 @@ const searchTurn = (gameState: GameState, aiPlayerIndex: number, depth: number):
     });
   });
 
-  const selectedMove = pickRandomNearBestOption(scoredMoves, getRandomnessWindow('searchScoreWindow'));
+  const selectedMove = pickRandomNearBestOption(scoredMoves, profile.randomness.searchScoreWindow);
 
   return {
     score: selectedMove?.score ?? Number.NEGATIVE_INFINITY,
@@ -520,12 +533,24 @@ const searchTurn = (gameState: GameState, aiPlayerIndex: number, depth: number):
   };
 };
 
-export const lookAheadEvaluation = (gameState: GameState, depth: number = 4): MoveEvaluation | null => {
-  const aiPlayer = getAIPlayer(gameState);
+/**
+ * Picks the current player's next move. Evaluates whoever's turn it is — the
+ * caller decides whether that seat should be played by the AI (`computeBestMove`)
+ * or merely advised (`suggestMove`).
+ */
+export const lookAheadEvaluation = (
+  gameState: GameState,
+  profile: AIProfile = getAIProfile(),
+): MoveEvaluation | null => {
+  const aiPlayerIndex = gameState.currentPlayerIndex;
+  const overlookStock =
+    isTopStockPlayable(gameState, aiPlayerIndex) && rollBlunder(profile.blunders.overlookStockChance);
+  const move = searchTurn(gameState, aiPlayerIndex, profile.searchDepth, profile, { overlookStock }).move;
 
-  if (!aiPlayer.isAI) {
-    return null;
+  if (move?.action === 'discard' && rollBlunder(profile.blunders.randomDiscardChance)) {
+    const discardMoves = generateDiscardMoves(gameState);
+    return discardMoves[Math.floor(Math.random() * discardMoves.length)] ?? move;
   }
 
-  return searchTurn(gameState, gameState.currentPlayerIndex, depth).move;
+  return move;
 };
