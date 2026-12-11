@@ -219,4 +219,10 @@
   .player-area.hand-folded .discard-piles {
     @apply max-sm:w-auto max-sm:mt-0;
   }
+
+  /* The folded hand stays mounted (draw flights measure its slots) but takes
+     no room and is not shown. */
+  .hand-section-folded {
+    @apply pointer-events-none invisible absolute;
+  }
 }

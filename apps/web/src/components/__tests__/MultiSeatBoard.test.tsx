@@ -90,7 +90,10 @@ describe('LocalGameBoard on tables of 3 and 4', () => {
 
     fireEvent.click(screen.getByTestId('local-hand-fold-toggle'));
 
-    expect(localArea.querySelector('.hand-area')).toBeNull();
+    // Still mounted, so online draw flights can measure its slots, but hidden.
+    const foldedHand = localArea.querySelector('.hand-section-folded');
+    expect(foldedHand?.querySelector('.hand-area')).toBeTruthy();
+    expect(foldedHand?.getAttribute('aria-hidden')).toBe('true');
     expect(localArea.classList.contains('hand-folded')).toBe(true);
     // Public piles stay: the local stock and discards, and every remote seat.
     expect(localArea.querySelectorAll('.discard-pile-stack')).toHaveLength(4);

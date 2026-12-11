@@ -73,18 +73,17 @@ export function PlayerArea({
           discardCard={discardCard}
           clearSelection={clearSelection}
         />
-        {handFolded ? null : (
-          <HandSection
-            player={player}
-            playerIndex={playerIndex}
-            isCurrentPlayer={isCurrentPlayer}
-            gameState={gameState}
-            selectCard={selectCard}
-            playCard={playCard}
-            discardCard={discardCard}
-            clearSelection={clearSelection}
-          />
-        )}
+        <HandSection
+          player={player}
+          playerIndex={playerIndex}
+          isCurrentPlayer={isCurrentPlayer}
+          gameState={gameState}
+          selectCard={selectCard}
+          playCard={playCard}
+          discardCard={discardCard}
+          clearSelection={clearSelection}
+          folded={handFolded}
+        />
         <div className="grow"></div>
         <DiscardPiles
           player={player}
