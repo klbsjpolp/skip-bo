@@ -47,11 +47,11 @@ Dates below are record dates for the log, not guaranteed original implementation
 
 ## D-005: Single Advanced AI Profile
 
-- Status: accepted
+- Status: superseded
 - Recorded: 2026-04-06
-- Decision: the app ships one advanced AI profile and no user-facing difficulty selector.
+- Decision: the app shipped one advanced AI profile and no user-facing difficulty selector.
 - Why: one maintained profile simplifies testing, tuning, and documentation.
-- Implications: docs should not reintroduce difficulty-mode language unless the runtime feature returns.
+- Implications: kept for historical context only. See D-009 for the current difficulty model.
 - Related docs: [../../apps/web/src/ai/README.md](../../apps/web/src/ai/README.md), [../backlog/ai-discard-strategy.md](../backlog/ai-discard-strategy.md)
 
 ## D-006: Four-Seat Rooms With In-Screen Waiting State
@@ -81,3 +81,13 @@ Dates below are record dates for the log, not guaranteed original implementation
 - Why: the reducer shuffles the Retrait into the Pioche with its own randomness. A plan that shuffled its own copy animated different cards from the ones dealt, so the human player could see one card fly into the hand and another one land. The alternative, carrying the shuffled order inside the action, would put randomness computed outside the reducer into game-core actions and the host runtime.
 - Implications: local callers apply the move first (or compute the next state themselves) and animate from it, exactly like the online path already infers draws from successive views (D-003). The local machine's draw and bot actors return the next state they animated, so the reducer runs once per move.
 - Related docs: [runtime-invariants.md](runtime-invariants.md), [online-multiplayer.md](online-multiplayer.md)
+
+## D-009: AI Difficulties Derived From One Reference Profile
+
+- Status: accepted
+- Recorded: 2026-12-11
+- Supersedes: D-005
+- Decision: local games offer three AI difficulties (Facile, Normal, Difficile). `hard` is the former single profile, unchanged, and the default; `normal` and `easy` are derived from it in `aiConfig.ts` (shallower search, wider random windows, scaled-down weights, per-decision blunders) rather than tuned independently. The profile is passed explicitly through the search, never held in module state.
+- Why: beginners could not beat the only profile, but three hand-tuned profiles would triple the tuning and testing D-005 avoided. Deriving keeps one profile to tune; a seeded headless simulation (`apps/web/src/ai/__tests__/difficultySimulation.test.ts`) guards the ordering. Defaulting to `hard` keeps existing players' experience unchanged.
+- Implications: retuning `hard` moves every difficulty. Blunders must stay legal (no illegal move, no stalled turn, no Skip-Bo discard) and must not consume random draws at a chance of 0, so `hard` stays reproducible under the existing tests.
+- Related docs: [../../apps/web/src/ai/README.md](../../apps/web/src/ai/README.md), [../backlog/ai-discard-strategy.md](../backlog/ai-discard-strategy.md)
