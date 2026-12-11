@@ -91,3 +91,12 @@ Dates below are record dates for the log, not guaranteed original implementation
 - Why: beginners could not beat the only profile, but three hand-tuned profiles would triple the tuning and testing D-005 avoided. Deriving keeps one profile to tune; a seeded headless simulation (`apps/web/src/ai/__tests__/difficultySimulation.test.ts`) guards the ordering. Defaulting to `hard` keeps existing players' experience unchanged.
 - Implications: retuning `hard` moves every difficulty. Blunders must stay legal (no illegal move, no stalled turn, no Skip-Bo discard) and must not consume random draws at a chance of 0, so `hard` stays reproducible under the existing tests.
 - Related docs: [../../apps/web/src/ai/README.md](../../apps/web/src/ai/README.md), [../backlog/ai-discard-strategy.md](../backlog/ai-discard-strategy.md)
+
+## D-010: Online Rematch Moves Everyone To A New Room
+
+- Status: accepted
+- Recorded: 2026-12-11
+- Decision: an online rematch (« Revanche ») is played in a new room. When the game ends, the host creates that room and announces its code to the other seats with an opaque Skip-Bo relay event (`{ rematch: { roomCode } }`) before releasing `endGame`; each player accepts by tapping « Revanche » (the host moves into its seat-0 session, guests join by code), is readied automatically, and the host starts once every previous player is back and ready.
+- Why: the relay protocol closes a room on `endGame` (every later relay is rejected) and offers no way to reset a `FINISHED` room, and the protocol lives in the shared realtime-infra repo. Provisioning the next room up front is the only moment the host can still reach the guests, and it needs no protocol or server change. The alternatives — keeping the room `ACTIVE` until everyone decides, or a server-side "restart" message — would either distort the room lifecycle or require a realtime-infra release.
+- Implications: every finished online game creates one extra room, which simply expires when nobody accepts. `endGame` now waits for two requirements (stats record and rematch invitation), still bounded by the grace delay. Declines cannot be announced (the old relay is closed): a player who does not tap « Revanche » just never shows up in the new lobby, and the host can start by hand with whoever is ready.
+- Related docs: [online-multiplayer.md](online-multiplayer.md), [../protocols/realtime-events.md](../protocols/realtime-events.md)
