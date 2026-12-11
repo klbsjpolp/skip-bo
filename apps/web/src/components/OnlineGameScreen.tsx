@@ -274,6 +274,7 @@ function OnlineGameScreen({
         onUnready={sendSetUnready}
         open={roomStatus === 'WAITING' && lobbyRemovalReason === null}
         rematchPlayerCount={rematch?.expectedPlayerCount ?? null}
+        hostSeatIndex={session.hostSeatIndex}
         roomCode={roomCode}
         seatCapacity={seatCapacity}
       />

@@ -45,6 +45,15 @@ describe('LobbyDialog', () => {
     rerender(<LobbyDialog {...baseProps} rematchPlayerCount={3} />);
     expect(screen.getByTestId('lobby-rematch-status').textContent).toContain('Revanche : 2/3 joueurs prêts');
   });
+
+  test('tells a rematch guest when the host has not arrived yet', () => {
+    const guest = { ...baseProps, isHost: false, mySeatIndex: 1, rematchPlayerCount: 3 };
+    const { rerender } = render(<LobbyDialog {...guest} connectedSeats={[1, 2]} />);
+    expect(screen.getByTestId('lobby-rematch-waiting-host').textContent).toContain('En attente de l’hôte');
+
+    rerender(<LobbyDialog {...guest} connectedSeats={[0, 1, 2]} />);
+    expect(screen.queryByTestId('lobby-rematch-waiting-host')).toBeNull();
+  });
 });
 
 describe('LobbyRemovedDialog', () => {
