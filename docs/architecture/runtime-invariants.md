@@ -9,8 +9,9 @@
 
 ## Durable Invariants
 
-- In local AI mode, `players[0]` is the human player and `players[1]` is the AI player.
-- The UI renders the AI area first and the human area second, so DOM order does not match state order.
+- In local AI mode, `players[0]` is the human player and every other seat (`players[1]` to `players[3]`, 1 to 3 AIs) is an AI player.
+- The UI renders the remote seats first (the AI area heads-up, one compact seat summary per remote seat on tables of 3 or 4, in turn order from the local seat) and the local area last, so DOM order does not match state order. Animations find a seat by `.player-area[data-player-index]`, never by position.
+- On tables of 3 or 4, a turn that ends on another AI seat starts that seat's turn with its own draw (the local machine re-enters its draw state when `currentPlayerIndex` changes during a bot turn).
 - Hands are fixed-length arrays. Empty slots are represented by `null`, and removing a hand card means writing `null` rather than splicing the array.
 - Most card interactions are two-step: `SELECT_CARD`, then `PLAY_CARD` or `DISCARD_CARD`.
 - `selectedCard` can carry `plannedBuildPileIndex` and `plannedDiscardPileIndex`, and AI flow depends on those planned targets surviving between selection and resolution.
@@ -29,6 +30,7 @@ These are true today and matter operationally, but they are easier to change tha
 - Human play and discard animations are kicked off from `apps/web/src/hooks/useSkipBoGame.ts`.
 - All animation effects run through the explicit `AnimationDriver` (`apps/web/src/services/animationDriver.ts`), created by `CardAnimationProvider` and injected into the turn machine (actor input) and the online view ingestion — there are no module-global animation slots.
 - Online opponent animations are inferred from snapshot-to-snapshot diffs in `apps/web/src/hooks/useOnlineSkipBoGame.ts`.
+- A compact seat summary draws its piles at a CSS `zoom` declared as `--seat-card-zoom` (`styles/layout.css`); flights to and from it read that value (`getCardZoom` in `apps/web/src/utils/cardPositions.ts`) to leave or land at its size (`startScale` / `endScale` on the animation).
 
 ## Likely To Drift
 
