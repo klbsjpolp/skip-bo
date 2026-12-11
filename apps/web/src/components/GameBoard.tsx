@@ -1,6 +1,6 @@
 import type { Card as CardType, GameState } from '@skipbo/game-core';
 import { GameStatusMessage } from '@/components/GameStatusMessage';
-import { renderGameMessage } from '@/game/gameMessages';
+import { renderBoardMessage } from '@/game/gameMessages';
 import { PlayerArea } from '@/components/PlayerArea';
 import { CenterArea } from '@/components/CenterArea';
 import { cn } from '@/lib/utils';
@@ -46,7 +46,7 @@ export function GameBoard({
       <CenterArea gameState={gameState} playCard={playCard} canPlayCard={canPlayCard} />
 
       {/* Game Message */}
-      <GameStatusMessage text={renderGameMessage(gameState.message)} />
+      <GameStatusMessage text={renderBoardMessage(gameState)} />
 
       {/* Human Player Area */}
       <PlayerArea

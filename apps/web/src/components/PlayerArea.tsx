@@ -19,6 +19,11 @@ export interface PlayerAreaProps {
   playCard: (buildPileIndex: number) => Promise<MoveResult>;
   discardCard: (discardPileIndex: number) => Promise<MoveResult>;
   clearSelection: () => void;
+  /**
+   * Leaves the hand out (a phone folding the local hand while another seat
+   * plays, `isLocalHandFolded`): the public piles stay, on one row.
+   */
+  handFolded?: boolean;
 }
 
 export function PlayerArea({
@@ -31,6 +36,7 @@ export function PlayerArea({
   playCard,
   discardCard,
   clearSelection,
+  handFolded = false,
 }: PlayerAreaProps) {
   // Seat role and player kind are different questions, and reading one off the
   // other is what announced a human opponent as the AI player. Position says
@@ -41,7 +47,12 @@ export function PlayerArea({
 
   return (
     <div
-      className={cn('player-area ring-3', isCurrentPlayer && 'active-turn', isWinner && 'winner')}
+      className={cn(
+        'player-area ring-3',
+        isCurrentPlayer && 'active-turn',
+        isWinner && 'winner',
+        handFolded && 'hand-folded',
+      )}
       data-seat-role={isLocalSeat ? 'local' : 'opponent'}
       data-player-index={playerIndex}
       data-player-state={isWinner ? 'winner' : isCurrentPlayer ? 'active' : 'idle'}
@@ -62,16 +73,18 @@ export function PlayerArea({
           discardCard={discardCard}
           clearSelection={clearSelection}
         />
-        <HandSection
-          player={player}
-          playerIndex={playerIndex}
-          isCurrentPlayer={isCurrentPlayer}
-          gameState={gameState}
-          selectCard={selectCard}
-          playCard={playCard}
-          discardCard={discardCard}
-          clearSelection={clearSelection}
-        />
+        {handFolded ? null : (
+          <HandSection
+            player={player}
+            playerIndex={playerIndex}
+            isCurrentPlayer={isCurrentPlayer}
+            gameState={gameState}
+            selectCard={selectCard}
+            playCard={playCard}
+            discardCard={discardCard}
+            clearSelection={clearSelection}
+          />
+        )}
         <div className="grow"></div>
         <DiscardPiles
           player={player}

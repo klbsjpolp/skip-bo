@@ -8,6 +8,9 @@ export const uiFixtureNames = [
   'retreat-filled',
   'victory-human',
   'one-of-each',
+  'ready-human-3p',
+  'ai-turn-4p',
+  'victory-ai-4p',
 ] as const;
 
 export type UiFixtureName = (typeof uiFixtureNames)[number];
@@ -135,6 +138,49 @@ const createOneOfEachFixture = (): GameState => {
   return state;
 };
 
+// Tables of 3 and 4 seats: the human (`players[0]`) against 2 or 3 AIs, each
+// AI seat with its own public piles so the compact seat summaries can be told
+// apart. Built on the heads-up base so the human's area and the center table
+// match `ready-human`.
+const extraAiSeats: Player[] = [
+  createPlayer({
+    isAI: true,
+    stockPile: [card(9), card(3), card(0, true), card(7)],
+    hand: [card(1), card(3), null, card(9), card(11)],
+    discardPiles: [[card(6), card(12)], [card(2)], [], [card(4), card(5), card(9)]],
+  }),
+  createPlayer({
+    isAI: true,
+    stockPile: [card(5), card(5), card(8), card(2), card(10), card(1), card(11)],
+    hand: [card(7), card(0, true), card(2), card(6), card(4)],
+    discardPiles: [[], [card(10)], [card(3), card(0, true)], [card(8)]],
+  }),
+];
+
+const createMultiSeatState = (playerCount: 3 | 4): GameState => {
+  const state = createBaseState();
+  state.players = [...state.players, ...extraAiSeats.slice(0, playerCount - 2)];
+  return state;
+};
+
+const createReadyHuman3pFixture = (): GameState => createMultiSeatState(3);
+
+const createAiTurn4pFixture = (): GameState => ({
+  ...createMultiSeatState(4),
+  currentPlayerIndex: 2,
+  message: { code: 'AI_PLAYING' },
+});
+
+const createVictoryAi4pFixture = (): GameState => {
+  const state = createMultiSeatState(4);
+  state.players[3].stockPile = [];
+  state.currentPlayerIndex = 3;
+  state.gameIsOver = true;
+  state.winnerIndex = 3;
+  state.message = { code: 'GAME_WON', winnerIsAI: true };
+  return state;
+};
+
 const fixtureFactories: Record<UiFixtureName, () => GameState> = {
   'ready-human': createReadyHumanFixture,
   'selected-hand': createSelectedHandFixture,
@@ -142,6 +188,9 @@ const fixtureFactories: Record<UiFixtureName, () => GameState> = {
   'retreat-filled': createRetreatFilledFixture,
   'victory-human': createVictoryHumanFixture,
   'one-of-each': createOneOfEachFixture,
+  'ready-human-3p': createReadyHuman3pFixture,
+  'ai-turn-4p': createAiTurn4pFixture,
+  'victory-ai-4p': createVictoryAi4pFixture,
 };
 
 export const getRequestedUiFixtureName = (): UiFixtureName | null => {
