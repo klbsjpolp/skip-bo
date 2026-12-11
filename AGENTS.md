@@ -75,7 +75,7 @@ Use this decision tree, not guesswork:
 
 ## Common Traps
 
-- `players[0]` and `players[1]` are state order; the rendered board order is different.
+- `players[0…n]` are state order; the rendered board order is different. Tables have 2 to 4 seats (local: the human against 1 to 3 AIs; online: up to 4 players), so never assume the opponent is `players[1]`.
 - Adding a child to a pile container (`.discard-pile-stack`, `.build-pile`) can silently retarget structural CSS (`:only-child`, `:nth-last-child(… of …)`) that identifies "the pile's cards". Scope those selectors to `.card`, and run `test:visual`.
 - `END_TURN` is not the place to add start-of-turn draw logic.
 - Removing a hand card means writing `null`, not splicing.
