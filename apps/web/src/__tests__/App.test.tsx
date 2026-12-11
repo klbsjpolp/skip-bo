@@ -36,10 +36,12 @@ vi.mock('@/online/api', () => ({
   joinOnlineRoom: (...args: unknown[]) => joinOnlineRoomMock(...args),
 }));
 
+let storedSession: unknown = null;
+const saveOnlineSessionMock = vi.fn();
 vi.mock('@/state/sessionPersistence', () => ({
   clearOnlineSession: vi.fn(),
-  loadOnlineSession: () => null,
-  saveOnlineSession: vi.fn(),
+  loadOnlineSession: () => storedSession,
+  saveOnlineSession: (...args: unknown[]) => saveOnlineSessionMock(...args),
 }));
 
 function makeGameState(): GameState {
@@ -116,6 +118,18 @@ vi.mock('@/components/DebugStrip', () => ({ DebugStrip: () => null }));
 vi.mock('@/components/AppUpdatedBanner', () => ({ AppUpdatedBanner: () => null }));
 vi.mock('@/components/ResumeGameBanner', () => ({ ResumeGameBanner: () => null }));
 vi.mock('@/components/ForcedUpdateOverlay', () => ({ ForcedUpdateOverlay: () => null }));
+interface CapturedInviteProps {
+  invite: unknown;
+  onDismiss: () => void;
+  onJoin: (roomCode: string) => Promise<void>;
+}
+const inviteDialogCalls: CapturedInviteProps[] = [];
+vi.mock('@/components/JoinInviteDialog', () => ({
+  JoinInviteDialog: (props: CapturedInviteProps) => {
+    inviteDialogCalls.push(props);
+    return null;
+  },
+}));
 
 import App from '@/App';
 
@@ -138,6 +152,9 @@ beforeEach(() => {
 afterEach(() => {
   appShellCalls.length = 0;
   onlineScreenCalls.length = 0;
+  inviteDialogCalls.length = 0;
+  storedSession = null;
+  window.history.replaceState(null, '', '/');
   vi.clearAllMocks();
 });
 
@@ -286,5 +303,82 @@ describe('App online start handlers and pending updates', () => {
     // The local start is not aborted — a lagging service worker must not leave
     // the "New Game" button stuck.
     expect(appShellCalls.length).toBeGreaterThan(0);
+  });
+});
+
+interface CapturedOnlineScreenProps {
+  session: typeof session;
+}
+const lastOnlineScreenProps = () => {
+  const props = onlineScreenCalls.at(-1) as CapturedOnlineScreenProps | undefined;
+  if (!props) throw new Error('OnlineGameScreen never rendered');
+  return props;
+};
+const lastInviteProps = () => {
+  const props = inviteDialogCalls.at(-1);
+  if (!props) throw new Error('JoinInviteDialog never rendered');
+  return props;
+};
+
+describe('App invite links', () => {
+  it('opens no invite without a join parameter', () => {
+    render(<App />);
+    expect(lastInviteProps().invite).toBeNull();
+  });
+
+  it('asks to confirm the invited room, then clears the link once joined', async () => {
+    window.history.replaceState(null, '', '/?join=kmp');
+    render(<App />);
+
+    expect(lastInviteProps().invite).toEqual({ status: 'valid', roomCode: 'KMP' });
+    await act(async () => {
+      await lastInviteProps().onJoin('KMP');
+    });
+
+    expect(joinOnlineRoomMock).toHaveBeenCalledWith('KMP');
+    expect(lastInviteProps().invite).toBeNull();
+    await waitFor(() => {
+      expect(window.location.search).toBe('');
+    });
+  });
+
+  it('keeps the link when an update reload interrupts the join', async () => {
+    versionGate.isUpdatePending = true;
+    versionGate.reloadToUpdate.mockResolvedValue(true);
+    window.history.replaceState(null, '', '/?join=KMP');
+    render(<App />);
+
+    await act(async () => {
+      await lastInviteProps().onJoin('KMP');
+    });
+
+    expect(joinOnlineRoomMock).not.toHaveBeenCalled();
+    expect(window.location.search).toBe('?join=KMP');
+  });
+
+  it('clears the link when the invite is dismissed', () => {
+    window.history.replaceState(null, '', '/?join=LOL');
+    render(<App />);
+
+    expect(lastInviteProps().invite).toEqual({ status: 'invalid', rawCode: 'LOL' });
+    act(() => {
+      lastInviteProps().onDismiss();
+    });
+
+    expect(lastInviteProps().invite).toBeNull();
+    expect(window.location.search).toBe('');
+  });
+
+  it('resumes the stored session when the link targets its room', async () => {
+    storedSession = { ...session, roomCode: 'KMP' };
+    window.history.replaceState(null, '', '/?join=KMP');
+    render(<App />);
+
+    expect(lastInviteProps().invite).toBeNull();
+    await waitFor(() => {
+      expect(lastOnlineScreenProps().session).toBe(storedSession);
+    });
+    expect(joinOnlineRoomMock).not.toHaveBeenCalled();
+    expect(window.location.search).toBe('');
   });
 });

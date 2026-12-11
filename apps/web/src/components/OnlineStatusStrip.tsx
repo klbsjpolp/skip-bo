@@ -5,6 +5,7 @@ import type { DisconnectedSeatInfo } from '@klbsjpolp/realtime-core';
 
 import { DISCONNECT_GRACE_MS } from '@/config/timing';
 import { Button } from '@/components/ui/button';
+import { InviteLinkButton } from '@/components/InviteLinkButton';
 import { cn } from '@/lib/utils';
 
 interface DisconnectedPlayer {
@@ -122,13 +123,21 @@ export function OnlineStatusStrip({
             </p>
             <div className="mx-1 h-4 w-px bg-border/70" aria-hidden="true" />
             <p className="text-sm font-medium font-mono tracking-[0.2em]">{roomCode}</p>
-            <Button type="button" size="icon-xs" variant="ghost" onClick={() => void handleCopy()}>
+            <Button
+              type="button"
+              size="icon-xs"
+              variant="ghost"
+              onClick={() => void handleCopy()}
+              aria-label="Copier le code"
+              title="Copier le code"
+            >
               {copied ? (
                 <Check data-icon="inline-start" />
               ) : connectionStatus === 'connecting' ? null : (
                 <Copy data-icon="inline-start" />
               )}
             </Button>
+            <InviteLinkButton compact roomCode={roomCode} />
             {isHost ? (
               <>
                 <div className="mx-1 h-4 w-px bg-border/70" aria-hidden="true" />

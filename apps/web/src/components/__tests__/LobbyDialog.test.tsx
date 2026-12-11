@@ -1,7 +1,36 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, test, vi } from 'vitest';
 
-import { LobbyRemovedDialog } from '@/components/LobbyDialog';
+import { LobbyDialog, LobbyRemovedDialog } from '@/components/LobbyDialog';
+
+describe('LobbyDialog', () => {
+  const baseProps = {
+    canStartGame: false,
+    connectedSeats: [0, 1, 2],
+    isHost: true,
+    kickSeat: vi.fn(),
+    lobbySeats: [
+      { seatIndex: 0, readyState: 'ready' as const, displayName: 'Alice' },
+      { seatIndex: 1, readyState: 'ready' as const, displayName: 'Bob' },
+      { seatIndex: 2, readyState: 'never-ready' as const, displayName: null },
+    ],
+    mySeatIndex: 0,
+    myReadyState: 'ready' as const,
+    onLeave: vi.fn(),
+    onReady: vi.fn(),
+    onStartGame: vi.fn(),
+    onUnready: vi.fn(),
+    open: true,
+    roomCode: 'KMP',
+    seatCapacity: 4,
+  };
+
+  test('offers the invite link next to the room code', () => {
+    render(<LobbyDialog {...baseProps} />);
+
+    expect(screen.getByTestId('invite-link-button').getAttribute('data-invite-link')).toContain('?join=KMP');
+  });
+});
 
 describe('LobbyRemovedDialog', () => {
   test('renders nothing open when reason is null', () => {

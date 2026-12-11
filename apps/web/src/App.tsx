@@ -8,12 +8,14 @@ import { AppShell, type SessionScreenProps } from '@/components/AppShell';
 import { AppUpdatedBanner } from '@/components/AppUpdatedBanner';
 import { ForcedUpdateOverlay } from '@/components/ForcedUpdateOverlay';
 import { ResumeGameBanner } from '@/components/ResumeGameBanner';
+import { JoinInviteDialog } from '@/components/JoinInviteDialog';
 import { LocalGameBoard } from '@/components/LocalGameBoard';
 import { BoardKeyboardProvider } from '@/contexts/BoardKeyboardContext';
 import { isSafeToApplyLocalUpdate } from '@/lib/localUpdateGate';
 import { applyPendingUpdateBeforeOnlineStart } from '@/lib/onlineUpdateGate';
 import { canPlayCard } from '@skipbo/game-core';
 import { createOnlineRoom, joinOnlineRoom } from '@/online/api';
+import { clearJoinParamFromLocation, parseJoinInvite, planInviteBoot, type JoinInvite } from '@/online/inviteLink';
 import { getStoredStockSize } from '@skipbo/game-core';
 import { clearOnlineSession, loadOnlineSession, saveOnlineSession } from '@/state/sessionPersistence';
 import {
@@ -172,12 +174,18 @@ function LocalGameScreen({
 }
 
 function LiveApp() {
-  const [currentGameType, setCurrentGameType] = useState<GameType>('local-ai');
-  const [localSessionVersion, setLocalSessionVersion] = useState(0);
-  const [onlineSession, setOnlineSession] = useState<CreateRoomResponse | null>(null);
-  const [pendingResumeSession, setPendingResumeSession] = useState<CreateRoomResponse | null>(() =>
-    loadOnlineSession(),
+  // An invite link (`?join=<code>`) to the room this device already sits in
+  // resumes that session; any other one is confirmed in JoinInviteDialog.
+  const [bootPlan] = useState(() => planInviteBoot(parseJoinInvite(window.location.search), loadOnlineSession()));
+  const [currentGameType, setCurrentGameType] = useState<GameType>(
+    bootPlan.resumeSession ? 'online-human' : 'local-ai',
   );
+  const [localSessionVersion, setLocalSessionVersion] = useState(0);
+  const [onlineSession, setOnlineSession] = useState<CreateRoomResponse | null>(bootPlan.resumeSession);
+  const [pendingResumeSession, setPendingResumeSession] = useState<CreateRoomResponse | null>(
+    bootPlan.pendingResumeSession,
+  );
+  const [joinInvite, setJoinInvite] = useState<JoinInvite | null>(bootPlan.invite);
   // A local single-player game can't be rebuilt after a reload, so we hold off the
   // blocking minimum-version auto-reload while in local mode and apply it on the
   // next deliberate action instead (see the game-start handlers below).
@@ -215,6 +223,13 @@ function LiveApp() {
     setLocalSessionVersion((currentValue) => currentValue + 1);
   };
 
+  const enterOnlineSession = (session: CreateRoomResponse) => {
+    saveOnlineSession(session);
+    setPendingResumeSession(null);
+    setOnlineSession(session);
+    setCurrentGameType('online-human');
+  };
+
   const startOnlineGame = async (stockSize = getStoredStockSize()) => {
     // Never contact the server on a build below the protocol floor — apply the
     // deferred hard update first (the reload aborts this start).
@@ -230,11 +245,7 @@ function LiveApp() {
       return;
     }
 
-    const session = await createOnlineRoom(stockSize);
-    saveOnlineSession(session);
-    setPendingResumeSession(null);
-    setOnlineSession(session);
-    setCurrentGameType('online-human');
+    enterOnlineSession(await createOnlineRoom(stockSize));
   };
 
   const joinGame = async (roomCode: string) => {
@@ -249,12 +260,26 @@ function LiveApp() {
       return;
     }
 
-    const session = await joinOnlineRoom(roomCode);
-    saveOnlineSession(session);
-    setPendingResumeSession(null);
-    setOnlineSession(session);
-    setCurrentGameType('online-human');
+    enterOnlineSession(await joinOnlineRoom(roomCode));
   };
+
+  const joinFromInvite = async (roomCode: string) => {
+    await joinGame(roomCode);
+    setJoinInvite(null);
+  };
+
+  const dismissJoinInvite = () => {
+    clearJoinParamFromLocation();
+    setJoinInvite(null);
+  };
+
+  // Once in a room, drop `?join=` so a reload does not offer to join it again.
+  // Kept until then: an update reload during the join must still find it.
+  useEffect(() => {
+    if (onlineSession) {
+      clearJoinParamFromLocation();
+    }
+  }, [onlineSession]);
 
   const leaveOnlineSession = () => {
     clearOnlineSession();
@@ -349,6 +374,7 @@ function LiveApp() {
   return (
     <>
       {screen}
+      <JoinInviteDialog invite={joinInvite} onDismiss={dismissJoinInvite} onJoin={joinFromInvite} />
       {isHardUpdateRequired && !isLocalMode && minimumSupportedVersion ? (
         <ForcedUpdateOverlay
           currentVersion={currentAppVersion}
