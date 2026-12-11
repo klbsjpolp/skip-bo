@@ -1,4 +1,4 @@
-import type { GameState, SelectedCard } from '@skipbo/game-core';
+import type { Card, GameState, SelectedCard } from '@skipbo/game-core';
 
 import { suggestMove, type MoveSuggestion, type MoveSuggestionTarget } from '@/ai/suggestMove';
 import { LOCAL_PLAYER_INDEX } from '@/game/pileIntents';
@@ -14,6 +14,8 @@ export const MOVE_HINT_ATTRIBUTE = 'data-move-hint';
 /** A suggestion, pinned to the board it was computed for. */
 export interface MoveHint extends MoveSuggestion {
   boardKey: string;
+  /** The hint in words, for screen readers: the lit pile is only visual. */
+  description: string;
 }
 
 /**
@@ -46,6 +48,48 @@ export const canRequestMoveHint = (gameState: GameState, isBoardSettled: boolean
   );
 };
 
+const SOURCE_NAMES: Record<MoveSuggestion['source'], string> = {
+  hand: 'votre main',
+  stock: 'votre talon',
+  discard: 'votre défausse',
+};
+
+const getSuggestedCard = (suggestion: MoveSuggestion, gameState: GameState): Card | null => {
+  const player = gameState.players[LOCAL_PLAYER_INDEX];
+
+  switch (suggestion.source) {
+    case 'hand':
+      return player.hand[suggestion.index] ?? null;
+    // As SELECT_CARD reads them: the stock and a discard pile give their top card.
+    case 'stock':
+      return player.stockPile.at(-1) ?? null;
+    case 'discard':
+      return suggestion.discardPileIndex === undefined
+        ? null
+        : (player.discardPiles[suggestion.discardPileIndex]?.at(-1) ?? null);
+  }
+};
+
+/**
+ * The hint as a sentence, named the way the board labels its piles:
+ * « Indice : jouez le 5 de votre main sur la pile de construction 2. »
+ */
+export const describeMoveSuggestion = (suggestion: MoveSuggestion, gameState: GameState): string => {
+  const card = getSuggestedCard(suggestion, gameState);
+  const cardName = !card ? 'la carte' : card.isSkipBo ? 'le Skip-Bo' : `le ${card.value}`;
+  const source =
+    suggestion.source === 'discard' && suggestion.discardPileIndex !== undefined
+      ? `${SOURCE_NAMES.discard} ${suggestion.discardPileIndex + 1}`
+      : SOURCE_NAMES[suggestion.source];
+  const { kind, index } = suggestion.target;
+  const action =
+    kind === 'build'
+      ? `jouez ${cardName} de ${source} sur la pile de construction ${index + 1}`
+      : `défaussez ${cardName} de ${source} sur la défausse ${index + 1}`;
+
+  return `Indice : ${action}.`;
+};
+
 /** The hint for the local player's current turn, or `null` if there is none. */
 export const createMoveHint = (gameState: GameState): MoveHint | null => {
   if (!canRequestMoveHint(gameState, true)) {
@@ -54,7 +98,9 @@ export const createMoveHint = (gameState: GameState): MoveHint | null => {
 
   const suggestion = suggestMove(gameState);
 
-  return suggestion ? { ...suggestion, boardKey: getBoardKey(gameState) } : null;
+  return suggestion
+    ? { ...suggestion, boardKey: getBoardKey(gameState), description: describeMoveSuggestion(suggestion, gameState) }
+    : null;
 };
 
 /** Whether `selectedCard` is the card the hint picked up. */

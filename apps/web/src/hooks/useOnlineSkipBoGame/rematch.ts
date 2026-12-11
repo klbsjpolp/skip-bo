@@ -103,6 +103,38 @@ export const countReadySeats = (connectedSeats: number[], lobbySeats: LobbySeatI
 export const isWaitingForRematchHost = (isHost: boolean, connectedSeats: number[], hostSeatIndex: number): boolean =>
   !isHost && !connectedSeats.includes(hostSeatIndex);
 
+export interface RematchProgressInput {
+  connectedSeats: number[];
+  hostSeatIndex: number;
+  isHost: boolean;
+  lobbySeats: LobbySeatInfo[];
+  /** Players of the previous game, or `null` outside a rematch lobby. */
+  rematchPlayerCount: number | null;
+}
+
+/**
+ * The lobby's rematch progress in words, for a screen reader: how many players
+ * are ready and, for a guest, that only the absent host can start. Empty
+ * outside a rematch lobby.
+ */
+export const describeRematchProgress = ({
+  connectedSeats,
+  hostSeatIndex,
+  isHost,
+  lobbySeats,
+  rematchPlayerCount,
+}: RematchProgressInput): string => {
+  if (rematchPlayerCount === null) {
+    return '';
+  }
+
+  const progress = `Revanche : ${countReadySeats(connectedSeats, lobbySeats)}/${rematchPlayerCount} joueurs prêts.`;
+
+  return isWaitingForRematchHost(isHost, connectedSeats, hostSeatIndex)
+    ? `${progress} En attente de l’hôte : seul l’hôte peut lancer la revanche.`
+    : progress;
+};
+
 export interface AutoStartRematchInput {
   canStartGame: boolean;
   connectedSeats: number[];

@@ -33,17 +33,27 @@ describe('HintButton', () => {
       <HintButton
         {...baseProps}
         hintCount={1}
-        activeHint={{ source: 'stock', index: 0, target: { kind: 'build', index: 0 }, boardKey: '' }}
+        activeHint={{
+          source: 'stock',
+          index: 0,
+          target: { kind: 'build', index: 0 },
+          boardKey: '',
+          description: 'Indice : jouez le 1 de votre talon sur la pile de construction 1.',
+        }}
       />,
     );
 
     expect(screen.getByTestId('hint-count').textContent).toBe('1');
     expect(screen.getByTestId('hint-button').textContent).toContain('1 indice utilisé');
     expect(screen.getByTestId('hint-button').getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('status').textContent).toBe(
+      'Indice : jouez le 1 de votre talon sur la pile de construction 1.',
+    );
 
     rerender(<HintButton {...baseProps} hintCount={3} />);
 
     expect(screen.getByTestId('hint-button').textContent).toContain('3 indices utilisés');
     expect(screen.getByTestId('hint-button').getAttribute('aria-pressed')).toBe('false');
+    expect(screen.getByRole('status').textContent).toBe('');
   });
 });

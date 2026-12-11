@@ -301,6 +301,18 @@ child added to a pile container. Whether the hint still shows is **derived**
 card is still selected on the same board, so any move, another selection or the
 turn passing clears it on that render. The button (`HintButton`) sits in the
 toolbar's `statusStrip` slot of `LocalGameScreen`; `h` is its shortcut.
+The lit pile is only visual, so the hint also carries a sentence
+(`describeMoveSuggestion`) that `HintButton` puts in an always-mounted
+`sr-only` `role="status"` region.
+
+## Screen-Reader Announcements
+
+A live region is announced only if it was in the DOM before its text changed:
+mount it for the whole screen and change its content, never mount it with its
+text. The status line (`GameStatusMessage`) is itself `aria-live="polite"`; the
+hint and the rematch lobby (`describeRematchProgress`) each keep an `sr-only`
+`role="status"` element, absolutely positioned so it takes no flex gap and
+leaves the visual baselines alone.
 
 ## AI
 

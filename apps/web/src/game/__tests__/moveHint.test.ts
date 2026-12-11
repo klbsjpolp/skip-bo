@@ -4,6 +4,7 @@ import { initialGameState, type Card, type GameState } from '@skipbo/game-core';
 import {
   canRequestMoveHint,
   createMoveHint,
+  describeMoveSuggestion,
   getBoardKey,
   getMoveHintAttributeValue,
   isHintedSelection,
@@ -84,6 +85,7 @@ describe('createMoveHint', () => {
       index: 1,
       target: { kind: 'build', index: 0 },
       boardKey: getBoardKey(state),
+      description: 'Indice : jouez le 1 de votre talon sur la pile de construction 1.',
     });
   });
 
@@ -172,5 +174,36 @@ describe('getMoveHintAttributeValue', () => {
   it('names the pile kind and index', () => {
     expect(getMoveHintAttributeValue({ kind: 'build', index: 2 })).toBe('build-2');
     expect(getMoveHintAttributeValue({ kind: 'discard', index: 0 })).toBe('discard-0');
+  });
+});
+
+describe('describeMoveSuggestion', () => {
+  it('names the card, its pile and the destination as the board labels them', () => {
+    const state = localTurn();
+    state.players[0].hand = [card(7), card(0, true), null, null, null];
+
+    expect(describeMoveSuggestion({ source: 'hand', index: 0, target: { kind: 'discard', index: 1 } }, state)).toBe(
+      'Indice : défaussez le 7 de votre main sur la défausse 2.',
+    );
+    expect(describeMoveSuggestion({ source: 'hand', index: 1, target: { kind: 'build', index: 3 } }, state)).toBe(
+      'Indice : jouez le Skip-Bo de votre main sur la pile de construction 4.',
+    );
+    expect(
+      describeMoveSuggestion(
+        { source: 'discard', index: 0, discardPileIndex: 0, target: { kind: 'build', index: 0 } },
+        state,
+      ),
+    ).toBe('Indice : jouez le 4 de votre défausse 1 sur la pile de construction 1.');
+  });
+
+  it('falls back to « la carte » when the card cannot be found', () => {
+    const state = localTurn();
+
+    expect(describeMoveSuggestion({ source: 'discard', index: 0, target: { kind: 'build', index: 0 } }, state)).toBe(
+      'Indice : jouez la carte de votre défausse sur la pile de construction 1.',
+    );
+    expect(describeMoveSuggestion({ source: 'hand', index: 4, target: { kind: 'build', index: 0 } }, state)).toBe(
+      'Indice : jouez la carte de votre main sur la pile de construction 1.',
+    );
   });
 });

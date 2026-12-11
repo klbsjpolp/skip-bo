@@ -54,6 +54,18 @@ describe('LobbyDialog', () => {
     rerender(<LobbyDialog {...guest} connectedSeats={[0, 1, 2]} />);
     expect(screen.queryByTestId('lobby-rematch-waiting-host')).toBeNull();
   });
+
+  test('keeps one status region mounted for the rematch progress', () => {
+    const { rerender } = render(<LobbyDialog {...baseProps} />);
+    const region = screen.getByRole('status');
+    expect(region.textContent).toBe('');
+
+    rerender(
+      <LobbyDialog {...baseProps} isHost={false} mySeatIndex={1} rematchPlayerCount={3} connectedSeats={[1, 2]} />,
+    );
+    expect(screen.getByRole('status')).toBe(region);
+    expect(region.textContent).toContain('En attente de l’hôte');
+  });
 });
 
 describe('LobbyRemovedDialog', () => {

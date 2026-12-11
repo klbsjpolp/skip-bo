@@ -33,8 +33,17 @@ export const GameStatusMessage = ({ text, compact = false }: { text: string; com
 
   return (
     // `compact` tightens the margins on tables of 3 or 4, where every row of a
-    // phone screen is spoken for.
-    <h1 ref={containerRef} className={cn(compact ? 'my-2 lg:my-4' : 'my-4 lg:my-6')} data-testid="game-message">
+    // phone screen is spoken for. A polite live region: a screen reader reads
+    // each new status (whose turn it is, a win) without the player having to
+    // come back to the heading. Mounted for the whole game, so every change
+    // is announced.
+    <h1
+      ref={containerRef}
+      className={cn(compact ? 'my-2 lg:my-4' : 'my-4 lg:my-6')}
+      aria-live="polite"
+      aria-atomic="true"
+      data-testid="game-message"
+    >
       {/* An overflowing line starts at the left edge whatever the theme's
           text-align, so scaling from the left lands exactly in the box. */}
       <span ref={labelRef} className="inline-block origin-left whitespace-nowrap">

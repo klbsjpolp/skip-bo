@@ -21,6 +21,14 @@ describe('GameStatusMessage', () => {
     expect(label.style.transform).toBe('');
   });
 
+  it('is a polite live region that a screen reader reads whole', () => {
+    render(<GameStatusMessage text="C'est votre tour" />);
+
+    const heading = screen.getByTestId('game-message');
+    expect(heading.getAttribute('aria-live')).toBe('polite');
+    expect(heading.getAttribute('aria-atomic')).toBe('true');
+  });
+
   it('shrinks a message wider than the board and restores it afterwards', () => {
     mockWidths(400, 500);
     const { rerender } = render(<GameStatusMessage text="Un très long message" />);
