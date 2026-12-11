@@ -38,12 +38,12 @@ const getStorage = (): Storage | null => {
 };
 
 export function loadLocalGameSettings(): LocalGameSettings {
-  const raw = getStorage()?.getItem(LOCAL_GAME_SETTINGS_STORAGE_KEY);
-  if (!raw) {
-    return DEFAULT_LOCAL_GAME_SETTINGS;
-  }
-
   try {
+    const raw = getStorage()?.getItem(LOCAL_GAME_SETTINGS_STORAGE_KEY);
+    if (!raw) {
+      return DEFAULT_LOCAL_GAME_SETTINGS;
+    }
+
     const parsed = JSON.parse(raw) as Partial<Record<keyof LocalGameSettings, unknown>>;
     return {
       opponentCount: isOpponentCount(parsed.opponentCount)

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 import {
   DEFAULT_LOCAL_GAME_SETTINGS,
   LOCAL_GAME_SETTINGS_STORAGE_KEY,
@@ -34,5 +34,13 @@ describe('localGameSettings', () => {
   test('ignores unparsable storage', () => {
     localStorage.setItem(LOCAL_GAME_SETTINGS_STORAGE_KEY, '{nope');
     expect(loadLocalGameSettings()).toEqual(DEFAULT_LOCAL_GAME_SETTINGS);
+  });
+
+  test('falls back to the defaults when storage throws on read', () => {
+    const spy = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    expect(loadLocalGameSettings()).toEqual(DEFAULT_LOCAL_GAME_SETTINGS);
+    spy.mockRestore();
   });
 });

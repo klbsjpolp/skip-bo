@@ -1773,6 +1773,28 @@ describe('useOnlineSkipBoGame', () => {
       expect(result.current.receivedGameStats).toEqual(statsRecord);
     });
 
+    it('ignores a stats record relayed by a seat other than the host (guest)', async () => {
+      const session = createSession();
+      const { result } = renderHook(() => useOnlineSkipBoGame(session));
+
+      await act(async () => {
+        vi.runOnlyPendingTimers();
+      });
+
+      const socket = MockWebSocket.instances[0];
+      await act(async () => {
+        socket.open();
+        await Promise.resolve();
+      });
+
+      await act(async () => {
+        socket.emitMessage({ type: 'relayed', fromSeat: 2, kind: 'event', payload: { gameStats: statsRecord } });
+        await Promise.resolve();
+      });
+
+      expect(result.current.receivedGameStats).toBeNull();
+    });
+
     it('ignores a relayed move kind (guests never act on it, only on view/event)', async () => {
       const session = createSession();
       const { result } = renderHook(() => useOnlineSkipBoGame(session));

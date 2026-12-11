@@ -3,6 +3,7 @@ import { describe, expect, test, vi } from 'vitest';
 
 import { STOCK_STORAGE_KEY } from '@skipbo/game-core';
 import NewGame from '../NewGame';
+import { LOCAL_GAME_SETTINGS_STORAGE_KEY } from '@/state/localGameSettings';
 
 describe('NewGame', () => {
   test('uses the selected stock size when creating a new online game', async () => {
@@ -80,6 +81,38 @@ describe('NewGame', () => {
     fireEvent.click(joinButtons[joinButtons.length - 1]);
 
     expect(onJoinOnlineGame).toHaveBeenCalledWith('ABC');
+  });
+
+  test('saves the local settings only when a local game starts', async () => {
+    localStorage.clear();
+    render(
+      <NewGame
+        onJoinOnlineGame={vi.fn(async () => undefined)}
+        onStartLocalGame={vi.fn()}
+        onStartOnlineGame={vi.fn(async () => undefined)}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Nouvelle partie' }));
+    let dialog = await screen.findByRole('dialog', { name: 'Nouvelle partie' });
+    fireEvent.click(within(dialog).getByTestId('new-game-opponent-count-3'));
+    expect(localStorage.getItem(LOCAL_GAME_SETTINGS_STORAGE_KEY)).toBeNull();
+
+    // Dismissed: the choice is dropped.
+    fireEvent.keyDown(dialog, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Nouvelle partie' })).toBeNull());
+    expect(localStorage.getItem(LOCAL_GAME_SETTINGS_STORAGE_KEY)).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Nouvelle partie' }));
+    dialog = await screen.findByRole('dialog', { name: 'Nouvelle partie' });
+    expect(within(dialog).getByTestId('new-game-opponent-count-1').getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(within(dialog).getByTestId('new-game-opponent-count-2'));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Jouer local' }));
+
+    expect(JSON.parse(localStorage.getItem(LOCAL_GAME_SETTINGS_STORAGE_KEY) ?? '{}')).toMatchObject({
+      opponentCount: 2,
+    });
+    localStorage.clear();
   });
 
   test('starts a local game only after the dialog begins closing', async () => {
