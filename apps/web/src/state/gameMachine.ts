@@ -12,6 +12,7 @@ import {
   type GameState,
 } from '@skipbo/game-core';
 import { computeBestMove } from '@/ai/computeBestMove';
+import { DEFAULT_AI_DIFFICULTY, type AiDifficulty } from '@/ai/aiDifficulty';
 import { animationGate } from '@/services/animationGate';
 import { noopAnimationDriver, type AnimationDriver } from '@/services/animationDriver';
 
@@ -31,6 +32,10 @@ export type LocalGameEvent = GameAction & { animationDuration?: number };
 export interface GameMachineInput {
   driver?: AnimationDriver;
   debugAiHand?: Card[] | null;
+  /** Seats at the table, human included (2 to 4). Defaults to 2. */
+  playerCount?: number;
+  /** Difficulty every AI seat plays at. Defaults to the AI's default profile. */
+  aiDifficulty?: AiDifficulty;
 }
 
 /**
@@ -57,15 +62,17 @@ export const gameMachine = createMachine(
         animationDuration: number;
         driver: AnimationDriver;
         debugAiHand: Card[] | null;
+        aiDifficulty: AiDifficulty;
       };
       events: LocalGameEvent;
       input: GameMachineInput | undefined;
     },
     context: ({ input }: { input: GameMachineInput | undefined }) => ({
-      G: initialGameState(),
+      G: initialGameState({ playerCount: input?.playerCount }),
       animationDuration: 0,
       driver: input?.driver ?? noopAnimationDriver,
       debugAiHand: input?.debugAiHand ?? null,
+      aiDifficulty: input?.aiDifficulty ?? DEFAULT_AI_DIFFICULTY,
     }),
     on: {
       DEBUG_WIN: {
@@ -239,7 +246,7 @@ export const gameMachine = createMachine(
           thinking: {
             invoke: {
               src: 'botService',
-              input: ({ context }) => ({ G: context.G, driver: context.driver }),
+              input: ({ context }) => ({ G: context.G, driver: context.driver, aiDifficulty: context.aiDifficulty }),
               onDone: {
                 actions: 'applyBotAndStoreAnimation',
                 target: 'animating',
@@ -321,75 +328,77 @@ export const gameMachine = createMachine(
     },
     actors: {
       animationGate,
-      botService: fromPromise(async ({ input }: { input: { G: GameState; driver: AnimationDriver } }) => {
-        const { driver } = input;
-        const action = await computeBestMove(input.G);
-        const nextG = gameReducer(input.G, action);
-        const completedBuildPileCards =
-          action.type === 'PLAY_CARD' ? getCompletedBuildPileCards(input.G, action.buildPile) : null;
-        let animationDuration = 0;
+      botService: fromPromise(
+        async ({ input }: { input: { G: GameState; driver: AnimationDriver; aiDifficulty?: AiDifficulty } }) => {
+          const { driver } = input;
+          const action = await computeBestMove(input.G, { difficulty: input.aiDifficulty });
+          const nextG = gameReducer(input.G, action);
+          const completedBuildPileCards =
+            action.type === 'PLAY_CARD' ? getCompletedBuildPileCards(input.G, action.buildPile) : null;
+          let animationDuration = 0;
 
-        // Check if PLAY_CARD will empty the hand and trigger draw animations
-        if (action.type === 'PLAY_CARD' && willPlayCardEmptyHand(input.G)) {
-          // First trigger the play card animation. animateMove is synchronous —
-          // the actual wait happens via waitForAnimations().
-          if (input.G.selectedCard) {
-            driver.animateMove(input.G, action);
-            await driver.waitForAnimations();
-          }
+          // Check if PLAY_CARD will empty the hand and trigger draw animations
+          if (action.type === 'PLAY_CARD' && willPlayCardEmptyHand(input.G)) {
+            // First trigger the play card animation. animateMove is synchronous —
+            // the actual wait happens via waitForAnimations().
+            if (input.G.selectedCard) {
+              driver.animateMove(input.G, action);
+              await driver.waitForAnimations();
+            }
 
-          const completionAnimationDuration =
-            action.type === 'PLAY_CARD' && completedBuildPileCards
-              ? driver.animateCompletion(
-                  input.G,
-                  action.buildPile,
-                  completedBuildPileCards,
-                  input.G.completedBuildPiles.length,
-                )
-              : 0;
+            const completionAnimationDuration =
+              action.type === 'PLAY_CARD' && completedBuildPileCards
+                ? driver.animateCompletion(
+                    input.G,
+                    action.buildPile,
+                    completedBuildPileCards,
+                    input.G.completedBuildPiles.length,
+                  )
+                : 0;
 
-          animationDuration = completionAnimationDuration;
+            animationDuration = completionAnimationDuration;
 
-          // Then trigger draw animations for the hand refill, showing the
-          // cards the reducer actually dealt.
-          if (input.G.selectedCard?.source === 'hand') {
-            const { handIndices, reshuffle } = planPostPlayRefill(input.G, action.buildPile);
-            const cards = readDrawnCards(nextG.players[input.G.currentPlayerIndex].hand, handIndices);
+            // Then trigger draw animations for the hand refill, showing the
+            // cards the reducer actually dealt.
+            if (input.G.selectedCard?.source === 'hand') {
+              const { handIndices, reshuffle } = planPostPlayRefill(input.G, action.buildPile);
+              const cards = readDrawnCards(nextG.players[input.G.currentPlayerIndex].hand, handIndices);
 
-            if (cards.length > 0) {
-              animationDuration = Math.max(
-                animationDuration,
-                await driver.animateDraws(
-                  input.G.currentPlayerIndex,
-                  cards,
-                  handIndices,
-                  500,
-                  completionAnimationDuration,
-                  reshuffle,
-                ),
+              if (cards.length > 0) {
+                animationDuration = Math.max(
+                  animationDuration,
+                  await driver.animateDraws(
+                    input.G.currentPlayerIndex,
+                    cards,
+                    handIndices,
+                    500,
+                    completionAnimationDuration,
+                    reshuffle,
+                  ),
+                );
+              }
+            }
+          } else {
+            // Trigger animation for other AI actions that need it. animateMove is
+            // synchronous — the actual wait happens via waitForAnimations().
+            if ((action.type === 'PLAY_CARD' || action.type === 'DISCARD_CARD') && input.G.selectedCard) {
+              driver.animateMove(input.G, action);
+              await driver.waitForAnimations();
+            }
+
+            if (action.type === 'PLAY_CARD' && completedBuildPileCards) {
+              animationDuration = driver.animateCompletion(
+                input.G,
+                action.buildPile,
+                completedBuildPileCards,
+                input.G.completedBuildPiles.length,
               );
             }
           }
-        } else {
-          // Trigger animation for other AI actions that need it. animateMove is
-          // synchronous — the actual wait happens via waitForAnimations().
-          if ((action.type === 'PLAY_CARD' || action.type === 'DISCARD_CARD') && input.G.selectedCard) {
-            driver.animateMove(input.G, action);
-            await driver.waitForAnimations();
-          }
 
-          if (action.type === 'PLAY_CARD' && completedBuildPileCards) {
-            animationDuration = driver.animateCompletion(
-              input.G,
-              action.buildPile,
-              completedBuildPileCards,
-              input.G.completedBuildPiles.length,
-            );
-          }
-        }
-
-        return { action, nextG, animationDuration } satisfies ActorOutput;
-      }),
+          return { action, nextG, animationDuration } satisfies ActorOutput;
+        },
+      ),
       drawService: fromPromise(
         async ({ input }: { input: { G: GameState; driver: AnimationDriver; debugAiHand: Card[] | null } }) => {
           const gameState = input.G;
