@@ -146,13 +146,14 @@ export function ThemeSwitcher() {
         <DropdownMenuTrigger asChild>
           <button
             type="button"
-            className="flex h-9 w-36 items-center justify-between whitespace-nowrap rounded-md border border-input bg-input/75 px-3 py-2 text-sm text-input-foreground shadow-xs ring-offset-background focus:outline-hidden focus:ring-1 focus:ring-ring"
+            className="flex h-9 w-auto gap-1 sm:w-36 items-center justify-between whitespace-nowrap rounded-md border border-input bg-input/75 px-3 py-2 text-sm text-input-foreground shadow-xs ring-offset-background focus:outline-hidden focus:ring-1 focus:ring-ring"
             data-testid="theme-switcher-trigger"
             aria-label="Thème"
           >
             <span className="flex items-center">
               {getIcon(activeTheme.icon)}
-              {activeTheme.label}
+              {/* Icon only on phones: the toolbar also carries Indice and Historique. */}
+              <span className="max-sm:sr-only">{activeTheme.label}</span>
             </span>
             <ChevronDown className="h-4 w-4 opacity-50" />
           </button>
