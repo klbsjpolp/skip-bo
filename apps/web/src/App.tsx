@@ -16,6 +16,7 @@ import { applyPendingUpdateBeforeOnlineStart } from '@/lib/onlineUpdateGate';
 import { canPlayCard } from '@skipbo/game-core';
 import { createOnlineRoom, joinOnlineRoom } from '@/online/api';
 import { clearJoinParamFromLocation, parseJoinInvite, planInviteBoot, type JoinInvite } from '@/online/inviteLink';
+import type { RematchAcceptance, RematchContext } from '@/hooks/useOnlineSkipBoGame/rematch';
 import { getStoredStockSize } from '@skipbo/game-core';
 import { clearOnlineSession, loadOnlineSession, saveOnlineSession } from '@/state/sessionPersistence';
 import {
@@ -186,6 +187,8 @@ function LiveApp() {
     bootPlan.pendingResumeSession,
   );
   const [joinInvite, setJoinInvite] = useState<JoinInvite | null>(bootPlan.invite);
+  // Set when the current online room was entered through « Revanche ».
+  const [rematchContext, setRematchContext] = useState<RematchContext | null>(null);
   // A local single-player game can't be rebuilt after a reload, so we hold off the
   // blocking minimum-version auto-reload while in local mode and apply it on the
   // next deliberate action instead (see the game-start handlers below).
@@ -223,9 +226,10 @@ function LiveApp() {
     setLocalSessionVersion((currentValue) => currentValue + 1);
   };
 
-  const enterOnlineSession = (session: CreateRoomResponse) => {
+  const enterOnlineSession = (session: CreateRoomResponse, rematch: RematchContext | null = null) => {
     saveOnlineSession(session);
     setPendingResumeSession(null);
+    setRematchContext(rematch);
     setOnlineSession(session);
     setCurrentGameType('online-human');
   };
@@ -263,6 +267,19 @@ function LiveApp() {
     enterOnlineSession(await joinOnlineRoom(roomCode));
   };
 
+  // « Revanche »: the host moves into the room it provisioned, guests join it
+  // by code. No soft-update gate here — there is no code left to share, and the
+  // next safe moment (an opponent's turn) applies a pending update losslessly.
+  const acceptRematch = async ({ announced, expectedPlayerCount, roomCode, session }: RematchAcceptance) => {
+    if (isHardUpdateRequired) {
+      void reloadToUpdate(FORCE_UPDATE);
+      return;
+    }
+
+    const rematchSession = session ?? (await joinOnlineRoom(roomCode));
+    enterOnlineSession(rematchSession, announced ? { expectedPlayerCount } : null);
+  };
+
   const joinFromInvite = async (roomCode: string) => {
     await joinGame(roomCode);
     setJoinInvite(null);
@@ -284,12 +301,14 @@ function LiveApp() {
   const leaveOnlineSession = () => {
     clearOnlineSession();
     setPendingResumeSession(null);
+    setRematchContext(null);
     setOnlineSession(null);
     setCurrentGameType('local-ai');
   };
 
   const resumeOnlineSession = () => {
     if (!pendingResumeSession) return;
+    setRematchContext(null);
     setOnlineSession(pendingResumeSession);
     setCurrentGameType('online-human');
     setPendingResumeSession(null);
@@ -346,12 +365,14 @@ function LiveApp() {
           applyUpdateWhenSafe={applyUpdateOnceForCurrentTarget}
           isApplyingUpdate={isApplyingUpdate}
           isUpdatePending={isUpdatePending}
+          onAcceptRematch={acceptRematch}
           onJoinOnlineGame={joinGame}
           onLeaveSession={leaveOnlineSession}
           onReplay={replayCurrentGame}
           onStartLocalGame={startLocalGame}
           onStartOnlineGame={startOnlineGame}
           onUpdateNow={updateNow}
+          rematch={rematchContext}
           session={onlineSession}
           updateNotice={hasUpdateNotice ? updateNotice : undefined}
         />

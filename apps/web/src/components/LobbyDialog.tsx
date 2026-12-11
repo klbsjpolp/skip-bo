@@ -1,10 +1,11 @@
-import { AlertTriangle, Check, Copy, Pencil, UserX } from 'lucide-react';
+import { AlertTriangle, Check, Copy, Pencil, Swords, UserX } from 'lucide-react';
 import { useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { InviteLinkButton } from '@/components/InviteLinkButton';
+import { countReadySeats } from '@/hooks/useOnlineSkipBoGame/rematch';
 import { MAX_PLAYER_NAME_LENGTH } from '@klbsjpolp/realtime-core';
 import type { LobbySeatInfo, LobbyReadyState } from '@klbsjpolp/realtime-core';
 import { getStoredPlayerName, storePlayerName } from '@/state/lobbyPreferences';
@@ -23,6 +24,8 @@ interface LobbyDialogProps {
   onStartGame: () => void;
   onUnready: () => void;
   open: boolean;
+  /** Players of the previous game, when this lobby is a rematch (« Revanche »). */
+  rematchPlayerCount?: number | null;
   roomCode: string;
   seatCapacity: number;
 }
@@ -53,8 +56,11 @@ function SeatRow({
       >
         {isReady ? <Check className="size-4" /> : <Pencil className="size-4" />}
       </div>
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 flex flex-col">
         <span className="truncate text-sm font-medium">{nameLabel}</span>
+        <span className="text-xs text-muted-foreground" data-testid={`lobby-seat-${seatIndex}-state`}>
+          {isReady ? 'Prêt' : 'Pas encore prêt'}
+        </span>
       </div>
       {isHost && (
         <Button
@@ -99,6 +105,7 @@ export function LobbyDialog({
   onStartGame,
   onUnready,
   open,
+  rematchPlayerCount = null,
   roomCode,
   seatCapacity,
 }: LobbyDialogProps) {
@@ -156,6 +163,15 @@ export function LobbyDialog({
               )}
             </div>
           </div>
+
+          {rematchPlayerCount !== null ? (
+            <div className="flex items-center gap-2 text-sm font-medium" data-testid="lobby-rematch-status">
+              <Swords className="size-4 shrink-0" />
+              <span>
+                Revanche : {countReadySeats(connectedSeats, lobbySeats)}/{rematchPlayerCount} joueurs prêts
+              </span>
+            </div>
+          ) : null}
 
           {/* My controls */}
           <div className="flex flex-col gap-2">

@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react';
+import { act, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { GameConfig, GameState } from '@skipbo/game-core';
@@ -32,15 +32,29 @@ vi.mock('@/state/gameStatsHistory', () => ({ appendGameStatsRecord: vi.fn() }));
 
 // Heavy children are irrelevant to the recording gate — render nothing, but
 // capture the props each render so the stats-related ones can be asserted.
-const appShellCalls: Array<{ statsRecord?: GameStatsRecord | null }> = [];
+interface CapturedShellProps {
+  onReplay: () => Promise<void> | void;
+  replayLabel?: string;
+  statsRecord?: GameStatsRecord | null;
+  updateNotice?: unknown;
+}
+const appShellCalls: CapturedShellProps[] = [];
 vi.mock('@/components/AppShell', () => ({
-  AppShell: (props: { statsRecord?: GameStatsRecord | null }) => {
+  AppShell: (props: CapturedShellProps) => {
     appShellCalls.push(props);
     return null;
   },
 }));
+const lobbyDialogCalls: Array<{ rematchPlayerCount?: number | null }> = [];
+vi.mock('@/state/lobbyPreferences', () => ({ getStoredPlayerName: () => ' Alice ' }));
 vi.mock('@/components/DebugStrip', () => ({ DebugStrip: () => null }));
-vi.mock('@/components/LobbyDialog', () => ({ LobbyDialog: () => null, LobbyRemovedDialog: () => null }));
+vi.mock('@/components/LobbyDialog', () => ({
+  LobbyDialog: (props: { rematchPlayerCount?: number | null }) => {
+    lobbyDialogCalls.push(props);
+    return null;
+  },
+  LobbyRemovedDialog: () => null,
+}));
 vi.mock('@/components/OnlineGameBoard', () => ({ OnlineGameBoard: () => null }));
 vi.mock('@/components/LocalGameBoard', () => ({ LocalGameBoard: () => null }));
 vi.mock('@/components/OnlineStatusStrip', () => ({ OnlineStatusStrip: () => null }));
@@ -90,6 +104,7 @@ const baseHookReturn = () => ({
   playCard: vi.fn(),
   playersBySeatIndex: {},
   receivedGameStats: null,
+  rematchOffer: null,
   roomCode: 'ABCD',
   roomStatus: 'ACTIVE',
   seatCapacity: 4,
@@ -105,6 +120,7 @@ const screenProps = {
   isApplyingUpdate: false,
   isUpdatePending: false,
   onJoinOnlineGame: vi.fn(),
+  onAcceptRematch: vi.fn(),
   onLeaveSession: vi.fn(),
   onReplay: vi.fn(),
   onStartLocalGame: vi.fn(),
@@ -119,6 +135,7 @@ afterEach(() => {
   recorderCalls.length = 0;
   recorderLastRecord = null;
   appShellCalls.length = 0;
+  lobbyDialogCalls.length = 0;
   vi.clearAllMocks();
 });
 
@@ -255,5 +272,139 @@ describe('OnlineGameScreen stats broadcast/receive', () => {
     expect(broadcastGameStats).not.toHaveBeenCalled();
     expect(appendGameStatsRecord).toHaveBeenCalledWith(expected);
     expect(appShellCalls.at(-1)?.statsRecord).toEqual(expected);
+  });
+});
+
+describe('OnlineGameScreen rematch', () => {
+  const finishedGame = () => ({
+    ...baseHookReturn(),
+    roomStatus: 'FINISHED',
+    hasGameView: true,
+    gameState: { ...makeGameState(3), gameIsOver: true, winnerIndex: 0 },
+  });
+  const lastShell = () => {
+    const props = appShellCalls.at(-1);
+    if (!props) throw new Error('AppShell never rendered');
+    return props;
+  };
+
+  it('keeps the regular replay when no rematch room was offered', async () => {
+    onlineHook.mockReturnValue(finishedGame());
+    render(<OnlineGameScreen {...screenProps} />);
+
+    expect(lastShell().replayLabel).toBe('Rejouer');
+    await act(async () => {
+      await lastShell().onReplay();
+    });
+    expect(screenProps.onReplay).toHaveBeenCalledTimes(1);
+    expect(screenProps.onAcceptRematch).not.toHaveBeenCalled();
+  });
+
+  it('accepts the announced rematch with the previous player count', async () => {
+    const rematchOffer = { roomCode: 'KMP', session: null, announced: true };
+    onlineHook.mockReturnValue({ ...finishedGame(), rematchOffer });
+    render(<OnlineGameScreen {...screenProps} />);
+
+    expect(lastShell().replayLabel).toBe('Revanche');
+    await act(async () => {
+      await lastShell().onReplay();
+    });
+    expect(screenProps.onAcceptRematch).toHaveBeenCalledWith({ ...rematchOffer, expectedPlayerCount: 3 });
+    expect(screenProps.onReplay).not.toHaveBeenCalled();
+  });
+
+  it('shows why the rematch could not be joined', async () => {
+    onlineHook.mockReturnValue({
+      ...finishedGame(),
+      rematchOffer: { roomCode: 'KMP', session: null, announced: true },
+    });
+    const onAcceptRematch = vi.fn().mockRejectedValue(new Error('La partie a déjà commencé.'));
+    render(<OnlineGameScreen {...screenProps} onAcceptRematch={onAcceptRematch} />);
+
+    expect(lastShell().updateNotice).toBeNull();
+    await act(async () => {
+      await lastShell().onReplay();
+    });
+    expect(lastShell().updateNotice).toBeTruthy();
+  });
+
+  it('stacks the rematch error above the screen notices', async () => {
+    onlineHook.mockReturnValue({
+      ...finishedGame(),
+      rematchOffer: { roomCode: 'KMP', session: null, announced: true },
+    });
+    const onAcceptRematch = vi.fn().mockRejectedValue('offline');
+    render(<OnlineGameScreen {...screenProps} onAcceptRematch={onAcceptRematch} updateNotice="banner" />);
+
+    expect(lastShell().updateNotice).toBe('banner');
+    await act(async () => {
+      await lastShell().onReplay();
+    });
+    expect(lastShell().updateNotice).not.toBe('banner');
+    expect(lastShell().updateNotice).toBeTruthy();
+  });
+
+  it('readies the player once on entering a rematch lobby', () => {
+    const sendSetReady = vi.fn();
+    onlineHook.mockReturnValue({
+      ...baseHookReturn(),
+      roomStatus: 'WAITING',
+      sendSetReady,
+      lobbySeats: [{ seatIndex: 0, readyState: 'never-ready', displayName: null }],
+    });
+    const { rerender } = render(<OnlineGameScreen {...screenProps} rematch={{ expectedPlayerCount: 2 }} />);
+    rerender(<OnlineGameScreen {...screenProps} rematch={{ expectedPlayerCount: 2 }} />);
+
+    expect(sendSetReady).toHaveBeenCalledExactlyOnceWith('Alice');
+    expect(lobbyDialogCalls.at(-1)?.rematchPlayerCount).toBe(2);
+  });
+
+  it('does not auto-ready outside a rematch', () => {
+    const sendSetReady = vi.fn();
+    onlineHook.mockReturnValue({
+      ...baseHookReturn(),
+      roomStatus: 'WAITING',
+      sendSetReady,
+      lobbySeats: [{ seatIndex: 0, readyState: 'never-ready', displayName: null }],
+    });
+    render(<OnlineGameScreen {...screenProps} />);
+
+    expect(sendSetReady).not.toHaveBeenCalled();
+    expect(lobbyDialogCalls.at(-1)?.rematchPlayerCount).toBeNull();
+  });
+
+  it('starts the rematch once every previous player is back and ready', () => {
+    const startGame = vi.fn();
+    const ready = (seatIndex: number) => ({ seatIndex, readyState: 'ready', displayName: `P${seatIndex}` });
+    onlineHook.mockReturnValue({
+      ...baseHookReturn(),
+      canStartGame: true,
+      connectedSeats: [0, 1],
+      lobbySeats: [ready(0), ready(1)],
+      roomStatus: 'WAITING',
+      startGame,
+    });
+    const { rerender } = render(<OnlineGameScreen {...screenProps} rematch={{ expectedPlayerCount: 2 }} />);
+    rerender(<OnlineGameScreen {...screenProps} rematch={{ expectedPlayerCount: 2 }} />);
+
+    expect(startGame).toHaveBeenCalledTimes(1);
+  });
+
+  it('waits for a missing player before starting the rematch', () => {
+    const startGame = vi.fn();
+    onlineHook.mockReturnValue({
+      ...baseHookReturn(),
+      canStartGame: true,
+      connectedSeats: [0, 1],
+      lobbySeats: [
+        { seatIndex: 0, readyState: 'ready', displayName: 'A' },
+        { seatIndex: 1, readyState: 'ready', displayName: 'B' },
+      ],
+      roomStatus: 'WAITING',
+      startGame,
+    });
+    render(<OnlineGameScreen {...screenProps} rematch={{ expectedPlayerCount: 3 }} />);
+
+    expect(startGame).not.toHaveBeenCalled();
   });
 });

@@ -22,6 +22,8 @@ export interface AppShellProps {
   onStartLocalGame: () => void;
   onStartOnlineGame: (stockSize?: number) => Promise<void>;
   onUpdateNow?: () => void;
+  /** Label of the end-of-game replay button; online rematches say « Revanche ». */
+  replayLabel?: string;
   /** Stats for the just-finished game; surfaces a button on the victory screen. */
   statsRecord?: GameStatsRecord | null;
   statusStrip?: ReactNode;
@@ -45,6 +47,7 @@ export function AppShell({
   onStartLocalGame,
   onStartOnlineGame,
   onUpdateNow,
+  replayLabel = 'Rejouer',
   statsRecord,
   statusStrip,
   updateNotice,
@@ -81,7 +84,7 @@ export function AppShell({
         {isGameOver && (
           <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
             <Button onClick={() => void onReplay()} size="lg" data-testid="replay-button">
-              Rejouer
+              {replayLabel}
             </Button>
             {statsRecord ? <GameStatsDialog record={statsRecord} /> : null}
           </div>

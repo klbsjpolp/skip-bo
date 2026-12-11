@@ -6,13 +6,14 @@ import {
   type RoomSummary,
   type ServerMessage,
 } from '@klbsjpolp/realtime-core';
-import { SkipboHost, type ClientGameView, type HostRoomMeta } from '@skipbo/skipbo-runtime';
+import { parseRematchEvent, SkipboHost, type ClientGameView, type HostRoomMeta } from '@skipbo/skipbo-runtime';
 
 import type { GameAction } from '@skipbo/game-core';
 import type { GameStatsRecord } from '@/monitoring/gameStats';
 import { RECONNECT_DELAYS_MS, WEBSOCKET_PING_INTERVAL_MS } from '@/config/timing';
 import { clearOnlineSession } from '@/state/sessionPersistence';
 
+import type { RematchOffer } from './rematch';
 import { toRoomMeta, type ConnectionStatus, type HostSnapshotPayload } from './types';
 
 /**
@@ -50,6 +51,8 @@ export interface UseOnlineConnectionParams {
   setRoomSummary: Dispatch<SetStateAction<RoomSummary | null>>;
   setLobbyRemovalReason: (reason: 'host-left' | 'kicked' | null) => void;
   setReceivedGameStats: Dispatch<SetStateAction<GameStatsRecord | null>>;
+  /** Guest: the rematch room the host announced before ending the game. */
+  setRematchOffer: Dispatch<SetStateAction<RematchOffer | null>>;
 }
 
 /**
@@ -99,6 +102,7 @@ export function useOnlineConnection(params: UseOnlineConnectionParams): void {
       setRoomSummary,
       setLobbyRemovalReason,
       setReceivedGameStats,
+      setRematchOffer,
     } = paramsRef.current;
 
     const clearPingInterval = () => {
@@ -130,6 +134,7 @@ export function useOnlineConnection(params: UseOnlineConnectionParams): void {
       activeSeatIndicesRef.current = [];
       lastBroadcastTurnRef.current = null;
       setReceivedGameStats(null);
+      setRematchOffer(null);
       return;
     }
 
@@ -312,6 +317,12 @@ export function useOnlineConnection(params: UseOnlineConnectionParams): void {
                 const payload = message.payload as { gameStats?: GameStatsRecord } | null;
                 if (payload?.gameStats) {
                   setReceivedGameStats(payload.gameStats);
+                }
+                // Only the host may announce the rematch room.
+                const rematchInvite =
+                  message.fromSeat === activeSession.hostSeatIndex ? parseRematchEvent(message.payload) : null;
+                if (rematchInvite) {
+                  setRematchOffer({ roomCode: rematchInvite.roomCode, session: null, announced: true });
                 }
               }
               break;

@@ -8,6 +8,11 @@
  * `endGame` is *armed* when the game ends and only *flushed* once the record is
  * on the wire.
  *
+ * The same holds for anything else the guests must receive before the relay
+ * closes — notably the rematch invitation (see rematch.ts). Those prerequisites
+ * are declared as `requirements` and reported with `satisfy`; `endGame` goes
+ * out once all of them are met.
+ *
  * Two rules make the room always reach FINISHED without ever double-signalling:
  *
  * - A fallback timer flushes anyway if the record never materializes (e.g. the
@@ -36,6 +41,11 @@ export interface EndGameSignal {
    * nothing is armed — including after a previous flush.
    */
   flush(): void;
+  /**
+   * Record that one of the {@link EndGameSignalOptions.requirements} is on the
+   * wire. Once every requirement is met, an armed `endGame` is flushed.
+   */
+  satisfy(requirement: string): void;
   /** Clear the fallback timer without sending (unmount). */
   dispose(): void;
   /** Whether an `endGame` is armed and not yet sent. Exposed for assertions. */
@@ -53,15 +63,23 @@ export interface EndGameSignalOptions {
   send: (winnerSeatIndex: number | null) => void;
   /** Fallback delay; defaults to {@link END_GAME_STATS_GRACE_MS}. */
   graceMs?: number;
+  /**
+   * What must be relayed before `endGame` may go out (e.g. the stats record and
+   * the rematch invitation). With none, only an explicit `flush` sends it.
+   */
+  requirements?: readonly string[];
 }
 
 export const createEndGameSignal = ({
   send,
   graceMs = END_GAME_STATS_GRACE_MS,
+  requirements = [],
 }: EndGameSignalOptions): EndGameSignal => {
   let pending: { winnerSeatIndex: number | null } | null = null;
   let timeoutId: number | null = null;
   let sent = false;
+  const outstanding = new Set(requirements);
+  const isReady = () => requirements.length > 0 && outstanding.size === 0;
 
   const clearTimer = () => {
     if (timeoutId !== null) {
@@ -83,12 +101,20 @@ export const createEndGameSignal = ({
     arm: (winnerSeatIndex) => {
       if (sent || pending) return;
       pending = { winnerSeatIndex };
+      if (isReady()) {
+        flush();
+        return;
+      }
       timeoutId = window.setTimeout(() => {
         timeoutId = null;
         flush();
       }, graceMs);
     },
     flush,
+    satisfy: (requirement) => {
+      outstanding.delete(requirement);
+      if (isReady()) flush();
+    },
     dispose: clearTimer,
     isArmed: () => pending !== null,
     isSent: () => sent,

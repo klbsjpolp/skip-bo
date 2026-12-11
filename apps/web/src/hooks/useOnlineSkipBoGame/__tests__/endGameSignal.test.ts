@@ -120,3 +120,66 @@ describe('createEndGameSignal', () => {
     expect(send).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('createEndGameSignal with requirements', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const setup = () => {
+    const send = vi.fn();
+    return { send, signal: createEndGameSignal({ send, requirements: ['stats', 'rematch'] }) };
+  };
+
+  it('waits for every requirement before sending', () => {
+    const { send, signal } = setup();
+
+    signal.arm(1);
+    signal.satisfy('stats');
+    expect(send).not.toHaveBeenCalled();
+
+    signal.satisfy('rematch');
+    expect(send).toHaveBeenCalledExactlyOnceWith(1);
+
+    vi.advanceTimersByTime(END_GAME_STATS_GRACE_MS * 2);
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends on arm when every requirement was met beforehand', () => {
+    const { send, signal } = setup();
+
+    signal.satisfy('rematch');
+    signal.satisfy('stats');
+    expect(send).not.toHaveBeenCalled();
+
+    signal.arm(0);
+    expect(send).toHaveBeenCalledExactlyOnceWith(0);
+  });
+
+  it('still falls back to the grace timer when a requirement never arrives', () => {
+    const { send, signal } = setup();
+
+    signal.arm(2);
+    signal.satisfy('stats');
+    vi.advanceTimersByTime(END_GAME_STATS_GRACE_MS);
+
+    expect(send).toHaveBeenCalledExactlyOnceWith(2);
+    // A late requirement must not send a second endGame.
+    signal.satisfy('rematch');
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it('ignores an unknown requirement', () => {
+    const { send, signal } = setup();
+
+    signal.arm(2);
+    signal.satisfy('other');
+    signal.satisfy('stats');
+
+    expect(send).not.toHaveBeenCalled();
+  });
+});
