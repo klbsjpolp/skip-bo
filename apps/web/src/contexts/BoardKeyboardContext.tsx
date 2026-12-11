@@ -35,6 +35,8 @@ export interface BoardKeyboardProviderProps {
   playCard: (buildPileIndex: number) => Promise<MoveResult>;
   discardCard: (discardPileIndex: number) => Promise<MoveResult>;
   clearSelection: () => void;
+  /** Local games only: the `h` key asks for a hint. Omitted, `h` does nothing. */
+  requestHint?: () => void;
 }
 
 const OVERLAY_SELECTOR =
@@ -79,6 +81,7 @@ export const BoardKeyboardProvider: FC<BoardKeyboardProviderProps> = ({
   playCard,
   discardCard,
   clearSelection,
+  requestHint,
 }) => {
   // The arm remembers which hand card it was made for. That turns "is this arm
   // still valid?" into a derived question rather than an effect that races the
@@ -115,7 +118,7 @@ export const BoardKeyboardProvider: FC<BoardKeyboardProviderProps> = ({
   // The listener reads the live board through a ref rather than closing over it,
   // so a rebind isn't needed on every state change — and, more importantly, so a
   // key pressed mid-move can never act on a stale board.
-  const current = { gameState, armedDiscardPile, selectCard, playCard, discardCard, clearSelection };
+  const current = { gameState, armedDiscardPile, selectCard, playCard, discardCard, clearSelection, requestHint };
   const latest = useRef(current);
 
   useEffect(() => {
@@ -199,6 +202,11 @@ export const BoardKeyboardProvider: FC<BoardKeyboardProviderProps> = ({
           break;
         case 'help':
           setIsHelpOpen(true);
+          break;
+        case 'hint':
+          // The hint selects a card of its own; a pending arm was for another.
+          setArmed(null);
+          current.requestHint?.();
           break;
       }
     };
@@ -293,7 +301,12 @@ export const BoardKeyboardProvider: FC<BoardKeyboardProviderProps> = ({
   return (
     <BoardKeyboardContext.Provider value={value}>
       {children}
-      <KeyboardShortcutsDialog keyLabels={keyLabels} onOpenChange={setIsHelpOpen} open={isHelpOpen} />
+      <KeyboardShortcutsDialog
+        keyLabels={keyLabels}
+        onOpenChange={setIsHelpOpen}
+        open={isHelpOpen}
+        showHintKey={requestHint !== undefined}
+      />
     </BoardKeyboardContext.Provider>
   );
 };

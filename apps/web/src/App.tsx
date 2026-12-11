@@ -24,6 +24,8 @@ import {
   type UiFixtureName,
 } from '@/testing/uiFixtures';
 import { DebugStrip } from '@/components/DebugStrip';
+import { HintButton } from '@/components/HintButton';
+import { useMoveHint } from '@/hooks/useMoveHint';
 import { usePwaVersionGate } from '@/hooks/usePwaVersionGate';
 import type { ApplyServiceWorkerUpdateOptions } from '@/lib/pwaUpdates';
 import { useThemeColorMeta } from '@/hooks/useThemeColorMeta';
@@ -97,9 +99,11 @@ function LocalGameScreen({
     debugWin,
     discardCard,
     gameState,
+    getLatestGameState,
     playCard,
     selectCard,
   } = useLocalSkipBoGame();
+  const moveHint = useMoveHint({ gameState, selectCard, getLatestGameState });
 
   const statsSnapshot = useMemo(() => buildGameStatsSnapshot(gameState), [gameState]);
   const { lastRecord: statsRecord } = useGameStatsRecorder(statsSnapshot, {
@@ -126,6 +130,7 @@ function LocalGameScreen({
       playCard={playCard}
       discardCard={discardCard}
       clearSelection={clearSelection}
+      requestHint={moveHint.requestHint}
     >
       <LocalGameBoard
         gameState={gameState}
@@ -160,6 +165,7 @@ function LocalGameScreen({
       onStartOnlineGame={onStartOnlineGame}
       onUpdateNow={onUpdateNow}
       statsRecord={statsRecord}
+      statusStrip={gameState.gameIsOver ? undefined : <HintButton {...moveHint} />}
       updateNotice={updateNotice}
     />
   );

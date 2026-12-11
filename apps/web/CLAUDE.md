@@ -241,6 +241,10 @@ mirroring the on-screen layout:
   `roomStatus` (see the placeholder gotcha above).
 - It needs a `CardAnimationProvider` above it (it reads the animation queue to
   know when the board has settled). Fixtures mount no provider at all.
+- `h` asks for an « Indice » (local games only): `resolveKeyboardIntent` returns
+  `{ kind: 'hint' }` and the provider calls its optional `requestHint` prop.
+  Online screens don't pass one, so `h` does nothing there and the cheat sheet
+  leaves it out.
 
 ### Hint badges
 
@@ -256,6 +260,20 @@ any key press or a held Alt.
 `.build-pile` can silently retarget those rules — the badges broke Metro's
 discard collapse until the selectors were scoped to `.card` explicitly. Run
 `test:visual` after touching pile children.
+
+## Move Hint (« Indice »)
+
+Local games only. `useMoveHint` (`src/hooks/useMoveHint.ts`) asks `suggestMove`
+(`src/ai/suggestMove.ts`, the `hard` profile evaluated for the human seat) and
+**selects** the suggested card through the ordinary `selectCard` path — it never
+plays or discards, so "selection first, then play or discard" holds. The
+destination is named on `body[data-move-hint="build-N" | "discard-N"]` and lit by
+CSS in `styles/drag.css`, the `data-drag-active` trick again: no pile prop, no
+child added to a pile container. Whether the hint still shows is **derived**
+(`isMoveHintCurrent` in `src/game/moveHint.ts`): it holds only while the hinted
+card is still selected on the same board, so any move, another selection or the
+turn passing clears it on that render. The button (`HintButton`) sits in the
+toolbar's `statusStrip` slot of `LocalGameScreen`; `h` is its shortcut.
 
 ## AI
 

@@ -302,6 +302,28 @@ describe('resolveKeyboardIntent — gating', () => {
   });
 });
 
+describe('resolveKeyboardIntent — hint', () => {
+  it('asks for a hint with h on the local turn, selection or not', () => {
+    const state = boardOnLocalTurn();
+
+    expect(resolve(state, 'KeyH')).toEqual({ kind: 'hint' });
+
+    state.selectedCard = { card: card(1), source: 'hand', index: 0 };
+    expect(resolve(state, 'KeyH')).toEqual({ kind: 'hint' });
+  });
+
+  it('ignores h on the opponent turn and once the game is over', () => {
+    const state = boardOnLocalTurn();
+    state.currentPlayerIndex = 1;
+
+    expect(resolve(state, 'KeyH')).toBeNull();
+
+    state.currentPlayerIndex = 0;
+    state.gameIsOver = true;
+    expect(resolve(state, 'KeyH')).toBeNull();
+  });
+});
+
 describe('BOUND_CODES', () => {
   it('covers every code the board claims, so the hook knows what to preventDefault', () => {
     expect(BOUND_CODES).toEqual(
@@ -320,6 +342,7 @@ describe('BOUND_CODES', () => {
         'Digit3',
         'Digit4',
         'Digit5',
+        'KeyH',
         'Space',
         'Enter',
         'Escape',
