@@ -96,6 +96,13 @@ export const countReadySeats = (connectedSeats: number[], lobbySeats: LobbySeatI
   connectedSeats.filter((seatIndex) => lobbySeats.find((seat) => seat.seatIndex === seatIndex)?.readyState === 'ready')
     .length;
 
+/**
+ * A guest can reach the rematch room before the host taps « Revanche » — or
+ * the host may never come. Only the host can start, so say so.
+ */
+export const isWaitingForRematchHost = (isHost: boolean, connectedSeats: number[], hostSeatIndex: number): boolean =>
+  !isHost && !connectedSeats.includes(hostSeatIndex);
+
 export interface AutoStartRematchInput {
   canStartGame: boolean;
   connectedSeats: number[];

@@ -4,6 +4,7 @@ import type { CreateRoomResponse, LobbySeatInfo } from '@klbsjpolp/realtime-core
 
 import {
   countReadySeats,
+  isWaitingForRematchHost,
   createRematchProvisioner,
   getReplayLabel,
   selectUsableRematchOffer,
@@ -164,5 +165,13 @@ describe('shouldAutoReadyForRematch', () => {
   it('respects a player who backed out', () => {
     expect(shouldAutoReadyForRematch({ ...base, myReadyState: 'unready' })).toBe(false);
     expect(shouldAutoReadyForRematch({ ...base, myReadyState: 'ready' })).toBe(false);
+  });
+});
+
+describe('isWaitingForRematchHost', () => {
+  it('is true only for a guest whose host seat is not connected', () => {
+    expect(isWaitingForRematchHost(false, [1, 2], 0)).toBe(true);
+    expect(isWaitingForRematchHost(false, [0, 1], 0)).toBe(false);
+    expect(isWaitingForRematchHost(true, [0], 0)).toBe(false);
   });
 });

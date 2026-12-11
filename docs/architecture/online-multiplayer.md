@@ -62,12 +62,12 @@ decision is recorded in [decision-log.md](decision-log.md).
 
 The relay cannot restart a game in a `FINISHED` room — `endGame` closes the relay for good — so a rematch is played in a **new room**, with no protocol change:
 
-1. When the game ends, the host (which already holds back `endGame` for the stats record) also creates the rematch room over HTTP and announces its code with an opaque `relay { kind: 'event', payload: { rematch: { roomCode } } }` (`createRematchEvent` / `parseRematchEvent` in `packages/skipbo-runtime/src/rematch.ts`). `endGame` waits for both the stats record and the invitation (`createEndGameSignal({ requirements })`), with the same grace-delay fallback.
+1. When the game ends, the host (which already holds back `endGame` for the stats record) also creates the rematch room over HTTP and announces its code with an opaque `relay { kind: 'event', payload: { rematch: { roomCode } } }` (`createRematchEvent` / `parseRematchEvent` in `packages/skipbo-runtime/src/rematch.ts`). `endGame` waits for both the stats record and the invitation (`createEndGameSignal({ requirements })`), with the same grace-delay fallback (`END_GAME_STATS_GRACE_MS`, 8 s, so a cold-started room creation still makes it; `endGame` leaves as soon as both are met).
 2. Guests accept the invitation only from the host seat. Once the room is `FINISHED`, the end-of-game button reads « Revanche » on every seat.
 3. Tapping it is the acceptance: the host moves into the room it holds seat 0 in, guests join it by code (`acceptRematch` in `App.tsx`). Each player is readied automatically with their stored name, and the lobby shows who is ready (« Prêt ») against the previous game's player count.
 4. The host starts the rematch as soon as every player of the previous game is back and ready; it can also start by hand with whoever is ready. Declining is simply not tapping « Revanche » (or « Quitter le salon » from the new lobby) — once the old room is finished there is no channel left to announce it.
 
-If the room could not be created before the grace delay closed the relay, nobody is told; the host keeps the room for a plain « Rejouer » (a fresh room to share). The decision is recorded as D-010 in [decision-log.md](decision-log.md).
+If the room could not be created before the grace delay closed the relay, nobody is told; the host keeps the room for a plain « Rejouer » (a fresh room to share). A guest who reaches the rematch room before the host is told « En attente de l’hôte » in the lobby: only the host can start, and if it never taps « Revanche » the guests leave by hand. The decision is recorded as D-010 in [decision-log.md](decision-log.md).
 
 ## Redaction Model
 

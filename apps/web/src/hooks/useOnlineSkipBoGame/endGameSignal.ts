@@ -23,11 +23,14 @@
  */
 
 /**
- * How long the host waits for its own end-of-game stats record before sending
- * `endGame` anyway. The record normally arrives on the very next render; this
- * is only the safety net that guarantees the room reaches FINISHED.
+ * How long the host waits for its end-of-game requirements before sending
+ * `endGame` anyway: its own stats record (normally the very next render) and
+ * the rematch room, an HTTP `POST /rooms` that a Lambda cold start can hold up
+ * for several seconds. `endGame` goes out as soon as both are met, so the
+ * bound only costs time when room creation is slow; it is the safety net that
+ * guarantees the room reaches FINISHED.
  */
-export const END_GAME_STATS_GRACE_MS = 3000;
+export const END_GAME_STATS_GRACE_MS = 8000;
 
 export interface EndGameSignal {
   /**

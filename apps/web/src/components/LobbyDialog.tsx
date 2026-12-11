@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { InviteLinkButton } from '@/components/InviteLinkButton';
-import { countReadySeats } from '@/hooks/useOnlineSkipBoGame/rematch';
+import { countReadySeats, isWaitingForRematchHost } from '@/hooks/useOnlineSkipBoGame/rematch';
 import { MAX_PLAYER_NAME_LENGTH } from '@klbsjpolp/realtime-core';
 import type { LobbySeatInfo, LobbyReadyState } from '@klbsjpolp/realtime-core';
 import { getStoredPlayerName, storePlayerName } from '@/state/lobbyPreferences';
@@ -26,6 +26,8 @@ interface LobbyDialogProps {
   open: boolean;
   /** Players of the previous game, when this lobby is a rematch (« Revanche »). */
   rematchPlayerCount?: number | null;
+  /** Seat of the player who can start the game (the room's creator). */
+  hostSeatIndex?: number;
   roomCode: string;
   seatCapacity: number;
 }
@@ -106,6 +108,7 @@ export function LobbyDialog({
   onUnready,
   open,
   rematchPlayerCount = null,
+  hostSeatIndex = 0,
   roomCode,
   seatCapacity,
 }: LobbyDialogProps) {
@@ -171,6 +174,11 @@ export function LobbyDialog({
                 Revanche : {countReadySeats(connectedSeats, lobbySeats)}/{rematchPlayerCount} joueurs prêts
               </span>
             </div>
+          ) : null}
+          {rematchPlayerCount !== null && isWaitingForRematchHost(isHost, connectedSeats, hostSeatIndex) ? (
+            <p className="text-xs text-muted-foreground" role="status" data-testid="lobby-rematch-waiting-host">
+              En attente de l’hôte : seul l’hôte peut lancer la revanche.
+            </p>
           ) : null}
 
           {/* My controls */}
