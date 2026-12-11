@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [2.26.0](https://github.com/klbsjpolp/skip-bo/compare/v2.25.0...v2.26.0) (2026-12-11)
+
+### Features
+
+* **glass:** badge Vitrail as new instead of improved ([ada6bff](https://github.com/klbsjpolp/skip-bo/commit/ada6bffc539a2ca221738cc19c196036059622ac))
+* **minecraft:** emerald turn frame, hotbar selection, GUI dialog ([557da6b](https://github.com/klbsjpolp/skip-bo/commit/557da6b9af459edf38ee52a69cf6d1c0e65a9aa7))
+
+### Bug Fixes
+
+* **minecraft:** keep dialog hover and input text readable ([45e07b2](https://github.com/klbsjpolp/skip-bo/commit/45e07b2a74bf066ee2a4ace2017afd552ec17edf))
+* **minecraft:** make the dimmed play-area particles actually dim ([33f7d68](https://github.com/klbsjpolp/skip-bo/commit/33f7d6864a7d7f5d7d4768a78888bd492324dc17))
+
 ## [2.25.0](https://github.com/klbsjpolp/skip-bo/compare/v2.24.1...v2.25.0) (2026-12-10)
 
 ### Features
