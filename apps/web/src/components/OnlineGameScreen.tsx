@@ -12,6 +12,7 @@ import { BoardKeyboardProvider } from '@/contexts/BoardKeyboardContext';
 import { useLocalSkipBoGame } from '@/hooks/useLocalSkipBoGame';
 import { useOnlineSkipBoGame } from '@/hooks/useOnlineSkipBoGame';
 import { buildGameStatsSnapshot, shouldRecordOnlineStats, useGameStatsRecorder } from '@/hooks/useGameStatsRecorder';
+import { withViewerSeat } from '@/monitoring/gameStats';
 import { canPlayCard } from '@skipbo/game-core';
 import { appendGameStatsRecord } from '@/state/gameStatsHistory';
 
@@ -102,14 +103,19 @@ function OnlineGameScreen({
 
   // Guests persist the host's authoritative record (rather than a self-tracked
   // approximation) so the local history stays consistent with what every
-  // other seat saw.
+  // other seat saw — re-centred on this guest's seat, since the host built it
+  // from its own view (host = player 0).
+  const guestStatsRecord = useMemo(
+    () => (receivedGameStats ? withViewerSeat(receivedGameStats, session.seatIndex) : null),
+    [receivedGameStats, session.seatIndex],
+  );
   useEffect(() => {
-    if (!isLocalHost && receivedGameStats) {
-      appendGameStatsRecord(receivedGameStats);
+    if (!isLocalHost && guestStatsRecord) {
+      appendGameStatsRecord(guestStatsRecord);
     }
-  }, [isLocalHost, receivedGameStats]);
+  }, [isLocalHost, guestStatsRecord]);
 
-  const statsRecord = isLocalHost ? hostStatsRecord : receivedGameStats;
+  const statsRecord = isLocalHost ? hostStatsRecord : guestStatsRecord;
 
   // Online state is rebuilt from the server snapshot after a reload, so applying
   // a pending update is lossless. Only do it at a "safe" moment — never while it

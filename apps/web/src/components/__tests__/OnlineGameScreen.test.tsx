@@ -219,22 +219,41 @@ describe('OnlineGameScreen stats broadcast/receive', () => {
     expect(appShellCalls.at(-1)?.statsRecord).toBe(statsRecord);
   });
 
-  it('displays and persists the host-broadcast record for a guest, without broadcasting', async () => {
+  it('displays and persists the host-broadcast record for a guest, re-centred on its seat', async () => {
     const { appendGameStatsRecord } = await import('@/state/gameStatsHistory');
+    const player = (index: number, seatIndex: number, name: string) => ({
+      index,
+      seatIndex,
+      name,
+      isAI: false,
+      startStock: 10,
+      leftoverStock: index === 0 ? 0 : 4,
+      cardsCleared: index === 0 ? 10 : 6,
+      turns: 6,
+      playTimeMs: 300_000,
+      isWinner: index === 0,
+    });
+    // The host built the record from its own view: host first, viewerIndex 0.
+    const hostRecord: GameStatsRecord = {
+      ...statsRecord,
+      viewerIndex: 0,
+      players: [player(0, 0, 'Alice'), player(1, 2, 'Bob')],
+    };
     const broadcastGameStats = vi.fn();
     onlineHook.mockReturnValue({
       ...baseHookReturn(),
       broadcastGameStats,
       isLocalHost: false,
-      receivedGameStats: statsRecord,
+      receivedGameStats: hostRecord,
       roomStatus: 'FINISHED',
       hasGameView: true,
     });
 
-    render(<OnlineGameScreen {...screenProps} />);
+    render(<OnlineGameScreen {...screenProps} session={{ ...screenProps.session, seatIndex: 2 }} />);
 
+    const expected = { ...hostRecord, viewerIndex: 1 };
     expect(broadcastGameStats).not.toHaveBeenCalled();
-    expect(appendGameStatsRecord).toHaveBeenCalledWith(statsRecord);
-    expect(appShellCalls.at(-1)?.statsRecord).toBe(statsRecord);
+    expect(appendGameStatsRecord).toHaveBeenCalledWith(expected);
+    expect(appShellCalls.at(-1)?.statsRecord).toEqual(expected);
   });
 });

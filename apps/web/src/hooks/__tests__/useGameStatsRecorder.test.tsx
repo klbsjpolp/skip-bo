@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Card, GameConfig, GameState, Player } from '@skipbo/game-core';
 import type { GameStatsRecord, GameStatsSnapshot } from '@/monitoring/gameStats';
 import { appendGameStatsRecord } from '@/state/gameStatsHistory';
+import { LOCAL_GAME_SETTINGS_STORAGE_KEY } from '@/state/localGameSettings';
 import { reportGameCompleted } from '@/monitoring/gameAnalytics';
 import { buildGameStatsSnapshot, shouldRecordOnlineStats, useGameStatsRecorder } from '../useGameStatsRecorder';
 
@@ -90,6 +91,15 @@ describe('buildGameStatsSnapshot', () => {
   });
 });
 
+describe('buildGameStatsSnapshot seats', () => {
+  it('carries the online seat of each player when the state has one', () => {
+    const gameState = makeGameState({
+      players: [makePlayer({ seatIndex: 0, name: 'Alice' }), makePlayer({ seatIndex: 2, name: 'Bob' })],
+    });
+    expect(buildGameStatsSnapshot(gameState).players.map((player) => player.seatIndex)).toEqual([0, 2]);
+  });
+});
+
 describe('shouldRecordOnlineStats', () => {
   it('records only an active/finished game whose real view has been ingested', () => {
     expect(shouldRecordOnlineStats('ACTIVE', true)).toBe(true);
@@ -157,6 +167,26 @@ describe('useGameStatsRecorder', () => {
 
     expect(append).toHaveBeenCalledTimes(1);
     expect(report).not.toHaveBeenCalled();
+  });
+
+  it('stores the saved AI difficulty on a local record, and none on an online one', () => {
+    localStorage.setItem(LOCAL_GAME_SETTINGS_STORAGE_KEY, JSON.stringify({ opponentCount: 2, aiDifficulty: 'easy' }));
+    try {
+      const { rerender, unmount } = render(<Harness snapshot={activeSnapshot} isCentralReporter />);
+      rerender(<Harness snapshot={overSnapshot} isCentralReporter />);
+      expect(append.mock.calls[0][0]).toMatchObject({ aiDifficulty: 'easy', viewerIndex: 0 });
+      unmount();
+
+      function OnlineHarness({ snapshot }: { snapshot: GameStatsSnapshot }) {
+        useGameStatsRecorder(snapshot, { mode: 'online', isCentralReporter: false });
+        return null;
+      }
+      const online = render(<OnlineHarness snapshot={activeSnapshot} />);
+      online.rerender(<OnlineHarness snapshot={overSnapshot} />);
+      expect(append.mock.calls[1][0]).not.toHaveProperty('aiDifficulty');
+    } finally {
+      localStorage.removeItem(LOCAL_GAME_SETTINGS_STORAGE_KEY);
+    }
   });
 
   it('does nothing while no game is live', () => {
