@@ -16,6 +16,21 @@ export interface CardPosition {
 export const HAND_Y_OFFSETS = [4, -3, -5, -3, 4] as const;
 
 /**
+ * The CSS custom property a compact seat summary declares on its zoomed card
+ * block (`styles/layout.css`): the factor its cards are drawn at, 1 elsewhere.
+ * Only the measurements that rebuild a position from CSS lengths need it —
+ * `getBoundingClientRect` already returns zoomed boxes — and the card flights
+ * read it to start or land at the size the seat draws its cards.
+ */
+export const CARD_ZOOM_PROPERTY = '--seat-card-zoom';
+
+/** The zoom the cards inside `element` are drawn at (1 outside a compact seat). */
+export const getCardZoom = (element: Element): number => {
+  const zoom = parseFloat(getComputedStyle(element).getPropertyValue(CARD_ZOOM_PROPERTY));
+  return Number.isFinite(zoom) && zoom > 0 ? zoom : 1;
+};
+
+/**
  * Get the center position of a DOM element
  */
 export const getElementCenter = (element: HTMLElement): CardPosition => {
@@ -64,9 +79,12 @@ export const getHandSlotLayoutPosition = (handContainer: HTMLElement, cardIndex:
     const theta = (angleDeg * Math.PI) / 180;
     const rotDx = (cardH / 2) * Math.sin(theta);
     const rotDy = (cardH / 2) * (1 - Math.cos(theta));
+    // The slot geometry is in the hand's own CSS pixels, which a compact seat
+    // draws zoomed; the hand's box is already measured on screen.
+    const zoom = getCardZoom(handContainer);
     return {
-      x: handRect.left + cardIndex * (cardW - 10) + cardW / 2 + rotDx,
-      y: handRect.top + yOff + cardH / 2 + rotDy,
+      x: handRect.left + zoom * (cardIndex * (cardW - 10) + cardW / 2 + rotDx),
+      y: handRect.top + zoom * (yOff + cardH / 2 + rotDy),
     };
   }
 
@@ -195,5 +213,5 @@ export const getNextDiscardCardPosition = (discardContainer: HTMLElement, pileIn
   const stackDiff = parseFloat(diffStr.replace('px', '').trim());
   const diff = isNaN(stackDiff) ? 20 : stackDiff;
 
-  return { x: topCenter.x, y: topCenter.y + diff };
+  return { x: topCenter.x, y: topCenter.y + diff * getCardZoom(pileElement) };
 };

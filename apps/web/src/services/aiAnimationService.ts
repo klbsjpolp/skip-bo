@@ -8,6 +8,7 @@ import {
   calculateAnimationDuration,
   getHandCardAngle,
   getNextDiscardCardPosition,
+  getCardZoom,
 } from '@/utils/cardPositions';
 import { LOCAL_PLAYER_INDEX } from '@/game/pileIntents';
 import type { CardAnimationData } from '@/contexts/CardAnimationContext.tsx';
@@ -61,6 +62,11 @@ export const triggerAIAnimation = (
     let animationType: 'play' | 'discard' | 'draw' = 'play';
     let animationCard: Card | undefined;
     let startAngleDeg: number | undefined;
+    // The seat's card zoom (1 on a full-size area, below 1 on a compact seat
+    // summary): the card leaves at the size the seat draws it and, on a
+    // discard, lands at that size too. Build piles are always full size.
+    const seatZoom = getCardZoom(playerAreaElement.querySelector('.hand-area') ?? playerAreaElement);
+    let endScale = 1;
     let targetInfo:
       | {
           playerIndex: number;
@@ -122,6 +128,7 @@ export const triggerAIAnimation = (
       const discardContainer = playerAreaElement.querySelector('.discard-piles') as HTMLElement;
       if (discardContainer) {
         endPosition = getNextDiscardCardPosition(discardContainer, action.discardPile);
+        endScale = seatZoom;
         targetInfo = {
           playerIndex: gameState.currentPlayerIndex,
           source: 'discard',
@@ -139,6 +146,7 @@ export const triggerAIAnimation = (
         startPosition,
         endPosition,
         startAngleDeg,
+        ...(seatZoom !== 1 || endScale !== 1 ? { startScale: seatZoom, endScale } : {}),
         animationType,
         sourceRevealed:
           options.sourceRevealedOverride ??

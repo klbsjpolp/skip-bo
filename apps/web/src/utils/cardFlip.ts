@@ -494,3 +494,22 @@ export const buildEdgeWindowKeyframes = (
     stack: offsets.map(({ offset, x }) => ({ offset, transform: `translateX(${-x}px) scaleX(1)` })),
   };
 };
+
+/**
+ * The flying root's transform at one end of its travel. The root's origin is
+ * its centre, so a scale shrinks or grows the card about the point it flies
+ * to. A scale is written only when either end of the flight has one, and then
+ * at both ends, so that the two keyframes list the same functions and
+ * interpolate function by function.
+ */
+export const flightTransform = (
+  x: number,
+  y: number,
+  angleDeg: number,
+  scale: number | undefined,
+  otherEndScale: number | undefined,
+): string => {
+  const base = `translate(${x}px, ${y}px) rotateZ(${angleDeg}deg)`;
+  const isScaled = (scale ?? 1) !== 1 || (otherEndScale ?? 1) !== 1;
+  return isScaled ? `${base} scale(${scale ?? 1})` : base;
+};

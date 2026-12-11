@@ -109,6 +109,33 @@ describe('triggerAIAnimation', () => {
     expect(startAnimation).toHaveBeenCalledTimes(1);
   });
 
+  it('leaves no scale on a full-size seat', () => {
+    mountAiBoard();
+
+    triggerAIAnimation({ startAnimation }, aiPlayState(), { type: 'PLAY_CARD', buildPile: 0 });
+
+    expect(startAnimation.mock.calls[0][0]).not.toHaveProperty('startScale');
+    expect(startAnimation.mock.calls[0][0]).not.toHaveProperty('endScale');
+  });
+
+  it('leaves a compact seat at its zoom and lands full size on a build pile', () => {
+    mountAiBoard();
+    document.querySelector<HTMLElement>('.hand-area')!.style.setProperty('--seat-card-zoom', '0.5');
+
+    triggerAIAnimation({ startAnimation }, aiPlayState(), { type: 'PLAY_CARD', buildPile: 0 });
+
+    expect(startAnimation.mock.calls[0][0]).toMatchObject({ startScale: 0.5, endScale: 1 });
+  });
+
+  it('keeps a compact seat discard at its zoom from hand to pile', () => {
+    mountAiBoard();
+    document.querySelector<HTMLElement>('.hand-area')!.style.setProperty('--seat-card-zoom', '0.5');
+
+    triggerAIAnimation({ startAnimation }, aiPlayState(), { type: 'DISCARD_CARD', discardPile: 0 });
+
+    expect(startAnimation.mock.calls[0][0]).toMatchObject({ startScale: 0.5, endScale: 0.5 });
+  });
+
   it('ignores the local seat and missing DOM', () => {
     const humanTurn = aiPlayState();
     humanTurn.currentPlayerIndex = 0;

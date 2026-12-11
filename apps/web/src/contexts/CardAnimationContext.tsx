@@ -22,6 +22,11 @@ export interface CardAnimationData {
   // Optional rotation angles (degrees) for smoother, accurate animation
   startAngleDeg?: number;
   endAngleDeg?: number;
+  // Optional size factors at take-off and landing, for a card leaving or
+  // reaching a compact seat whose cards are drawn smaller (`getCardZoom`).
+  // Omitted (or 1) for every flight on a full-size pile.
+  startScale?: number;
+  endScale?: number;
   // True when the authoritative UI state already contains the animated card at the target.
   targetSettledInState?: boolean;
   // Required for target-settled stack animations before the static target card
