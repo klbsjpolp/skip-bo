@@ -484,6 +484,9 @@
     --color-border: #1a1a1a;
     --color-input: #4a4a4a;
     --color-input-foreground: #ffffff;
+    /* Outline buttons hover onto accent: keep it dark so their white text holds 4.5:1. */
+    --color-accent: #6b6b6b;
+    --color-accent-foreground: #ffffff;
     --color-title: #3f3f3f;
     color: #3f3f3f;
     background-color: #c6c6c6;
@@ -509,6 +512,15 @@
 
     button {
       color: #ffffff;
+    }
+
+    /* Inputs inherit the panel's dark text (Preflight sets color: inherit), unreadable on their grey fill. */
+    input {
+      color: #ffffff;
+
+      &::placeholder {
+        color: #e0e0e0;
+      }
     }
   }
 
