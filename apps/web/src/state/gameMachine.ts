@@ -63,6 +63,13 @@ export const gameMachine = createMachine(
         driver: AnimationDriver;
         debugAiHand: Card[] | null;
         aiDifficulty: AiDifficulty;
+        /**
+         * The seat whose turn last started with a draw. A bot turn that ends
+         * on another AI seat (3 or 4 seats) starts that seat's turn — its
+         * draw included — instead of letting it play on with the previous
+         * seat's hand still short.
+         */
+        turnPlayerIndex: number;
       };
       events: LocalGameEvent;
       input: GameMachineInput | undefined;
@@ -73,6 +80,7 @@ export const gameMachine = createMachine(
       driver: input?.driver ?? noopAnimationDriver,
       debugAiHand: input?.debugAiHand ?? null,
       aiDifficulty: input?.aiDifficulty ?? DEFAULT_AI_DIFFICULTY,
+      turnPlayerIndex: 0,
     }),
     on: {
       DEBUG_WIN: {
@@ -269,6 +277,10 @@ export const gameMachine = createMachine(
             always: [
               { target: '#skipbo.finished', guard: 'hasWinner' },
               { target: '#skipbo.humanTurn', guard: 'isHumanTurn' },
+              // The bot ended its turn and the next seat is an AI too: that
+              // seat's turn starts with its own draw (turn boundary, never in
+              // END_TURN — runtime-invariants.md).
+              { target: 'drawing', guard: 'isNewTurn' },
               { target: 'thinking' },
             ],
           },
@@ -318,6 +330,7 @@ export const gameMachine = createMachine(
         // Same as the bot actor: the draw actor returns the state it animated.
         G: ({ context, event }) => (isActorOutput(event) ? event.output.nextG : context.G),
         animationDuration: ({ event }) => (isActorOutput(event) ? event.output.animationDuration : 0),
+        turnPlayerIndex: ({ context }) => context.G.currentPlayerIndex,
       }),
     },
     guards: {
@@ -325,6 +338,7 @@ export const gameMachine = createMachine(
       isAITurn: ({ context }) => context.G.players[context.G.currentPlayerIndex].isAI && !context.G.gameIsOver,
       isHumanTurn: ({ context }) => !context.G.players[context.G.currentPlayerIndex].isAI || context.G.gameIsOver,
       hasWinner: ({ context }) => context.G.gameIsOver,
+      isNewTurn: ({ context }) => context.G.currentPlayerIndex !== context.turnPlayerIndex,
     },
     actors: {
       animationGate,
