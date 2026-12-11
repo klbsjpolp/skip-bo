@@ -9,22 +9,8 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
-import type { GameStatsMode, GameStatsRecord } from '@/monitoring/gameStats';
-
-const formatClock = (ms: number): string => {
-  const totalSeconds = Math.max(0, Math.round(ms / 1000));
-  const minutes = Math.floor(totalSeconds / 60);
-  const seconds = totalSeconds % 60;
-  return minutes > 0 ? `${minutes} min ${seconds.toString().padStart(2, '0')} s` : `${seconds} s`;
-};
-
-const formatTime = (iso: string): string => {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return iso;
-  return date.toLocaleTimeString('fr-FR', { timeStyle: 'short' });
-};
-
-const formatMode = (mode: GameStatsMode): string => (mode === 'online' ? 'En ligne' : 'Local');
+import { formatClock, formatMode, formatTime } from '@/lib/gameStatsFormat';
+import type { GameStatsRecord } from '@/monitoring/gameStats';
 
 interface SummaryItemProps {
   label: string;
@@ -42,6 +28,55 @@ function SummaryItem({ label, value }: SummaryItemProps) {
 
 export interface GameStatsDialogProps {
   record: GameStatsRecord;
+}
+
+/** The per-game numbers, shared by the victory-screen dialog and the history screen. */
+export function GameStatsDetails({ record }: GameStatsDialogProps) {
+  return (
+    <>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        <SummaryItem label="Début" value={formatTime(record.startedAt)} />
+        <SummaryItem label="Durée" value={formatClock(record.durationMs)} />
+        <SummaryItem label="Cartes au départ" value={String(record.stockSize)} />
+      </div>
+
+      <div className="overflow-x-auto">
+        <table className="w-full border-collapse text-sm" data-testid="game-stats-players">
+          <thead>
+            <tr className="text-left text-xs uppercase tracking-wide text-muted-foreground/80">
+              <th className="py-1 pr-3 font-medium">Joueur</th>
+              <th className="py-1 px-2 text-right font-medium">Tours</th>
+              <th className="py-1 px-2 text-right font-medium">Temps</th>
+              <th className="py-1 pl-2 text-right font-medium">Restantes</th>
+            </tr>
+          </thead>
+          <tbody>
+            {record.players.map((player) => (
+              <tr key={player.index} className="border-t border-border/60">
+                <td className="py-1.5 pr-3">
+                  <span className="inline-flex items-center gap-1.5">
+                    {player.isWinner ? (
+                      <Trophy
+                        className="size-3.5 text-success-foreground bg-success rounded-lg p-0.5"
+                        aria-label="Vainqueur"
+                      />
+                    ) : null}
+                    <span className="font-medium">{player.name}</span>
+                    {record.mode === 'online' && record.viewerIndex === player.index ? (
+                      <span className="text-xs text-muted-foreground">(vous)</span>
+                    ) : null}
+                  </span>
+                </td>
+                <td className="py-1.5 px-2 text-right tabular-nums">{player.turns}</td>
+                <td className="py-1.5 px-2 text-right tabular-nums">{formatClock(player.playTimeMs)}</td>
+                <td className="py-1.5 pl-2 text-right tabular-nums">{player.leftoverStock}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
+  );
 }
 
 /**
@@ -66,44 +101,7 @@ export function GameStatsDialog({ record }: GameStatsDialogProps) {
           </DialogDescription>
         </DialogHeader>
 
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-          <SummaryItem label="Début" value={formatTime(record.startedAt)} />
-          <SummaryItem label="Durée" value={formatClock(record.durationMs)} />
-          <SummaryItem label="Cartes au départ" value={String(record.stockSize)} />
-        </div>
-
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-sm" data-testid="game-stats-players">
-            <thead>
-              <tr className="text-left text-xs uppercase tracking-wide text-muted-foreground/80">
-                <th className="py-1 pr-3 font-medium">Joueur</th>
-                <th className="py-1 px-2 text-right font-medium">Tours</th>
-                <th className="py-1 px-2 text-right font-medium">Temps</th>
-                <th className="py-1 pl-2 text-right font-medium">Restantes</th>
-              </tr>
-            </thead>
-            <tbody>
-              {record.players.map((player) => (
-                <tr key={player.index} className="border-t border-border/60">
-                  <td className="py-1.5 pr-3">
-                    <span className="inline-flex items-center gap-1.5">
-                      {player.isWinner ? (
-                        <Trophy
-                          className="size-3.5 text-success-foreground bg-success rounded-lg p-0.5"
-                          aria-label="Vainqueur"
-                        />
-                      ) : null}
-                      <span className="font-medium">{player.name}</span>
-                    </span>
-                  </td>
-                  <td className="py-1.5 px-2 text-right tabular-nums">{player.turns}</td>
-                  <td className="py-1.5 px-2 text-right tabular-nums">{formatClock(player.playTimeMs)}</td>
-                  <td className="py-1.5 pl-2 text-right tabular-nums">{player.leftoverStock}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <GameStatsDetails record={record} />
       </DialogContent>
     </Dialog>
   );
