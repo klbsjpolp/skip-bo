@@ -231,6 +231,54 @@ describe('BoardKeyboardProvider', () => {
   });
 });
 
+describe('BoardKeyboardProvider — « Indice »', () => {
+  const mountWithHint = (requestHint: () => void, gameState = createGameState()) =>
+    render(
+      <CardAnimationProvider>
+        <BoardKeyboardProvider
+          gameState={gameState}
+          selectCard={handlers.selectCard}
+          playCard={handlers.playCard}
+          discardCard={handlers.discardCard}
+          clearSelection={handlers.clearSelection}
+          requestHint={requestHint}
+        >
+          <ArmedProbe />
+        </BoardKeyboardProvider>
+      </CardAnimationProvider>,
+    );
+
+  it('asks for a hint on h, and drops a pending discard arm', () => {
+    const requestHint = vi.fn();
+    mountWithHint(requestHint, createGameState({ selectedCard: { card: card(1), source: 'hand', index: 0 } }));
+
+    pressOnWindow('KeyU');
+    expect(screen.getByTestId('armed').textContent).toBe('0');
+
+    pressOnWindow('KeyH');
+
+    expect(requestHint).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('armed').textContent).toBe('none');
+    expect(handlers.discardCard).not.toHaveBeenCalled();
+  });
+
+  it('lists h in the cheat sheet only where hints exist', () => {
+    mountWithHint(vi.fn());
+
+    fireEvent.keyDown(window, { code: 'Slash', key: '?' });
+
+    expect(screen.getByTestId('keyboard-shortcuts-dialog').querySelectorAll('kbd')).toHaveLength(19);
+    expect(screen.getByText('Indice')).toBeTruthy();
+  });
+
+  it('does nothing on h where the screen offers no hint', () => {
+    mount(createGameState());
+
+    expect(() => pressOnWindow('KeyH')).not.toThrow();
+    expect(handlers.selectCard).not.toHaveBeenCalled();
+  });
+});
+
 describe('BoardKeyboardProvider — hint reveal', () => {
   it('reveals the badges unprompted on the first settled turn, then hides them', () => {
     vi.useFakeTimers();

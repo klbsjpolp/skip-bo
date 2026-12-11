@@ -83,7 +83,7 @@ vi.mock('@/hooks/useGameStatsRecorder', () => ({
 }));
 
 vi.mock('@/contexts/useCardAnimation', () => ({
-  useCardAnimation: () => ({ waitForAnimations: vi.fn() }),
+  useCardAnimation: () => ({ waitForAnimations: vi.fn(), activeAnimations: [] }),
 }));
 
 vi.mock('@/hooks/useThemeColorMeta', () => ({ useThemeColorMeta: () => undefined }));

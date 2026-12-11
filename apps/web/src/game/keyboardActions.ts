@@ -20,12 +20,17 @@ export const STOCK_KEY = 'KeyQ';
 export const HAND_KEYS: readonly string[] = ['KeyW', 'KeyE', 'KeyR', 'KeyT', 'KeyY'];
 export const DISCARD_KEYS: readonly string[] = ['KeyU', 'KeyI', 'KeyO', 'KeyP'];
 export const BUILD_KEYS: readonly string[] = ['Digit2', 'Digit3', 'Digit4', 'Digit5'];
+/**
+ * « Indice ». Outside the two board rows on purpose — it is not a pile. Only a
+ * screen that offers hints (local games) acts on it.
+ */
+export const HINT_KEY = 'KeyH';
 
 /** Every pile binding, in board order. The single list new bindings are added to. */
 const BOARD_CODES: readonly string[] = [STOCK_KEY, ...HAND_KEYS, ...DISCARD_KEYS, ...BUILD_KEYS];
 
 /** Every code the board layer claims. Used to decide whether to preventDefault. */
-export const BOUND_CODES: ReadonlySet<string> = new Set<string>([...BOARD_CODES, 'Space', 'Enter', 'Escape']);
+export const BOUND_CODES: ReadonlySet<string> = new Set<string>([...BOARD_CODES, HINT_KEY, 'Space', 'Enter', 'Escape']);
 
 /**
  * QWERTY labels for the badges, derived from the codes themselves so a new
@@ -35,7 +40,7 @@ export const BOUND_CODES: ReadonlySet<string> = new Set<string>([...BOARD_CODES,
  * an AZERTY player sees `a z e r t y u i o p` rather than a confident lie.
  */
 export const FALLBACK_KEY_LABELS: Readonly<Record<string, string>> = Object.fromEntries(
-  BOARD_CODES.map((code) => [code, code.replace(/^(?:Key|Digit)/, '').toLowerCase()]),
+  [...BOARD_CODES, HINT_KEY].map((code) => [code, code.replace(/^(?:Key|Digit)/, '').toLowerCase()]),
 );
 
 /**
@@ -122,7 +127,8 @@ export type KeyboardIntent =
   | { kind: 'armDiscard'; discardPile: number }
   | { kind: 'confirmDiscard'; discardPile: number }
   | { kind: 'disarm' }
-  | { kind: 'help' };
+  | { kind: 'help' }
+  | { kind: 'hint' };
 
 /**
  * The keyboard's only departure from the click behaviour: an immediate discard
@@ -178,6 +184,10 @@ export function resolveKeyboardIntent(
     }
 
     return selectedCard ? { kind: 'clearSelection' } : null;
+  }
+
+  if (code === HINT_KEY) {
+    return { kind: 'hint' };
   }
 
   if (code === 'Space' || code === 'Enter') {

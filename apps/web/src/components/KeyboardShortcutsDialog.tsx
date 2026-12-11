@@ -1,12 +1,14 @@
 import { memo } from 'react';
 
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { BUILD_KEYS, DISCARD_KEYS, HAND_KEYS, STOCK_KEY } from '@/game/keyboardActions';
+import { BUILD_KEYS, DISCARD_KEYS, HAND_KEYS, HINT_KEY, STOCK_KEY } from '@/game/keyboardActions';
 
 interface KeyboardShortcutsDialogProps {
   keyLabels: Record<string, string>;
   onOpenChange: (open: boolean) => void;
   open: boolean;
+  /** Whether this screen offers the « Indice » hint (local games). */
+  showHintKey?: boolean;
 }
 
 const Keys = ({ codes, labels }: { codes: readonly string[]; labels: Record<string, string> }) => (
@@ -33,7 +35,12 @@ const Row = ({ children, label }: { children: React.ReactNode; label: string }) 
  * Labels come from the context rather than being hardcoded, so on a non-QWERTY
  * layout the sheet lists the letters actually printed on the keys.
  */
-function KeyboardShortcutsDialogComponent({ keyLabels, onOpenChange, open }: KeyboardShortcutsDialogProps) {
+function KeyboardShortcutsDialogComponent({
+  keyLabels,
+  onOpenChange,
+  open,
+  showHintKey = false,
+}: KeyboardShortcutsDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent data-testid="keyboard-shortcuts-dialog">
@@ -67,6 +74,11 @@ function KeyboardShortcutsDialogComponent({ keyLabels, onOpenChange, open }: Key
           <Row label="Annuler">
             <kbd className="shortcut-key">Échap</kbd>
           </Row>
+          {showHintKey ? (
+            <Row label="Indice">
+              <Keys codes={[HINT_KEY]} labels={keyLabels} />
+            </Row>
+          ) : null}
           <Row label="Afficher les touches">
             <kbd className="shortcut-key">Alt</kbd>
           </Row>

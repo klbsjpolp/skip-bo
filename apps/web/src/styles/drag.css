@@ -157,3 +157,33 @@ body[data-drag-active='true'] .hoverable-card:hover {
     transition: none !important;
   }
 }
+
+/* « Indice »: the destination the hint suggests for the card it selected.
+   `useMoveHint` names it on the body (`data-move-hint="build-2"`), the same
+   trick as `data-drag-active`, so no pile has to know a hint exists and no
+   child is added to a pile container — `.discard-pile-stack` and
+   `.build-pile` children are targeted by structural CSS (see
+   apps/web/CLAUDE.md). The look is the armed discard's: a solid ring in the
+   theme's drop-indicator colour, a lift, a pulse and a label, so it reads in
+   every theme. The pulse stops under reduced motion; the ring stays. */
+:is(
+  body[data-move-hint='build-0'] .build-pile[data-build-pile='0'],
+  body[data-move-hint='build-1'] .build-pile[data-build-pile='1'],
+  body[data-move-hint='build-2'] .build-pile[data-build-pile='2'],
+  body[data-move-hint='build-3'] .build-pile[data-build-pile='3'],
+  body[data-move-hint='discard-0'] [data-seat-role='local'] .discard-pile-stack[data-pile-index='0'],
+  body[data-move-hint='discard-1'] [data-seat-role='local'] .discard-pile-stack[data-pile-index='1'],
+  body[data-move-hint='discard-2'] [data-seat-role='local'] .discard-pile-stack[data-pile-index='2'],
+  body[data-move-hint='discard-3'] [data-seat-role='local'] .discard-pile-stack[data-pile-index='3']
+) {
+  @apply -translate-y-1 shadow-can-drop;
+
+  &::before {
+    @apply content-[''] absolute z-10 opacity-100 -inset-1 border-solid border-2 border-drop-indicator animate-pulse motion-reduce:animate-none;
+    border-radius: calc(var(--card-radius) + 4px);
+  }
+
+  &::after {
+    @apply content-['Indice'] absolute left-1/2 -translate-x-1/2 -top-4.5 z-20 font-bold text-xs uppercase tracking-wide text-drop-indicator;
+  }
+}
