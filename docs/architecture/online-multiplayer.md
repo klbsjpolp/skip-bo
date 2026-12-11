@@ -83,7 +83,7 @@ The exact contract lives in [../protocols/realtime-events.md](../protocols/realt
 ## Client Composition
 
 - `LocalGameBoard` preserves the browser-owned human-vs-AI board shell.
-- `OnlineGameBoard` owns the viewer-relative online presentation and room-aware status controls.
+- `OnlineGameBoard` owns the viewer-relative online presentation and room-aware status controls: heads-up for two players, `MultiSeatBoard` (a compact `SeatSummary` per remote seat, shared with local games against several AIs) for 3 or 4.
 - `OnlineStatusStrip` is the waiting-room control surface on the play screen; lobby data comes from `presence`. It and `LobbyDialog` carry the invite-link button.
 - `JoinInviteDialog` (rendered by `App.tsx`) confirms a `?join=` invite link.
 - Host and guest share one rendering path (`ingestView`); online animations are inferred from successive `ClientGameView` diffs.

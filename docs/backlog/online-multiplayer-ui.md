@@ -9,8 +9,8 @@
 
 ## Current Behavior
 
-- Local games are still human vs AI and should keep the current heads-up board.
-- Online games currently reuse the same heads-up board even though the runtime is host-authoritative.
+- Local games are human vs 1 to 3 AIs: one AI keeps the heads-up board, 2 or 3 AIs use the multi-seat board.
+- Online games with two players reuse the heads-up board; 3 or 4 players use the same multi-seat board (`MultiSeatBoard`, compact `SeatSummary` per remote seat).
 - The existing online status strip is the only always-visible room control surface on the play screen.
 
 Related stable docs:
@@ -43,8 +43,9 @@ Only private information should collapse:
 
 ## Board Architecture
 
-- `LocalGameBoard` keeps the current human-vs-AI heads-up presentation.
-- `OnlineGameBoard` owns waiting-state controls, viewer-relative seat layout, and compact public seat summaries.
+- `LocalGameBoard` keeps the heads-up presentation for one AI and switches to `MultiSeatBoard` for 2 or 3 AIs.
+- `OnlineGameBoard` keeps the heads-up presentation for two players and switches to `MultiSeatBoard` for 3 or 4 (viewer-relative: the local player is `players[0]`, remote seats follow in turn order).
+- `MultiSeatBoard` and `SeatSummary` are shared by both shells; seat ordering, names and the fold rule live in `apps/web/src/game/seatLayout.ts`.
 - Shared pile and card primitives should remain reusable across both shells.
 
 ## Proposed Phases
@@ -59,10 +60,10 @@ Only private information should collapse:
    - add a host-triggered start action
    - keep waiting/start authority on the server
 3. Online board layout
-   - status: next
-   - compact public seat summaries for all players
-   - sticky local public piles on mobile
-   - fold only the local hand
+   - status: landed
+   - compact public seat summaries for all players (`SeatSummary`: stock top card and count, the top of all four discard piles, hand backs and count)
+   - sticky local public piles on mobile (`.multi-seat-board .local-seat`)
+   - fold only the local hand (phones, while another seat plays; never on the local turn)
 4. Online animations
-   - status: next
-   - replace single-opponent assumptions with viewer-relative seat animation routing
+   - status: landed
+   - flights are routed by `.player-area[data-player-index]` to whichever seat moved, and scale to the compact seat's card zoom (`getCardZoom`)

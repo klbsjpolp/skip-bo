@@ -147,6 +147,27 @@ seat order unless `shuffleSeats: true` — so tests know the host plays first.
   `MOCK_RELAY_PORT`), then `VITE_SKIPBO_API_URL=http://127.0.0.1:8787 pnpm dev`
   and open two tabs.
 
+## Tables Of 3 Or 4 Seats
+
+`LocalGameBoard` (1 to 3 AIs) and `OnlineGameBoard` (2 to 4 players) keep the
+heads-up `GameBoard` for two seats and switch to `MultiSeatBoard` beyond. Seat
+order, names (`IA 1`, `IA 2`, `IA 3` locally; the view's names online) and the
+hand-fold rule are pure helpers in `src/game/seatLayout.ts`; status text that
+speaks of "the AI" names the seat through `renderBoardMessage`.
+
+- Each remote seat is a `SeatSummary`: a `.player-area.seat-summary` with the
+  ordinary pile components drawn at a CSS `zoom` (`--seat-card-zoom` on
+  `.seat-summary-cards`, `styles/layout.css`). It keeps `.stock-pile`,
+  `.hand-area` and `.discard-piles`, so the animation services route to it
+  unchanged; they read the zoom (`getCardZoom`) for slot geometry and give the
+  flight `startScale` / `endScale`. Keep the zoom one custom property.
+- Draws are not portaled into a seat summary's hand (it is zoomed); see the
+  `portalTarget` selector in `AnimatedCard`.
+- On phones the local seat is sticky at the bottom, and its hand can be folded
+  while another seat plays (`isLocalHandFolded`), never on the local turn.
+- Fixtures: `ready-human-3p`, `ai-turn-4p`, `victory-ai-4p`; E2E:
+  `tests/ui/multi-seat.spec.ts`.
+
 ## Pile Presses
 
 `resolvePileIntent` (`src/game/pileIntents.ts`) is the **single** statement of what
