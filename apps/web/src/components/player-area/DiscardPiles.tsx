@@ -21,6 +21,8 @@ export interface DiscardPilesProps {
   playCard: (buildPileIndex: number) => Promise<MoveResult>;
   discardCard: (discardPileIndex: number) => Promise<MoveResult>;
   clearSelection: () => void;
+  /** Whether the vertical "Défausses" label is shown (a compact seat summary omits it). */
+  showLabel?: boolean;
 }
 
 export function DiscardPiles({
@@ -32,10 +34,11 @@ export function DiscardPiles({
   playCard,
   discardCard,
   clearSelection,
+  showLabel = true,
 }: DiscardPilesProps) {
   return (
     <div className="flex items-center gap-2" style={{ '--card-rotate': '0deg' } as CSSProperties}>
-      <h2 className="min-w-fit vertical-text">Défausses</h2>
+      {showLabel ? <h2 className="min-w-fit vertical-text">Défausses</h2> : null}
       <div className="discard-piles">
         {player.discardPiles.map((pile, pileIndex) => (
           <DiscardPile

@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
 import { computeFitScale } from '@/lib/fitScale';
+import { cn } from '@/lib/utils';
 
 /**
  * The turn-state prompt between the construction piles and the local seat. It
@@ -8,7 +9,7 @@ import { computeFitScale } from '@/lib/fitScale';
  * phones) are shrunk with a transform instead of a smaller font size, so the
  * line height — and therefore the board layout — stays put.
  */
-export const GameStatusMessage = ({ text }: { text: string }) => {
+export const GameStatusMessage = ({ text, compact = false }: { text: string; compact?: boolean }) => {
   const containerRef = useRef<HTMLHeadingElement>(null);
   const labelRef = useRef<HTMLSpanElement>(null);
 
@@ -31,7 +32,9 @@ export const GameStatusMessage = ({ text }: { text: string }) => {
   }, [text]);
 
   return (
-    <h1 ref={containerRef} className="my-4 lg:my-6" data-testid="game-message">
+    // `compact` tightens the margins on tables of 3 or 4, where every row of a
+    // phone screen is spoken for.
+    <h1 ref={containerRef} className={cn(compact ? 'my-2 lg:my-4' : 'my-4 lg:my-6')} data-testid="game-message">
       {/* An overflowing line starts at the left edge whatever the theme's
           text-align, so scaling from the left lands exactly in the box. */}
       <span ref={labelRef} className="inline-block origin-left whitespace-nowrap">

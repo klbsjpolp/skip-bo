@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import type { GameMessage } from '@skipbo/game-core';
+import { initialGameState, type GameMessage, type GameState } from '@skipbo/game-core';
 
-import { renderGameMessage } from '@/game/gameMessages';
+import { renderBoardMessage, renderGameMessage } from '@/game/gameMessages';
 
 const cases: Array<[GameMessage, string]> = [
   [{ code: 'GAME_START' }, 'Nouvelle partie commencée !'],
@@ -40,5 +40,69 @@ const cases: Array<[GameMessage, string]> = [
 describe('renderGameMessage', () => {
   it.each(cases)('renders %j', (message, expected) => {
     expect(renderGameMessage(message)).toBe(expected);
+  });
+});
+
+describe('renderBoardMessage', () => {
+  const stateWith = (playerCount: number, overrides: Partial<GameState>): GameState => ({
+    ...initialGameState({ playerCount }),
+    ...overrides,
+  });
+
+  it('is exactly renderGameMessage on a heads-up table', () => {
+    for (const [message, expected] of cases) {
+      expect(renderBoardMessage(stateWith(2, { message, currentPlayerIndex: 1, winnerIndex: 1 }))).toBe(expected);
+    }
+  });
+
+  it('names the AI seat whose turn it is', () => {
+    expect(renderBoardMessage(stateWith(4, { message: { code: 'AI_PLAYING' }, currentPlayerIndex: 2 }))).toBe(
+      'Tour de IA 2',
+    );
+  });
+
+  it('names both seats when a turn passes from one AI to the next', () => {
+    const message: GameMessage = { code: 'TURN_ENDED', previousPlayerIsAI: true, nextPlayerIsAI: true };
+    expect(renderBoardMessage(stateWith(4, { message, currentPlayerIndex: 3 }))).toBe(
+      'Tour de IA 2 terminé. Tour de IA 3',
+    );
+  });
+
+  it('names the next AI after the human ends a turn, and the last AI before the human', () => {
+    expect(
+      renderBoardMessage(
+        stateWith(3, {
+          message: { code: 'TURN_ENDED', previousPlayerIsAI: false, nextPlayerIsAI: true },
+          currentPlayerIndex: 1,
+        }),
+      ),
+    ).toBe('Votre tour est terminé. Tour de IA 1');
+    expect(
+      renderBoardMessage(
+        stateWith(3, {
+          message: { code: 'TURN_ENDED', previousPlayerIsAI: true, nextPlayerIsAI: false },
+          currentPlayerIndex: 0,
+        }),
+      ),
+    ).toBe("Tour de IA 2 terminé. C'est votre tour");
+  });
+
+  it('names the winning AI seat', () => {
+    expect(renderBoardMessage(stateWith(4, { message: { code: 'GAME_WON', winnerIsAI: true }, winnerIndex: 3 }))).toBe(
+      'La partie est gagnée par IA 3 !',
+    );
+  });
+
+  it('keeps the human win and every other code as they are', () => {
+    expect(renderBoardMessage(stateWith(3, { message: { code: 'GAME_WON', winnerIsAI: false }, winnerIndex: 0 }))).toBe(
+      'La partie est gagnée par le joueur !',
+    );
+    expect(renderBoardMessage(stateWith(3, { message: { code: 'SELECT_CARD' } }))).toBe('Sélectionnez une carte');
+  });
+
+  it('uses the names an online view carries', () => {
+    const state = stateWith(3, { message: { code: 'AI_PLAYING' }, currentPlayerIndex: 1 });
+    state.players = state.players.map((player, index) => ({ ...player, name: `Joueur ${index + 1}` }));
+    expect(renderBoardMessage(state)).toBe('Tour de Joueur 2');
   });
 });

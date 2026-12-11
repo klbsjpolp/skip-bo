@@ -20,6 +20,8 @@ export interface HandSectionProps {
   playCard: (buildPileIndex: number) => Promise<MoveResult>;
   discardCard: (discardPileIndex: number) => Promise<MoveResult>;
   clearSelection: () => void;
+  /** Whether the vertical "Main" label is shown (a compact seat summary omits it). */
+  showLabel?: boolean;
 }
 
 export function HandSection({
@@ -31,6 +33,7 @@ export function HandSection({
   playCard,
   discardCard,
   clearSelection,
+  showLabel = true,
 }: HandSectionProps) {
   const { isCardBeingAnimated } = useCardAnimation();
   // The local seat, which is the only one whose cards are face-up and
@@ -57,7 +60,7 @@ export function HandSection({
 
   return (
     <div className="flex items-center gap-2">
-      <h2 className="vertical-text">Main</h2>
+      {showLabel ? <h2 className="vertical-text">Main</h2> : null}
       <div className={cn('hand-area', handOverlaps && 'overlap-hand')}>
         {player.hand.map((card, index) => (
           <div

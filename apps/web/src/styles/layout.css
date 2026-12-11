@@ -149,4 +149,74 @@
   .player-area .discard-piles {
     @apply max-sm:w-full max-sm:mt-5;
   }
+
+  /* Tables of 3 or 4 seats (components/MultiSeatBoard.tsx). Heads-up boards
+     never get these classes, so their layout and baselines are untouched. */
+  .remote-seats {
+    @apply flex flex-wrap justify-center gap-x-3 lg:gap-x-5;
+  }
+
+  /* A remote seat's compact public summary (components/SeatSummary.tsx). It
+     is a `.player-area`, so every theme's seat surface, turn ring and winner
+     treatment apply to it as they do to the heads-up opponent. */
+  .player-area.seat-summary {
+    @apply p-2 lg:p-3 w-full sm:w-auto;
+    flex: 1 1 auto;
+  }
+
+  .seat-summary-content {
+    @apply flex flex-col items-center gap-1;
+  }
+
+  .seat-summary-header {
+    @apply flex w-full items-baseline justify-between gap-3;
+  }
+
+  .seat-summary-name {
+    @apply flex min-w-0 items-center gap-1.5 font-bold;
+  }
+
+  /* The seat whose turn it is, besides the area's own turn ring. Painted in
+     the name's own colour: `--active-turn-color` is not always a paint (rummy
+     sets it transparent and draws its own turn band). */
+  .seat-summary-turn-marker {
+    @apply inline-block size-2 shrink-0 rounded-full bg-title;
+  }
+
+  .seat-summary-counts {
+    @apply flex shrink-0 gap-2 text-xs lg:text-sm tabular-nums text-title;
+  }
+
+  /* The seat's piles: the ordinary pile components drawn small. `zoom` (not a
+     transform) so the block takes the room it is drawn in; the card flights
+     read `--seat-card-zoom` (utils/cardPositions.ts `getCardZoom`) to leave
+     and land at this size, so the two must stay one declaration. A discard
+     pile shows its top card only: its cards stack in place (`--stack-diff`). */
+  .seat-summary-cards {
+    @apply flex items-center justify-center gap-2 lg:gap-4;
+    --seat-card-zoom: 0.55;
+    --stack-diff: 0px;
+    zoom: var(--seat-card-zoom);
+
+    @variant lg {
+      --seat-card-zoom: 0.45;
+    }
+
+    /* The heads-up rule wraps the discard piles onto their own row on phones. */
+    .discard-piles {
+      @apply w-auto mt-0;
+    }
+  }
+
+  /* The local seat on a table of 3 or 4. On a phone its public piles stay in
+     view while the page scrolls up to the other seats. */
+  .multi-seat-board .local-seat {
+    @apply max-sm:sticky max-sm:bottom-0 max-sm:z-30;
+  }
+
+  /* Folded hand (phones, while another seat plays): the stock and the
+     discard piles share one row instead of wrapping under the hand. */
+  .player-area.hand-folded .discard-piles {
+    @apply max-sm:w-auto max-sm:mt-0;
+  }
 }

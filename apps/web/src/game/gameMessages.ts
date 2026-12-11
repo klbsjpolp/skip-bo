@@ -1,4 +1,6 @@
-import type { GameMessage } from '@skipbo/game-core';
+import type { GameMessage, GameState } from '@skipbo/game-core';
+
+import { getSeatName, isMultiSeatTable } from '@/game/seatLayout';
 
 /**
  * The one place game-status text is rendered. The rules layer (game-core
@@ -62,4 +64,39 @@ export const renderGameMessage = (message: GameMessage): string => {
     case 'CONNECTING':
       return `Connexion à la partie ${message.roomCode ?? ''}`.trimEnd();
   }
+};
+
+/**
+ * The status line a board shows for a game state. Heads-up, it is exactly
+ * {@link renderGameMessage}: "l'IA" is unambiguous. With several AI seats the
+ * messages that speak of "the AI" name the seat instead ("Tour de IA 2"), so
+ * the player can tell whose turn it is. Online views already name every seat
+ * in their own viewer-relative codes, which pass through unchanged.
+ */
+export const renderBoardMessage = (gameState: GameState): string => {
+  const { message, players } = gameState;
+  if (!isMultiSeatTable(players.length)) {
+    return renderGameMessage(message);
+  }
+
+  const turnOf = (index: number) => `Tour de ${getSeatName(players, index)}`;
+
+  if (message.code === 'AI_PLAYING') {
+    return turnOf(gameState.currentPlayerIndex);
+  }
+
+  if (message.code === 'TURN_ENDED') {
+    // A discard hands the turn to the next seat, so the previous player sits
+    // right before the current one.
+    const previousIndex = (gameState.currentPlayerIndex - 1 + players.length) % players.length;
+    const previous = message.previousPlayerIsAI ? `${turnOf(previousIndex)} terminé` : 'Votre tour est terminé';
+    const next = message.nextPlayerIsAI ? turnOf(gameState.currentPlayerIndex) : "C'est votre tour";
+    return `${previous}. ${next}`;
+  }
+
+  if (message.code === 'GAME_WON' && message.winnerIsAI && gameState.winnerIndex !== null) {
+    return `La partie est gagnée par ${getSeatName(players, gameState.winnerIndex)} !`;
+  }
+
+  return renderGameMessage(message);
 };
