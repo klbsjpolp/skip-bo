@@ -8,6 +8,14 @@ import { Input } from '@/components/ui/input';
 import { getStoredStockSize } from '@skipbo/game-core';
 import { ROOM_CODE_LENGTH, isValidRoomCode, normalizeRoomCode } from '@klbsjpolp/realtime-core';
 import { Alert, AlertTitle } from '@/components/ui/alert.tsx';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select.tsx';
+import { AI_DIFFICULTIES, AI_DIFFICULTY_LABELS, type AiDifficulty } from '@/ai/aiDifficulty';
+import {
+  OPPONENT_COUNTS,
+  loadLocalGameSettings,
+  saveLocalGameSettings,
+  type LocalGameSettings,
+} from '@/state/localGameSettings';
 
 interface NewGameProps {
   onJoinOnlineGame: (roomCode: string) => Promise<void>;
@@ -57,6 +65,15 @@ function NewGame({ onJoinOnlineGame, onStartLocalGame, onStartOnlineGame }: NewG
   const [roomCode, setRoomCode] = useState('');
   const [selectedMode, setSelectedMode] = useState<NewGameMode>('local');
   const [stockSize, setStockSize] = useState<number>(() => getStoredStockSize());
+  const [localSettings, setLocalSettings] = useState<LocalGameSettings>(() => loadLocalGameSettings());
+
+  const updateLocalSettings = (patch: Partial<LocalGameSettings>) => {
+    setLocalSettings((current) => {
+      const next = { ...current, ...patch };
+      saveLocalGameSettings(next);
+      return next;
+    });
+  };
 
   const stockSizeSummary = `${stockSize} cartes par joueur`;
   const stockSizeDetail = `Pile de départ: ${stockSizeSummary}.`;
@@ -138,6 +155,7 @@ function NewGame({ onJoinOnlineGame, onStartLocalGame, onStartOnlineGame }: NewG
           setIsOpen(nextOpen);
           if (nextOpen) {
             setStockSize(getStoredStockSize());
+            setLocalSettings(loadLocalGameSettings());
             setSelectedMode('local');
           }
           if (!nextOpen) {
@@ -194,6 +212,58 @@ function NewGame({ onJoinOnlineGame, onStartLocalGame, onStartOnlineGame }: NewG
               <div className="mt-2">
                 <StockPileSizeSwitcher stockSize={stockSize} onStockSizeChange={setStockSize} />
               </div>
+              {selectedMode === 'local' ? (
+                <div className="mt-2 grid gap-2">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-sm" id="new-game-opponents-label">
+                      Adversaires
+                    </span>
+                    <div
+                      className="flex gap-1"
+                      role="group"
+                      aria-labelledby="new-game-opponents-label"
+                      data-testid="new-game-opponent-count"
+                    >
+                      {OPPONENT_COUNTS.map((count) => (
+                        <Button
+                          key={count}
+                          type="button"
+                          size="sm"
+                          variant={localSettings.opponentCount === count ? 'default' : 'outline'}
+                          className="w-10"
+                          aria-pressed={localSettings.opponentCount === count}
+                          data-testid={`new-game-opponent-count-${count}`}
+                          onClick={() => updateLocalSettings({ opponentCount: count })}
+                        >
+                          {count}
+                        </Button>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-sm">Difficulté</span>
+                    <Select
+                      value={localSettings.aiDifficulty}
+                      onValueChange={(value) => updateLocalSettings({ aiDifficulty: value as AiDifficulty })}
+                    >
+                      <SelectTrigger
+                        className="w-32 shrink-0"
+                        aria-label="Difficulté de l’IA"
+                        data-testid="new-game-ai-difficulty"
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {AI_DIFFICULTIES.map((difficulty) => (
+                          <SelectItem key={difficulty} value={difficulty}>
+                            {AI_DIFFICULTY_LABELS[difficulty]}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+              ) : null}
             </section>
           ) : null}
 

@@ -7,15 +7,20 @@ import { preparePlayCardIntent, prepareDiscardCardIntent } from '@/game/moveInte
 import { startDiscardCardAnimation, startPlayCardAnimation } from '@/game/moveAnimations';
 import { getAiHandOverride } from '@/lib/debugOverrides';
 import { useCardAnimation } from '@/contexts/useCardAnimation.ts';
+import { loadLocalGameSettings } from '@/state/localGameSettings';
 
 export function useSkipBoGame() {
   const { driver } = useCardAnimation();
   // Machine input is read once at actor creation; the driver from context is
   // stable for the provider's lifetime, and the aiHand debug override is
   // parsed here (lib/debugOverrides.ts) so the machine never touches the URL.
-  const [snapshot, dispatch, actorRef] = useMachine(gameMachine, {
-    input: { driver, debugAiHand: getAiHandOverride() },
+  // Local game settings are read here too, once per mount: every new local
+  // game remounts the screen (App's `localSessionVersion`).
+  const [machineInput] = React.useState(() => {
+    const { opponentCount, aiDifficulty } = loadLocalGameSettings();
+    return { driver, debugAiHand: getAiHandOverride(), playerCount: opponentCount + 1, aiDifficulty };
   });
+  const [snapshot, dispatch, actorRef] = useMachine(gameMachine, { input: machineInput });
   const state = snapshot.context.G;
   const stateRef = useRef<GameState>(state);
   const interactionLockRef = useRef(false);

@@ -6,6 +6,7 @@ import { getDelay, getRandomnessWindow, getSearchDepth } from './aiConfig';
 import type { MoveEvaluation } from './lookAheadStrategy';
 import { lookAheadEvaluation } from './lookAheadStrategy';
 import { pickRandomNearBestOption } from './strategyUtils';
+import type { AiDifficulty } from './aiDifficulty';
 
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -54,7 +55,16 @@ const selectionActionFromMove = (move: MoveEvaluation): GameAction | null => {
   };
 };
 
-export const computeBestMove = async (gameState: GameState): Promise<GameAction> => {
+export interface ComputeBestMoveOptions {
+  /** Local-game difficulty; omitted means the default profile. */
+  difficulty?: AiDifficulty;
+}
+
+export const computeBestMove = async (
+  gameState: GameState,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- wired by the difficulty profiles
+  _options: ComputeBestMoveOptions = {},
+): Promise<GameAction> => {
   const aiPlayer = gameState.players[gameState.currentPlayerIndex];
 
   if (!aiPlayer.isAI || gameState.gameIsOver) {
