@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [3.2.0](https://github.com/klbsjpolp/skip-bo/compare/v3.1.0...v3.2.0) (2026-12-13)
+
+### Features
+
+* **themes:** stand the Vitrail board in a sandstone nave ([a4830cf](https://github.com/klbsjpolp/skip-bo/commit/a4830cf49a8e63f6b671262cd5175299e8c1e506))
+
+### Bug Fixes
+
+* **themes:** write the Vitrail nave to a file URL, link its generator ([beab93f](https://github.com/klbsjpolp/skip-bo/commit/beab93f1bc1ba46cec71da4c371b34c211f32266))
+
 ## [3.1.0](https://github.com/klbsjpolp/skip-bo/compare/v3.0.0...v3.1.0) (2026-12-13)
 
 ### Features
