@@ -94,7 +94,7 @@ export const themes = [
   { value: 'theme-cinema' as const, label: 'Cinéma', icon: 'Film', status: null },
   { value: 'theme-glass' as const, label: 'Vitrail', icon: 'Church', status: 'NEW' },
   { value: 'theme-wool' as const, label: 'Laine', icon: 'Spool', status: null },
-  { value: 'theme-minecraft' as const, label: 'Minecraft', icon: 'Blocks', status: null },
+  { value: 'theme-minecraft' as const, label: 'Minecraft', icon: 'Blocks', status: 'UPDATED' },
   { value: 'theme-steampunk' as const, label: 'Steampunk', icon: 'Cog', status: null },
   { value: 'theme-f1' as const, label: 'Formule 1', icon: 'Flag', status: null },
   { value: 'theme-picado' as const, label: 'Picado', icon: 'Flower2', status: 'NEW' },
