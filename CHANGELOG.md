@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [3.1.0](https://github.com/klbsjpolp/skip-bo/compare/v3.0.0...v3.1.0) (2026-12-13)
+
+### Features
+
+* **themes:** mark Minecraft theme as improved ([d25ef31](https://github.com/klbsjpolp/skip-bo/commit/d25ef31a08e07792936139e64d5de001cd53d934))
+
 ## [3.0.0](https://github.com/klbsjpolp/skip-bo/compare/v2.26.3...v3.0.0) (2026-12-11)
 
 ### ⚠ BREAKING CHANGES
