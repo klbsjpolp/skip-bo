@@ -6,7 +6,8 @@
 // The drawing is seeded, so a run gives the same file byte for byte.
 //   node apps/web/scripts/generate-vitrail-nave.mjs
 import { writeFileSync } from 'node:fs';
-const OUT = new URL('../src/themes/textures/', import.meta.url).pathname;
+// A URL, not its `.pathname`: that keeps a space in the path as `%20`.
+const OUT = new URL('../src/themes/textures/vitrail-nave.svg', import.meta.url);
 const W = 1600,
   H = 1000;
 let seed = 7;
@@ -246,6 +247,6 @@ function build(name) {
   body += `<rect width="${W}" height="${H}" fill="url(#vig)"/>`;
 
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice"><defs>${defs}</defs>${body}</svg>\n`;
-  writeFileSync(`${OUT}/vitrail-nave.svg`, svg);
+  writeFileSync(OUT, svg);
 }
 build('dusk');
