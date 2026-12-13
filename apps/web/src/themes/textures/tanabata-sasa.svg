@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 300">
+  <!-- Sasa (bamboo) branch for Tanabata: it enters from the top-right corner
+       and sweeps left, hung with tanzaku wish slips in the five traditional
+       colours, a folded crane and a fukinagashi streamer. -->
+  <defs>
+    <linearGradient id="stem" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#6f9a57"/>
+      <stop offset="1" stop-color="#4f7a3f"/>
+    </linearGradient>
+    <g id="leaf">
+      <path d="M0 0 C 10 -7, 34 -7, 46 0 C 34 5, 10 5, 0 0 Z"/>
+      <path d="M2 0 L 42 0" stroke="#3f6a32" stroke-width="0.8" opacity="0.5"/>
+    </g>
+    <g id="slip-lines" stroke="#2c2030" stroke-linecap="round" opacity="0.32">
+      <path d="M11 18 v 14" stroke-width="1.6"/>
+      <path d="M11 37 v 9" stroke-width="1.6"/>
+      <path d="M11 50 v 12" stroke-width="1.6"/>
+    </g>
+  </defs>
+
+  <!-- strings -->
+  <g stroke="#7a6a5a" stroke-width="0.9" opacity="0.8">
+    <path d="M392 38 V 70"/>
+    <path d="M340 52 V 104"/>
+    <path d="M286 66 V 88"/>
+    <path d="M236 80 V 132"/>
+    <path d="M186 92 V 110"/>
+    <path d="M136 104 V 150"/>
+    <path d="M92 114 V 130"/>
+    <path d="M312 59 V 150"/>
+    <path d="M160 98 V 186"/>
+  </g>
+
+  <!-- main stem, entering from the top-right edge -->
+  <path d="M440 18 C 360 40, 250 70, 60 122" fill="none" stroke="url(#stem)" stroke-width="5" stroke-linecap="round"/>
+  <g fill="none" stroke="#3f6a32" stroke-width="2" opacity="0.6">
+    <path d="M398 31 l 3 -6 M402 37 l -3 -6"/>
+    <path d="M262 66 l 3 -6 M266 72 l -3 -6"/>
+    <path d="M128 104 l 3 -6 M132 110 l -3 -6"/>
+  </g>
+
+  <!-- leaves -->
+  <g fill="#6c9a52">
+    <use href="#leaf" transform="translate(420 22) rotate(-160)"/>
+    <use href="#leaf" transform="translate(370 34) rotate(-28)"/>
+    <use href="#leaf" transform="translate(300 54) rotate(-150)"/>
+    <use href="#leaf" transform="translate(214 78) rotate(-24)"/>
+    <use href="#leaf" transform="translate(110 108) rotate(-168)"/>
+    <use href="#leaf" transform="translate(70 120) rotate(-200)"/>
+  </g>
+  <g fill="#86b16a">
+    <use href="#leaf" transform="translate(380 32) rotate(30)"/>
+    <use href="#leaf" transform="translate(250 70) rotate(150) scale(0.9)"/>
+    <use href="#leaf" transform="translate(176 90) rotate(36) scale(0.85)"/>
+    <use href="#leaf" transform="translate(66 122) rotate(140) scale(0.8)"/>
+  </g>
+
+  <!-- tanzaku: blue, yellow, red, white, purple, pink -->
+  <g transform="translate(381 70) rotate(4)">
+    <rect width="22" height="72" rx="1" fill="#6f9fd8"/>
+    <circle cx="11" cy="7" r="2" fill="#fdf8ee" opacity="0.9"/>
+    <use href="#slip-lines"/>
+  </g>
+  <g transform="translate(329 104) rotate(-3)">
+    <rect width="22" height="66" rx="1" fill="#f2c94c"/>
+    <circle cx="11" cy="7" r="2" fill="#fdf8ee" opacity="0.9"/>
+    <use href="#slip-lines"/>
+  </g>
+  <g transform="translate(275 88) rotate(5)">
+    <rect width="22" height="74" rx="1" fill="#d8505c"/>
+    <circle cx="11" cy="7" r="2" fill="#fdf8ee" opacity="0.9"/>
+    <use href="#slip-lines" opacity="0.55" stroke="#fdf8ee"/>
+  </g>
+  <g transform="translate(225 132) rotate(-4)">
+    <rect width="22" height="70" rx="1" fill="#fdf8ee" stroke="#e6d9c3" stroke-width="0.8"/>
+    <circle cx="11" cy="7" r="2" fill="#c8b9a2"/>
+    <use href="#slip-lines"/>
+  </g>
+  <g transform="translate(175 110) rotate(3)">
+    <rect width="22" height="68" rx="1" fill="#7d5aa6"/>
+    <circle cx="11" cy="7" r="2" fill="#fdf8ee" opacity="0.9"/>
+    <use href="#slip-lines" stroke="#fdf8ee" opacity="0.5"/>
+  </g>
+  <g transform="translate(81 130) rotate(-5)">
+    <rect width="22" height="64" rx="1" fill="#efbac4"/>
+    <circle cx="11" cy="7" r="2" fill="#fdf8ee" opacity="0.9"/>
+    <use href="#slip-lines"/>
+  </g>
+
+  <!-- folded crane hanging -->
+  <g transform="translate(312 150)">
+    <path d="M0 0 L -16 -2 L -6 6 Z" fill="#a82960"/>
+    <path d="M0 0 L 18 -10 L 6 8 Z" fill="#8a1f4a"/>
+    <path d="M-6 6 L 6 8 L 0 16 Z" fill="#c23a74"/>
+    <path d="M-16 -2 L -22 -8 L -14 0 Z" fill="#8a1f4a"/>
+  </g>
+
+  <!-- fukinagashi: kusudama ball with long streamers -->
+  <g transform="translate(136 150)">
+    <g stroke-width="4" stroke-linecap="round" fill="none">
+      <path d="M-8 6 C -10 40, -4 80, -10 120" stroke="#6f9fd8"/>
+      <path d="M-3 8 C -2 46, -8 86, -2 132" stroke="#f2c94c"/>
+      <path d="M2 8 C 4 42, -2 84, 4 126" stroke="#d8505c"/>
+      <path d="M7 6 C 10 40, 4 76, 10 116" stroke="#7d5aa6"/>
+    </g>
+    <circle r="12" fill="#efbac4"/>
+    <g fill="#a82960" opacity="0.75">
+      <circle cx="-6" cy="-5" r="3"/>
+      <circle cx="5" cy="-6" r="3"/>
+      <circle cx="0" cy="3" r="3"/>
+      <circle cx="8" cy="3" r="2.4"/>
+      <circle cx="-8" cy="4" r="2.4"/>
+    </g>
+  </g>
+
+  <!-- small origami star (hoshi) -->
+  <g transform="translate(92 130)">
+    <path d="M0 -9 L 2.6 -3 L 9 -2.8 L 4 1.4 L 5.6 8 L 0 4.4 L -5.6 8 L -4 1.4 L -9 -2.8 L -2.6 -3 Z" fill="#e8b84a"/>
+  </g>
+  <g transform="translate(160 186)">
+    <path d="M0 -8 L 2.3 -2.6 L 8 -2.5 L 3.6 1.2 L 5 7 L 0 3.9 L -5 7 L -3.6 1.2 L -8 -2.5 L -2.3 -2.6 Z" fill="#e8b84a"/>
+  </g>
+</svg>
