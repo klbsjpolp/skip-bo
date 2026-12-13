@@ -1,8 +1,11 @@
 /* Vitrail — a gothic cathedral's stained glass. The class keeps its historic
    name (`theme-glass`, labelled « Verre » until it became « Vitrail ») so the
-   theme a player saved in localStorage stays valid. The board is the nave: a
-   dark ashlar wall with pools of coloured light thrown by the rose window; the
-   player zones are stone niches. Every card is a window of the same glazier:
+   theme a player saved in localStorage stays valid. The board stands in the
+   nave of a basilica of old sandstone, in half-light: columns that rise like
+   trunks and branch under the vault, parabolic arches receding to a great
+   leaded window, and the coloured light of the windows falling on the stone
+   (`textures/vitrail-nave.svg`, drawn by `scripts/generate-vitrail-nave.mjs`).
+   The player zones are stone niches. Every card is a window of the same glazier:
    a gold border of pearls, many pieces of blown glass set in lead, each one
    brighter in its middle and darker against the lead, lit from behind. The
    faces are panels around a clear medallion, the back is a rose window, the
@@ -100,24 +103,43 @@
   --vitrail-light: radial-gradient(ellipse 80% 55% at 25% 12%, rgb(255 255 255 / 0.22), transparent 70%);
   /* Blown "antique" glass: streaks and mottling, tiled over every piece. */
   --vitrail-glass: url('./textures/vitrail-glass.svg');
-  /* Ashlar joints of the nave wall, tiled. */
-  --vitrail-ashlar: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='60' viewBox='0 0 120 60'><path d='M0 0.5H120M0 30.5H120M0.5 0V30M60.5 30V60' stroke='%23ffffff' stroke-opacity='0.055' stroke-width='1' fill='none'/><path d='M0 1.5H120M0 31.5H120' stroke='%23000000' stroke-opacity='0.18' stroke-width='1'/></svg>");
+  /* The nave behind the board. */
+  --vitrail-nave: url('./textures/vitrail-nave.svg');
 
-  /* === Body / page chrome: the nave wall, and the light the rose window throws on it === */
+  /* === Body / page chrome: the nave ===
+     The body keeps a solid stone colour (iOS samples it for the status bar);
+     the nave is drawn on a fixed layer behind the board, so it stays put while
+     a tall board scrolls, and is cropped to the screen around its middle: the
+     great window and the arches in a phone's portrait, the columns too on a
+     wider screen. */
   & body {
     background-color: var(--vitrail-stone);
+    background-image: linear-gradient(180deg, var(--vitrail-stone) 0%, #120e0c 100%);
+  }
+
+  & body::before {
+    @apply content-[''] fixed inset-0 pointer-events-none z-0;
+    background-image: var(--vitrail-nave);
+    background-size: cover;
+    background-position: center top;
+  }
+
+  & #main {
+    @apply relative z-2;
+  }
+
+  /* The status line is carved on a stone plaque, so it reads over the
+     coloured light of the nave as well as over its shadows. */
+  & [data-testid='game-message'] > span {
+    padding: 0.15em 0.9em 0.25em;
     background-image:
-      radial-gradient(ellipse 45% 35% at 84% 10%, rgb(158 27 50 / 0.2), transparent 70%),
-      radial-gradient(ellipse 40% 40% at 10% 68%, rgb(31 74 168 / 0.2), transparent 70%),
-      radial-gradient(ellipse 35% 30% at 62% 100%, rgb(168 106 10 / 0.16), transparent 70%), var(--vitrail-ashlar),
-      linear-gradient(180deg, var(--vitrail-stone) 0%, #1f1c1a 100%);
-    background-size:
-      auto,
-      auto,
-      auto,
-      120px 60px,
-      auto;
-    background-repeat: no-repeat, no-repeat, no-repeat, repeat, no-repeat;
+      radial-gradient(ellipse at 50% 0%, rgb(255 236 190 / 0.08), transparent 70%),
+      linear-gradient(180deg, #3f382f, #2c2722);
+    border-radius: 3px;
+    box-shadow:
+      inset 0 0 0 1px #5a5145,
+      inset 0 0 0 3px #2a2621,
+      0 4px 14px rgb(0 0 0 / 0.45);
   }
 
   & h1,
