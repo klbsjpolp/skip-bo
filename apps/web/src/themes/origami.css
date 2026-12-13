@@ -11,7 +11,8 @@
   --accent: #efbac4;
   --accent-foreground: #8a1f4a;
 
-  --background: hsl(174 17% 76%);
+  /* Washi table for Tanabata: cream paper warming from lavender dusk to peach. */
+  --background: #f1e9dc;
   --foreground: #2c2030;
   --text-color: #2c2030;
   --title-color: #8a1f4a;
@@ -28,13 +29,20 @@
   --card-edge-color: color-mix(in oklab, var(--card-border-color), var(--paper-envers));
   --card-thickness: 2px;
   --card-back-color: var(--paper-envers);
-  --card-back-bg: linear-gradient(
-    -135deg,
-    var(--paper-envers) 0%,
-    var(--paper-envers) 49.5%,
-    #f7dde3 50.5%,
-    #f7dde3 100%
-  );
+  /* Back: the Tanabata legend on the folded sheet — Vega on the burgundy
+     verso, Altair on the rose recto, the fold between them washed pale like
+     the Milky Way that keeps them apart. */
+  --card-back-bg:
+    radial-gradient(circle at 70% 27%, #f6d27a 0 2.4px, rgb(246 210 122 / 0.35) 3px, transparent 7px),
+    radial-gradient(circle at 30% 73%, #f6d27a 0 2.4px, rgb(246 210 122 / 0.35) 3px, transparent 7px),
+    linear-gradient(
+      -135deg,
+      transparent 43%,
+      rgb(255 250 240 / 0.38) 49%,
+      rgb(255 250 240 / 0.38) 51%,
+      transparent 57%
+    ),
+    linear-gradient(-135deg, var(--paper-envers) 0%, var(--paper-envers) 49.5%, #f7dde3 50.5%, #f7dde3 100%);
 
   --selected-border-color: #a82960;
   --selected-shadow: 0 0 0 3px rgba(253, 248, 238, 0.7), 0 0 22px rgba(168, 41, 96, 0.45);
@@ -45,19 +53,21 @@
   --skipbo-text: var(--paper-envers);
   --skipbo-bg: hsl(174 17% 92%);
 
-  /* Bottom-half tint per card range — light enough that the dark digit stays
-     readable when it crosses the fold midline. */
-  --card-g1: rgb(247 222 228);
-  --card-g3: rgb(215 121 154);
+  /* Bottom-half tint per card range, in the tanzaku colours (blue, yellow,
+     red) — light enough that the dark digit stays readable when it crosses
+     the fold midline. */
+  --card-g1: #b8d2ef;
+  --card-g2: #f5d98a;
+  --card-g3: #eda1aa;
 
-  /* victory: folded swans + confetti pattern */
+  /* victory: folded swans + confetti in the tanzaku colours */
   --victory-border: #8a1f4a;
   --victory-accent: #efbac4;
   --victory-accent-soft: color-mix(in srgb, var(--victory-accent) 40%, transparent);
   --victory-piece-1: #8a1f4a;
-  --victory-piece-2: #a82960;
-  --victory-piece-3: #d77a9a;
-  --victory-piece-4: #efbac4;
+  --victory-piece-2: #6f9fd8;
+  --victory-piece-3: #f2c94c;
+  --victory-piece-4: #d8505c;
   --victory-burst-size: 12px;
   --victory-accent-opacity: 0.7;
   --victory-pattern-opacity: 0.5;
@@ -74,14 +84,14 @@
   body {
     font-family: 'Shippori Mincho', 'Cormorant Garamond', serif;
     background-image:
-      radial-gradient(ellipse at 80% 100%, #9bb4b1 0%, transparent 55%),
-      radial-gradient(ellipse at 0% 0%, #cddcd9 0%, transparent 50%), url('./textures/origami-flowers.svg');
+      radial-gradient(ellipse at 85% 100%, #f0cfc4 0%, transparent 55%),
+      radial-gradient(ellipse at 0% 0%, #ddd6ee 0%, transparent 55%), url('./textures/origami-flowers.svg');
     background-repeat: no-repeat, no-repeat, repeat;
     background-size:
       auto,
       auto,
       800px 600px;
-    background-color: #b9cdcb;
+    background-color: #f1e9dc;
     background-attachment: fixed;
   }
 
@@ -98,6 +108,41 @@
     backdrop-filter: blur(2px);
   }
 
+  /* The sasa: a bamboo branch hung with tanzaku wishes, a crane and a
+     fukinagashi streamer, in the empty end of the centre row. Small and
+     tucked beside the Retrait on a phone, where the row is full. */
+  .center-area {
+    background-image:
+      url('./textures/tanabata-sasa.svg'),
+      linear-gradient(180deg, rgba(253, 248, 238, 0.85) 0%, rgba(247, 221, 227, 0.7) 100%);
+    background-repeat: no-repeat, no-repeat;
+    background-position:
+      right 4px bottom 2px,
+      center;
+    background-size:
+      auto 46%,
+      auto;
+    @variant lg {
+      background-position:
+        right top,
+        center;
+      background-size:
+        auto 112%,
+        auto;
+    }
+  }
+
+  /* The status line is written on a paper slip. */
+  [data-testid='game-message'] > span {
+    background-color: var(--card-front-color);
+    padding: 0.15em 0.9em 0.2em;
+    border-radius: 2px;
+    border-top: 3px solid var(--paper-envers);
+    box-shadow:
+      0 1px 2px rgba(0, 0, 0, 0.12),
+      0 6px 14px rgba(46, 42, 38, 0.18);
+  }
+
   .card {
     /* Numbers stay in neutral ink — colour identity comes from the bottom-half
        tint, not the digit. */
@@ -109,44 +154,15 @@
 
     /* Two-tone face — diagonal split, cream top-left, range tint bottom-right. */
     &.normal-card {
-      &[data-value='1'] {
-        --value: 0;
+      &.card-range-1 {
+        --card-g: var(--card-g1);
       }
-      &[data-value='2'] {
-        --value: 1;
+      &.card-range-2 {
+        --card-g: var(--card-g2);
       }
-      &[data-value='3'] {
-        --value: 2;
+      &.card-range-3 {
+        --card-g: var(--card-g3);
       }
-      &[data-value='4'] {
-        --value: 3;
-      }
-      &[data-value='5'] {
-        --value: 4;
-      }
-      &[data-value='6'] {
-        --value: 5;
-      }
-      &[data-value='7'] {
-        --value: 6;
-      }
-      &[data-value='8'] {
-        --value: 7;
-      }
-      &[data-value='9'] {
-        --value: 8;
-      }
-      &[data-value='10'] {
-        --value: 9;
-      }
-      &[data-value='11'] {
-        --value: 10;
-      }
-      &[data-value='12'] {
-        --value: 11;
-      }
-
-      --card-g: color-mix(in oklab, var(--card-g1), var(--card-g3) calc(var(--value) / 11 * 100%));
 
       &[class*='card-range-'] {
         background-image: linear-gradient(-45deg, var(--card-front-color) 0 50%, var(--card-g) 50% 100%);
