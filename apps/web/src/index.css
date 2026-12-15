@@ -45,6 +45,7 @@
 @import './themes/midnight.css';
 @import './themes/minecraft.css';
 @import './themes/neon.css';
+@import './themes/nordic.css';
 @import './themes/origami.css';
 @import './themes/picado.css';
 @import './themes/rainbow.css';
@@ -52,7 +53,6 @@
 @import './themes/retro-space.css';
 @import './themes/rummy.css';
 @import './themes/steampunk.css';
-@import './themes/nordic.css';
 
 @custom-variant dark (&:is(.dark *));
 /* Tailwind ships `motion-reduce` and `contrast-more` but has no variant for
