@@ -64,6 +64,21 @@ export const collectSeatDisplayNames = (
   return playersBySeatIndex;
 };
 
+/**
+ * Seats the relay reports absent that have no live connection. A seat listed as
+ * both connected and disconnected is present: the relay marks a seat absent when
+ * any of its connections closes, and API Gateway can deliver the old socket's
+ * `$disconnect` minutes after the player reconnected on a new one (network
+ * change, phone woken up). The live socket keeps receiving moves, so trusting
+ * the mark would show « absent » for a player who is still playing.
+ */
+export const selectAbsentSeats = (room: RoomSummary | null): DisconnectedSeatInfo[] => {
+  const disconnectedSeats = room?.disconnectedSeats ?? [];
+  if (disconnectedSeats.length === 0) return disconnectedSeats;
+  const connected = new Set(room?.connectedSeats ?? []);
+  return disconnectedSeats.filter((entry) => !connected.has(entry.seatIndex));
+};
+
 /** The host may start once the room is still WAITING and every connected seat is ready. */
 export const canStartGame = (
   isLocalHost: boolean,
@@ -96,7 +111,7 @@ export const deriveLobbyState = (
   return {
     canStartGame: canStartGame(isLocalHost, roomStatus, connectedSeats, lobbySeats),
     connectedSeats,
-    disconnectedSeats: room?.disconnectedSeats ?? [],
+    disconnectedSeats: selectAbsentSeats(room),
     hostSeatIndex,
     isLocalHost,
     lobbySeats,

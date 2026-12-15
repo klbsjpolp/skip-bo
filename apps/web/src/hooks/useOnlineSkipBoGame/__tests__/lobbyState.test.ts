@@ -7,6 +7,7 @@ import {
   canStartGame,
   collectSeatDisplayNames,
   deriveLobbyState,
+  selectAbsentSeats,
   selectRoomSummary,
 } from '@/hooks/useOnlineSkipBoGame/lobbyState';
 
@@ -184,8 +185,42 @@ describe('deriveLobbyState', () => {
   });
 
   it('passes disconnected seats through', () => {
-    const room = makeRoom({ disconnectedSeats: [{ seatIndex: 1, disconnectedAt: '2026-01-01T00:00:00.000Z' }] });
+    const room = makeRoom({
+      connectedSeats: [0],
+      disconnectedSeats: [{ seatIndex: 1, disconnectedAt: '2026-01-01T00:00:00.000Z' }],
+    });
 
     expect(deriveLobbyState(null, room, makeSession()).disconnectedSeats).toHaveLength(1);
+  });
+
+  it('does not report absent a seat that is still connected', () => {
+    const room = makeRoom({
+      connectedSeats: [0, 1],
+      disconnectedSeats: [{ seatIndex: 1, disconnectedAt: '2026-01-01T00:00:00.000Z' }],
+    });
+
+    expect(deriveLobbyState(makeView(room), null, makeSession()).disconnectedSeats).toEqual([]);
+  });
+});
+
+describe('selectAbsentSeats', () => {
+  const at = '2026-01-01T00:00:00.000Z';
+
+  it('is empty without a room', () => {
+    expect(selectAbsentSeats(null)).toEqual([]);
+  });
+
+  // A late `$disconnect` of a replaced socket leaves the seat marked absent
+  // while its new socket is live (4-player game, 2026-12-14).
+  it('keeps only the seats with no live connection', () => {
+    const room = makeRoom({
+      connectedSeats: [0, 1, 3],
+      disconnectedSeats: [
+        { seatIndex: 1, disconnectedAt: at },
+        { seatIndex: 2, disconnectedAt: at },
+      ],
+    });
+
+    expect(selectAbsentSeats(room)).toEqual([{ seatIndex: 2, disconnectedAt: at }]);
   });
 });
