@@ -11,7 +11,7 @@ vi.mock('@/monitoring/themeAnalytics', () => ({
 
 const trackSelection = vi.mocked(trackThemeSelection);
 
-function renderSwitcher(defaultTheme: string = 'theme-paper') {
+function renderSwitcher(defaultTheme: string = 'theme-azulejos') {
   return render(
     <ThemeProvider attribute="class" defaultTheme={defaultTheme} themes={themes.map((t) => t.value)}>
       <ThemeSwitcher />
@@ -97,7 +97,7 @@ describe('ThemeSwitcher', () => {
 
     expect(trackSelection).toHaveBeenCalledWith({
       theme: 'theme-neon',
-      previousTheme: 'theme-paper',
+      previousTheme: 'theme-azulejos',
       source: 'manual',
     });
   });
@@ -110,7 +110,7 @@ describe('ThemeSwitcher', () => {
     expect(trackSelection).toHaveBeenCalledTimes(1);
     const call = trackSelection.mock.calls[0][0];
     expect(call.source).toBe('random');
-    expect(call.previousTheme).toBe('theme-paper');
-    expect(call.theme).not.toBe('theme-paper');
+    expect(call.previousTheme).toBe('theme-azulejos');
+    expect(call.theme).not.toBe('theme-azulejos');
   });
 });

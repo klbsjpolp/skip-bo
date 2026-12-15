@@ -9,7 +9,7 @@ import { expectScreenshotIfBaselineExists, gotoFixture } from './helpers.ts';
 test.use({ timezoneId: 'Europe/Paris' });
 
 const openStatsDialog = async (page: Page, mode: 'local' | 'online'): Promise<Locator> => {
-  await gotoFixture(page, 'victory-human', 'theme-paper', mode === 'online' ? { statsMode: 'online' } : {});
+  await gotoFixture(page, 'victory-human', 'theme-azulejos', mode === 'online' ? { statsMode: 'online' } : {});
 
   // The dialog background is translucent, so the victory glow behind it (whose
   // particle positions are randomized per mount) would bleed through and make

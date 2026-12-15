@@ -3,6 +3,8 @@ const THEME_STORAGE_KEY = 'theme';
 
 const LEGACY_THEME_REMAPS: Record<string, string> = {
   'theme-bonbon': 'theme-candy',
+  // Papier was redesigned as Azulejos and its key renamed with it.
+  'theme-paper': 'theme-azulejos',
 };
 
 export function migrateLegacyThemeValue(): void {

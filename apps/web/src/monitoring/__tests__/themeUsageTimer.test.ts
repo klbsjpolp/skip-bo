@@ -40,14 +40,14 @@ const startInactiveSpan = () => vi.mocked(Sentry.startInactiveSpan);
 
 describe('themeUsageTimer', () => {
   test('records nothing until a segment ends', () => {
-    timer.recordActiveTheme('theme-paper');
+    timer.recordActiveTheme('theme-azulejos');
 
-    expect(Sentry.setTag).toHaveBeenCalledWith('theme', 'theme-paper');
+    expect(Sentry.setTag).toHaveBeenCalledWith('theme', 'theme-azulejos');
     expect(startInactiveSpan()).not.toHaveBeenCalled();
   });
 
   test('emits a standalone theme.active span with the real duration when the segment ends', () => {
-    timer.recordActiveTheme('theme-paper');
+    timer.recordActiveTheme('theme-azulejos');
     vi.advanceTimersByTime(90_000); // 90s on screen
     timer.suspendThemeTimer('hidden');
 
@@ -56,31 +56,31 @@ describe('themeUsageTimer', () => {
       op: 'ui.theme',
       forceTransaction: true,
       startTime: new Date(0),
-      attributes: { theme: 'theme-paper', 'theme.duration_ms': 90_000 },
+      attributes: { theme: 'theme-azulejos', 'theme.duration_ms': 90_000 },
     });
     expect(spans[0].end).toHaveBeenCalledWith(new Date(90_000));
   });
 
   test('records the previous theme when the theme changes, then keeps timing the new one', () => {
-    timer.recordActiveTheme('theme-paper');
+    timer.recordActiveTheme('theme-azulejos');
     vi.advanceTimersByTime(5_000);
     timer.recordActiveTheme('theme-neon');
 
     expect(startInactiveSpan()).toHaveBeenCalledTimes(1);
     expect(startInactiveSpan()).toHaveBeenCalledWith(
-      expect.objectContaining({ attributes: { theme: 'theme-paper', 'theme.duration_ms': 5_000 } }),
+      expect.objectContaining({ attributes: { theme: 'theme-azulejos', 'theme.duration_ms': 5_000 } }),
     );
   });
 
   test('does not record a zero-length segment when the theme is unchanged', () => {
-    timer.recordActiveTheme('theme-paper');
-    timer.recordActiveTheme('theme-paper');
+    timer.recordActiveTheme('theme-azulejos');
+    timer.recordActiveTheme('theme-azulejos');
 
     expect(startInactiveSpan()).not.toHaveBeenCalled();
   });
 
   test('does not emit a span for a segment that ends on the same tick it started', () => {
-    timer.recordActiveTheme('theme-paper');
+    timer.recordActiveTheme('theme-azulejos');
     // Suspend with no time elapsed: the segment has zero duration.
     timer.suspendThemeTimer('hidden');
 
@@ -109,7 +109,7 @@ describe('themeUsageTimer', () => {
   });
 
   test('a theme change while suspended records the old theme but does not start a new segment', () => {
-    timer.recordActiveTheme('theme-paper');
+    timer.recordActiveTheme('theme-azulejos');
     vi.advanceTimersByTime(3_000);
     timer.suspendThemeTimer('game-over');
     expect(startInactiveSpan()).toHaveBeenCalledTimes(1);
