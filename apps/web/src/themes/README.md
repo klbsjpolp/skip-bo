@@ -489,6 +489,15 @@ must reach **≥ 3:1 contrast** against the effective board background. This is
 the only visible cue for whose turn it is on themes that don't strongly tint
 the active-player band.
 
+What is measured is the label inside the heading (`[data-testid="game-message"] > span`):
+its `color`, against the first opaque `background-color` found walking up from
+the label itself — the label, then the `h1`, then the page. A theme can
+therefore put the prompt on a surface of its own (Nordic sews it on a cream
+label) on the span or on the `h1`, and it is measured there. A
+`background-image` alone (Vitrail's plaque gradient) is not read: give such a
+surface a `background-color` too, or make sure the text also reads on what
+lies behind it.
+
 ### 11.3 The selected card must be visibly different from unselected
 
 `.card.selected` must differ from a sibling `.card.normal-card:not(.selected)`
