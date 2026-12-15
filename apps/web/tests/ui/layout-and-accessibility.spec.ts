@@ -12,7 +12,7 @@ import {
 
 test.describe('Layout and interaction coverage', () => {
   test('@desktop retreat-filled fixture keeps center order and retreat counter', async ({ page }) => {
-    await gotoFixture(page, 'retreat-filled', 'theme-paper');
+    await gotoFixture(page, 'retreat-filled', 'theme-azulejos');
 
     await expect(page.getByTestId('retreat-pile-title')).toHaveText('Retrait (5)');
     await expect(page.getByTestId('retreat-pile').locator('.card')).toHaveCount(3);
@@ -31,7 +31,7 @@ test.describe('Layout and interaction coverage', () => {
   });
 
   test('@desktop theme switcher updates and persists the selected theme', async ({ page }, testInfo) => {
-    await gotoFixture(page, 'ready-human', 'theme-paper');
+    await gotoFixture(page, 'ready-human', 'theme-azulejos');
     await expect(page.getByTestId('app-version')).toHaveText(/^Version v\d+\.\d+\.\d+/);
 
     await page.getByTestId('theme-switcher-trigger').click();
@@ -45,7 +45,7 @@ test.describe('Layout and interaction coverage', () => {
       },
     );
 
-    // Azulejos (theme-paper) is badged NEW, so it sits at the top level and
+    // Azulejos is badged NEW, so it sits at the top level and
     // "Autres" starts collapsed: expand it to reach Retro-space.
     await expect(page.getByTestId('theme-switcher-others-content')).toBeHidden();
     await page.getByTestId('theme-switcher-others').click();
@@ -59,8 +59,8 @@ test.describe('Layout and interaction coverage', () => {
   });
 
   test('@desktop random theme button picks a different theme and persists it', async ({ page }) => {
-    await gotoFixture(page, 'ready-human', 'theme-paper');
-    await expectThemeClass(page, 'theme-paper');
+    await gotoFixture(page, 'ready-human', 'theme-azulejos');
+    await expectThemeClass(page, 'theme-azulejos');
 
     const availableThemes = themes.map(({ value }) => value as Theme);
 
@@ -68,7 +68,7 @@ test.describe('Layout and interaction coverage', () => {
     await page.waitForFunction(
       ({ themeValues, previousTheme }) =>
         themeValues.some((value) => document.documentElement.classList.contains(value) && value !== previousTheme),
-      { themeValues: availableThemes, previousTheme: 'theme-paper' satisfies Theme },
+      { themeValues: availableThemes, previousTheme: 'theme-azulejos' satisfies Theme },
     );
 
     const selectedTheme = await page.evaluate(
@@ -77,7 +77,7 @@ test.describe('Layout and interaction coverage', () => {
     );
 
     expect(selectedTheme).not.toBeNull();
-    expect(selectedTheme).not.toBe('theme-paper');
+    expect(selectedTheme).not.toBe('theme-azulejos');
     await expectThemeClass(page, selectedTheme as Theme);
 
     await page.reload();
@@ -178,7 +178,7 @@ test.describe('Layout and interaction coverage', () => {
   // bottom of the top card so the dashed border can't grow past the stack.
   for (const viewport of ['@desktop', '@mobile'] as const) {
     test(`${viewport} discard-pile-stack height matches its top card`, async ({ page }) => {
-      await gotoFixture(page, 'selected-hand', 'theme-paper');
+      await gotoFixture(page, 'selected-hand', 'theme-azulejos');
 
       const measurements = await page
         .locator('[data-testid="local-player-area"] .discard-pile-stack')
@@ -206,16 +206,16 @@ test.describe('Layout and interaction coverage', () => {
   }
 
   test('@mobile retreat-filled fixture avoids horizontal overflow', async ({ page }) => {
-    await gotoFixture(page, 'retreat-filled', 'theme-paper');
+    await gotoFixture(page, 'retreat-filled', 'theme-azulejos');
     await expectNoHorizontalOverflow(page);
   });
 
   test('@mobile theme switcher opens and persists', async ({ page }) => {
-    await gotoFixture(page, 'ready-human', 'theme-paper');
+    await gotoFixture(page, 'ready-human', 'theme-azulejos');
 
     await page.getByTestId('theme-switcher-trigger').tap();
     await expect(page.getByTestId('theme-switcher-content')).toBeVisible();
-    // Azulejos (theme-paper) is at the top level, so "Autres" starts collapsed.
+    // Azulejos is at the top level, so "Autres" starts collapsed.
     await page.getByTestId('theme-switcher-others').tap();
     await expect(page.getByTestId('theme-switcher-others-content')).toBeVisible();
     await page.getByTestId('theme-option-theme-retro-space').tap();
@@ -227,7 +227,7 @@ test.describe('Layout and interaction coverage', () => {
   });
 
   test('@mobile selected-hand build pile responds to tap', async ({ page }) => {
-    await gotoFixture(page, 'selected-hand', 'theme-paper');
+    await gotoFixture(page, 'selected-hand', 'theme-azulejos');
 
     const droppableBuildPile = page.locator('.build-pile.can-drop').first();
     await expect(droppableBuildPile).toBeVisible();
@@ -247,11 +247,11 @@ test.describe('Accessibility smoke', () => {
   };
 
   test('@desktop ready-human fixture has no axe violations', async ({ page }) => {
-    await assertNoViolations('theme-paper', 'ready-human', page);
+    await assertNoViolations('theme-azulejos', 'ready-human', page);
   });
 
   test('@mobile ready-human fixture has no axe violations', async ({ page }) => {
-    await assertNoViolations('theme-paper', 'ready-human', page);
+    await assertNoViolations('theme-azulejos', 'ready-human', page);
   });
 
   test('@mobile selected-hand fixture has no axe violations', async ({ page }) => {

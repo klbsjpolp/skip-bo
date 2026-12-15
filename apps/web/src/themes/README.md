@@ -132,7 +132,7 @@ Use `&` for descendants inside `@utility` blocks and inside theme blocks. Mirror
 Every selector for a theme lives inside one `.theme-<name>` block. The only exception is `@keyframes` — CSS spec forbids nesting them inside a selector, so they stay top-level at the bottom of the file.
 
 ```css
-.theme-paper {
+.theme-azulejos {
   --background: ...;
   /* ...tokens... */
 
@@ -153,7 +153,7 @@ Every selector for a theme lives inside one `.theme-<name>` block. The only exce
   }
 }
 
-@keyframes paper-foo {
+@keyframes azulejos-foo {
   /* ... */
 }
 ```
@@ -421,7 +421,7 @@ Each theme can declare additional tokens that are only read inside its own block
 
 ## 7. Adding a new theme — checklist
 
-1. Copy a similar theme as a starting template (e.g. `cp paper.css <name>.css`).
+1. Copy a similar theme as a starting template (e.g. `cp azulejos.css <name>.css`).
 2. Set all required tokens in section order — including `--card-edge-color` (§5.2), which every theme declares and the theme contract pins: add the colour it paints to `expectedCardEdgeColor` in `tests/ui/helpers.ts`, then play a local game and watch an opponent card turn over. **Minimum** required by `theme-contract.spec.ts`:
    - `--background`
    - `--foreground`

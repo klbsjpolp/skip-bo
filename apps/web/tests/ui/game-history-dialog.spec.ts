@@ -101,7 +101,7 @@ test.describe('Game history dialog', () => {
   for (const project of ['desktop', 'mobile'] as const) {
     test(`@${project} summarises and lists the recorded games`, async ({ page }, testInfo) => {
       await seedHistory(page, seededHistory);
-      await gotoFixture(page, 'ready-human', 'theme-paper');
+      await gotoFixture(page, 'ready-human', 'theme-azulejos');
 
       await expect(page.getByRole('button', { name: 'Historique des parties' })).toBeVisible();
       const dialog = await openHistoryDialog(page);
@@ -134,7 +134,7 @@ test.describe('Game history dialog', () => {
 
   test('@desktop shows the empty state and clears the history after confirmation', async ({ page }) => {
     await seedHistory(page, { version: 1, games: [seededHistory.games[0]] });
-    await gotoFixture(page, 'ready-human', 'theme-paper');
+    await gotoFixture(page, 'ready-human', 'theme-azulejos');
     const dialog = await openHistoryDialog(page);
 
     await dialog.getByTestId('game-history-clear').click();

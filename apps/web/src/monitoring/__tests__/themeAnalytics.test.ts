@@ -25,13 +25,13 @@ describe('tagActiveTheme', () => {
 
 describe('trackThemeSelection', () => {
   test('tags the scope and emits a tagged theme.selected message', () => {
-    trackThemeSelection({ theme: 'theme-neon', previousTheme: 'theme-paper', source: 'manual' });
+    trackThemeSelection({ theme: 'theme-neon', previousTheme: 'theme-azulejos', source: 'manual' });
 
     expect(setTag).toHaveBeenCalledWith('theme', 'theme-neon');
     expect(captureMessage).toHaveBeenCalledWith('theme.selected', {
       level: 'info',
       tags: { theme: 'theme-neon', 'theme.source': 'manual' },
-      extra: { previousTheme: 'theme-paper' },
+      extra: { previousTheme: 'theme-azulejos' },
     });
   });
 

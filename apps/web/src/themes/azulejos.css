@@ -1,8 +1,8 @@
-/* Azulejos theme (`theme-paper`): Portuguese glazed tiles. The table is a wall of
+/* Azulejos theme: Portuguese glazed tiles. The table is a wall of
    painted tiles, every card a single glazed tile — white tin glaze, a painted
    frame and corner rosettes in the colour of its value group, the fired clay
    showing on its edge. */
-.theme-paper {
+.theme-azulejos {
   --az-cobalt: #1f4c9c;
   --az-cobalt-deep: #12316b;
   --az-ochre: #d39a22;

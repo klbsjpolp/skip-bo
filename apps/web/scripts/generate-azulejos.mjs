@@ -1,4 +1,4 @@
-// Draws the tiles of the Azulejos theme (`theme-paper`) into
+// Draws the tiles of the Azulejos theme (`theme-azulejos`) into
 // `src/themes/textures/azulejos/`: the wall of cobalt-on-white tiles behind the
 // board, the card back, the painted ornament every card face is masked with,
 // and the rosette and confetti of the victory.

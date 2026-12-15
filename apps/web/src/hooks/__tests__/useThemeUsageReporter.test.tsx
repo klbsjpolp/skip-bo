@@ -9,7 +9,7 @@ vi.mock('@/monitoring/themeUsageTimer', () => ({
   resumeThemeTimer: vi.fn(),
 }));
 
-let themeValue: string | undefined = 'theme-paper';
+let themeValue: string | undefined = 'theme-azulejos';
 vi.mock('next-themes', () => ({
   useTheme: () => ({ theme: themeValue }),
 }));
@@ -24,7 +24,7 @@ function setVisibility(state: DocumentVisibilityState) {
 }
 
 beforeEach(() => {
-  themeValue = 'theme-paper';
+  themeValue = 'theme-azulejos';
   setVisibility('visible');
   vi.clearAllMocks();
 });
@@ -46,7 +46,7 @@ function GateHarness({ isGameOver }: { isGameOver: boolean }) {
 describe('useThemeUsageReporter', () => {
   test('records the resolved theme on mount', () => {
     render(<ReporterHarness />);
-    expect(record).toHaveBeenCalledWith('theme-paper');
+    expect(record).toHaveBeenCalledWith('theme-azulejos');
   });
 
   test('suspends on tab hide and resumes when visible again', () => {

@@ -24,7 +24,7 @@ test.describe('Tables of 3 and 4 seats', () => {
     test(`${viewport} ai-turn-4p shows a compact summary per AI seat and names the active one`, async ({
       page,
     }, testInfo) => {
-      await gotoFixture(page, 'ai-turn-4p', 'theme-paper');
+      await gotoFixture(page, 'ai-turn-4p', 'theme-azulejos');
 
       const seats = page.getByTestId('seat-summary');
       await expect(seats).toHaveCount(3);
@@ -62,7 +62,7 @@ test.describe('Tables of 3 and 4 seats', () => {
   });
 
   test('@desktop victory-ai-4p announces the winning AI seat', async ({ page }) => {
-    await gotoFixture(page, 'victory-ai-4p', 'theme-paper');
+    await gotoFixture(page, 'victory-ai-4p', 'theme-azulejos');
 
     await expect(page.locator('[data-testid="seat-summary"][data-player-state="winner"]')).toHaveAttribute(
       'data-player-index',

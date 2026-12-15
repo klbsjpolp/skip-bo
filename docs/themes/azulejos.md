@@ -1,10 +1,10 @@
-# Azulejos (paper)
+# Azulejos
 
 ## Document Contract
 
-- Purpose: describe the `theme-paper` look (labelled « Azulejos ») and record improvement ideas.
+- Purpose: describe the `theme-azulejos` look and record improvement ideas.
 - Audience: contributors maintaining the Portuguese-tile theme.
-- Source of truth: [../../apps/web/src/themes/paper.css](../../apps/web/src/themes/paper.css) and its textures `apps/web/src/themes/textures/azulejos/*.svg` for current behavior. Improvement Ideas below are non-normative.
+- Source of truth: [../../apps/web/src/themes/azulejos.css](../../apps/web/src/themes/azulejos.css) and its textures `apps/web/src/themes/textures/azulejos/*.svg` for current behavior. Improvement Ideas below are non-normative.
 - When to update: when the CSS changes, when ideas are adopted, or when the theme is retired.
 
 ## Identity
@@ -12,7 +12,7 @@
 - **Category:** Tactile & Crafted
 - **Label / icon:** "Azulejos" / `Grid2x2`
 - **Role:** Portuguese glazed tiles in the Lisbon blue-and-white tradition. The table is a wall of painted tiles; every card is a single glazed tile, its value group told by the pigment it is painted in.
-- **Why the class is still `theme-paper`:** it was the notebook « Papier » theme until its redesign. Keeping the value keeps a player's saved choice and the Sentry `theme.active` history valid with no migration.
+- **History:** it was the notebook « Papier » theme (`theme-paper`) until its redesign. A saved `theme-paper` choice is rewritten to `theme-azulejos` at load (`src/lib/themeMigration.ts`); Sentry's `theme.active` history before the rename is under `theme-paper`.
 
 ## Palette & Typography
 

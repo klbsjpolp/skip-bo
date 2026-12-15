@@ -12,6 +12,12 @@ describe('migrateLegacyThemeValue', () => {
     expect(window.localStorage.getItem('theme')).toBe('theme-candy');
   });
 
+  it("rewrites a stored 'theme-paper' value to 'theme-azulejos'", () => {
+    window.localStorage.setItem('theme', 'theme-paper');
+    migrateLegacyThemeValue();
+    expect(window.localStorage.getItem('theme')).toBe('theme-azulejos');
+  });
+
   it('leaves a non-legacy theme value untouched', () => {
     window.localStorage.setItem('theme', 'theme-midnight');
     migrateLegacyThemeValue();
