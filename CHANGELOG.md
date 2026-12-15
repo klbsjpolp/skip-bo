@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [3.6.0](https://github.com/klbsjpolp/skip-bo/compare/v3.5.0...v3.6.0) (2026-12-15)
+
+### Features
+
+* **themes:** replace Laine with the Nordic theme ([35e3a6a](https://github.com/klbsjpolp/skip-bo/commit/35e3a6af86713a6389f09323177f1f41b17ff5d5))
+
+### Bug Fixes
+
+* **themes:** back Nordic's rematch error in cream ([d8d77db](https://github.com/klbsjpolp/skip-bo/commit/d8d77db842203d226cdd9b039d8fd8282ba632a9))
+* **themes:** tint Nordic's chrome red, back its online icon ([09bad6b](https://github.com/klbsjpolp/skip-bo/commit/09bad6bca2a8556c63505f09d3639330e127b59e))
+* **web:** drop a legacy theme the migration cannot rewrite ([fcf3023](https://github.com/klbsjpolp/skip-bo/commit/fcf302316adadf0965de9d86aaf1e20c4d8f9e3a))
+
 ## [3.5.0](https://github.com/klbsjpolp/skip-bo/compare/v3.4.0...v3.5.0) (2026-12-15)
 
 ### Features
