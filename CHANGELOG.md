@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [3.3.1](https://github.com/klbsjpolp/skip-bo/compare/v3.3.0...v3.3.1) (2026-12-15)
+
+### Bug Fixes
+
+* **web:** don't show a connected seat as absent ([1879dd1](https://github.com/klbsjpolp/skip-bo/commit/1879dd1b8e4f8cd9faad83eafd52632674a084e6))
+
 ## [3.3.0](https://github.com/klbsjpolp/skip-bo/compare/v3.2.0...v3.3.0) (2026-12-13)
 
 ### Features
