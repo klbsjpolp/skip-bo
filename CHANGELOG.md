@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [3.4.0](https://github.com/klbsjpolp/skip-bo/compare/v3.3.1...v3.4.0) (2026-12-15)
+
+### Features
+
+* **themes:** draw the Azulejos tiles ([dad9d40](https://github.com/klbsjpolp/skip-bo/commit/dad9d40df88dc212420c660e07c6fead4434f5f1))
+* **themes:** turn Papier into Azulejos ([3bd1bcb](https://github.com/klbsjpolp/skip-bo/commit/3bd1bcba635275b06039f7c60acd19fb4397d9b3))
+
+### Bug Fixes
+
+* **themes:** act on the Azulejos review ([1414b1b](https://github.com/klbsjpolp/skip-bo/commit/1414b1b52821f00e065ecadab103c6ad978f1699))
+* **web:** let the debug strip wrap on phones ([e42a056](https://github.com/klbsjpolp/skip-bo/commit/e42a056c2ba144c16a82faa82782edbdfadcd4a4))
+
 ## [3.3.1](https://github.com/klbsjpolp/skip-bo/compare/v3.3.0...v3.3.1) (2026-12-15)
 
 ### Bug Fixes
