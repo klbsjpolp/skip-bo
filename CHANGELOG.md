@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [3.5.0](https://github.com/klbsjpolp/skip-bo/compare/v3.4.0...v3.5.0) (2026-12-15)
+
+### Features
+
+* **web:** replace the Bonbon theme with Memphis ([32c62a2](https://github.com/klbsjpolp/skip-bo/commit/32c62a28d36706d07b8956d4fccaf235bf88559d))
+
+### Bug Fixes
+
+* **web:** 5px Memphis shadows on every phone zone, Jost 400/600 ([d64a32b](https://github.com/klbsjpolp/skip-bo/commit/d64a32b40537f71e1633e5dd146a83a00943266a))
+* **web:** keep the focus ring on Memphis buttons ([08742b5](https://github.com/klbsjpolp/skip-bo/commit/08742b5532e6a73181a9625f669f6852c984f2bb))
+
 ## [3.4.0](https://github.com/klbsjpolp/skip-bo/compare/v3.3.1...v3.4.0) (2026-12-15)
 
 ### Features
