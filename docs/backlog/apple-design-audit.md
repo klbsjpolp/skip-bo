@@ -231,8 +231,7 @@ Only two spots in the interaction layer get it right —
 [StockPile.tsx:116](../../apps/web/src/components/player-area/StockPile.tsx) (progress bar).
 
 Also absent repo-wide: `prefers-reduced-transparency` and `prefers-contrast`. Nothing in `src/`
-matches either query, while glass ([glass.css:77, 194](../../apps/web/src/themes/glass.css)), candy
-([candy.css:102](../../apps/web/src/themes/candy.css)), origami
+matches either query, while glass ([glass.css:77, 194](../../apps/web/src/themes/glass.css)), origami
 ([origami.css:95](../../apps/web/src/themes/origami.css)), the dialog overlay
 ([dialog.tsx:18](../../apps/web/src/components/ui/dialog.tsx)) and
 [ForcedUpdateOverlay.tsx:20](../../apps/web/src/components/ForcedUpdateOverlay.tsx) all depend on

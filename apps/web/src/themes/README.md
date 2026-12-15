@@ -529,7 +529,7 @@ Watch for them when authoring a new theme or rebalancing an existing one:
    white/cream foreground on a saturated mid-tone primary, which lands around
    2.5–4.0:1. The fix is almost always to either deepen `--primary` (when the
    theme's brand color tolerates it) or flip `--primary-foreground` to a dark
-   value matching the theme's text. Rainbow, candy, glass, retro-space, and
+   value matching the theme's text. Rainbow, memphis, glass, retro-space, and
    origami all use the "flip to dark fg" approach; metro, neon, retro,
    minecraft use the "deepen primary" approach.
 
