@@ -117,10 +117,15 @@
     }
   }
 
+  /* The focus ring is a box-shadow too (the buttons hide their outline), so
+     its variables lead the list: Tab still shows which button has focus. */
   button:not(.card) {
     border: 2px solid var(--memphis-ink);
     border-radius: 6px;
-    box-shadow: 3px 3px 0 var(--memphis-ink);
+    box-shadow:
+      var(--tw-ring-offset-shadow, 0 0 #0000),
+      var(--tw-ring-shadow, 0 0 #0000),
+      3px 3px 0 var(--memphis-ink);
     font-weight: 700;
   }
 
