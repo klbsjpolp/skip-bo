@@ -56,12 +56,12 @@ import { LG_BREAKPOINT_PX, expectedCardThickness } from './helpers.ts';
 
 /**
  * Themes that between them cover the default slab (rummy), a thicker one
- * (candy), a thinner one without a flight shadow (metro), the one theme whose
+ * (memphis), a thinner one without a flight shadow (metro), the one theme whose
  * faces are see-through (glass) and the one that paints its own edge layers
  * (origami, whose cards have a cut corner). The thickness each of them must
  * have is restated in `expectedCardThickness`.
  */
-const THEMES: Theme[] = ['theme-rummy', 'theme-candy', 'theme-metro', 'theme-glass', 'theme-origami'];
+const THEMES: Theme[] = ['theme-rummy', 'theme-memphis', 'theme-metro', 'theme-glass', 'theme-origami'];
 
 /**
  * Themes that clip the window the edge layers are drawn through. Behind a

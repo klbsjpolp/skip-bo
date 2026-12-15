@@ -2,7 +2,9 @@
 const THEME_STORAGE_KEY = 'theme';
 
 const LEGACY_THEME_REMAPS: Record<string, string> = {
-  'theme-bonbon': 'theme-candy',
+  'theme-bonbon': 'theme-memphis',
+  // Bonbon was redesigned as Memphis; its value was renamed with it.
+  'theme-candy': 'theme-memphis',
   // Papier was redesigned as Azulejos and its key renamed with it.
   'theme-paper': 'theme-azulejos',
 };

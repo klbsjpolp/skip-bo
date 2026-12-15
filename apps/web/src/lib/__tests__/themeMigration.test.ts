@@ -6,10 +6,16 @@ describe('migrateLegacyThemeValue', () => {
     window.localStorage.clear();
   });
 
-  it("rewrites a stored 'theme-bonbon' value to 'theme-candy'", () => {
+  it("rewrites a stored 'theme-bonbon' value to 'theme-memphis'", () => {
     window.localStorage.setItem('theme', 'theme-bonbon');
     migrateLegacyThemeValue();
-    expect(window.localStorage.getItem('theme')).toBe('theme-candy');
+    expect(window.localStorage.getItem('theme')).toBe('theme-memphis');
+  });
+
+  it("rewrites a stored 'theme-candy' value to 'theme-memphis'", () => {
+    window.localStorage.setItem('theme', 'theme-candy');
+    migrateLegacyThemeValue();
+    expect(window.localStorage.getItem('theme')).toBe('theme-memphis');
   });
 
   it("rewrites a stored 'theme-paper' value to 'theme-azulejos'", () => {

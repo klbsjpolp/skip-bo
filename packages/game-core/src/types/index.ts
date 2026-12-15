@@ -85,7 +85,7 @@ export const themes = [
   { value: 'theme-azulejos' as const, label: 'Azulejos', icon: 'Grid2x2', status: 'NEW' },
   { value: 'theme-midnight' as const, label: 'Minuit', icon: 'Moon', status: 'UPDATED' },
   { value: 'theme-origami' as const, label: 'Origami', icon: 'Bird', status: 'UPDATED' },
-  { value: 'theme-candy' as const, label: 'Bonbon', icon: 'Candy', status: null },
+  { value: 'theme-memphis' as const, label: 'Memphis', icon: 'Shapes', status: 'NEW' },
   { value: 'theme-rainbow' as const, label: 'Arc-en-ciel', icon: 'Rainbow', status: null },
   { value: 'theme-metro' as const, label: 'Metro', icon: 'Building2', status: null },
   { value: 'theme-neon' as const, label: 'Néon', icon: 'Lightbulb', status: 'UPDATED' },

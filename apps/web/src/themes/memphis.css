@@ -1,0 +1,263 @@
+/* Memphis theme: a 1980s Memphis-group table — pastel pink and mint grounds,
+   flat geometric confetti (squiggles, zigzags, triangles, dot grids) and
+   thick black outlines with hard offset shadows. */
+.theme-memphis {
+  --memphis-ink: #1d1a2b;
+  --memphis-paper: #fffaf2;
+  --memphis-pink: #ff8fb8;
+  --memphis-hot: #e8237a;
+  --memphis-mint: #7fdcc0;
+  --memphis-yellow: #ffd23f;
+  --memphis-cobalt: #2f4fd6;
+  /* Jost: a geometric sans in the Futura mould, loaded so every platform gets it */
+  --memphis-font: 'Jost', Futura, 'Century Gothic', 'Avenir Next', ui-sans-serif, sans-serif;
+
+  --primary: var(--memphis-pink);
+  --primary-foreground: var(--memphis-ink);
+  --secondary: var(--memphis-paper);
+  --secondary-foreground: var(--memphis-ink);
+  --success: var(--memphis-mint);
+  --success-foreground: var(--memphis-ink);
+  --background: #ffe1ec;
+  --foreground: var(--memphis-ink);
+  --card: var(--memphis-paper);
+  --card-foreground: var(--memphis-ink);
+  --muted: #ffe9c2;
+  --muted-foreground: #4a4458;
+  --accent: var(--memphis-mint);
+  --accent-foreground: var(--memphis-ink);
+  --popover: var(--memphis-paper);
+  --popover-foreground: var(--memphis-ink);
+  --border: var(--memphis-ink);
+  --ring: var(--memphis-cobalt);
+
+  --zone-bg-color: var(--memphis-paper);
+  --text-color: var(--memphis-ink);
+  --title-color: var(--memphis-ink);
+  --card-front-color: #fffdf8;
+  --card-border-color: var(--memphis-ink);
+  --card-shadow: 3px 3px 0 var(--memphis-ink);
+  --card-radius: 8px;
+  /* Side of a card turning over in flight: the black outline. */
+  --card-edge-color: var(--memphis-ink);
+  --card-thickness: 3px;
+  @variant lg {
+    --card-thickness: 4px;
+  }
+  --card-back-color: var(--memphis-mint);
+  --card-back-bg: var(--memphis-mint) url('./textures/memphis/card-back.svg') center / cover no-repeat;
+  --selected-border-color: var(--memphis-ink);
+  --selected-shadow: 5px 5px 0 var(--memphis-hot);
+  --can-drop-shadow: 5px 5px 0 var(--memphis-cobalt);
+  --active-turn-color: var(--memphis-cobalt);
+  --drop-indicator-color: var(--memphis-hot);
+
+  --victory-border: var(--memphis-ink);
+  --victory-accent: var(--memphis-yellow);
+  --victory-accent-soft: color-mix(in srgb, var(--victory-accent) 30%, transparent);
+  --victory-piece-1: var(--memphis-pink);
+  --victory-piece-2: var(--memphis-yellow);
+  --victory-piece-3: var(--memphis-mint);
+  --victory-piece-4: var(--memphis-cobalt);
+  --victory-burst-size: 11px;
+  --victory-accent-opacity: 0.65;
+  --victory-shine-opacity: 0.3;
+  --victory-shine-duration: 3.4s;
+  --victory-pattern-image: url('./textures/memphis/confetti.svg');
+  --victory-pattern-size: 96px 96px;
+  --victory-pattern-drift-to: 96px 96px;
+  --victory-pattern-opacity: 0.4;
+  --victory-emblem-image: url('./textures/memphis/emblem.svg');
+  --victory-emblem-opacity: 0.95;
+
+  --skipbo-text: var(--memphis-ink);
+  --skipbo-bg: var(--card-front-color);
+  --card-g1: #0b7d69;
+  --card-g2: #d4155f;
+  --card-g3: #2f4fd6;
+
+  body {
+    font-family: var(--memphis-font);
+    background-color: #ffe1ec;
+    background-image: linear-gradient(160deg, #ffd3e4 0%, #ffe9f1 45%, #d9f6ec 100%);
+    background-attachment: fixed;
+  }
+
+  /* the confetti wallpaper, softened so it never competes with the board */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image: url('./textures/memphis/pattern.svg');
+    background-size: 280px 280px;
+    background-position: 40px 20px;
+    opacity: 0.42;
+  }
+
+  /* the turn prompt, printed on a yellow sticker */
+  h1[aria-live] > span {
+    padding: 0.1em 0.6em;
+    background-color: var(--memphis-yellow);
+    border: 2px solid var(--memphis-ink);
+    border-radius: 4px;
+    box-shadow: 3px 3px 0 var(--memphis-ink);
+  }
+
+  h1,
+  h2 {
+    font-weight: 800;
+
+    /* uppercase labels on the roomy board only: on a phone they would grow
+       the vertical pile labels and push the piles onto extra rows */
+    @variant lg {
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+  }
+
+  button:not(.card) {
+    border: 2px solid var(--memphis-ink);
+    border-radius: 6px;
+    box-shadow: 3px 3px 0 var(--memphis-ink);
+    font-weight: 700;
+  }
+
+  .player-area,
+  .center-area {
+    background-color: var(--zone-bg-color);
+    border: 3px solid var(--memphis-ink);
+    border-radius: 10px;
+    box-shadow: 8px 8px 0 var(--memphis-pink);
+
+    /* dot grid printed in the top-right corner of each zone */
+    &::before {
+      content: '';
+      position: absolute;
+      top: 8px;
+      right: 10px;
+      width: 64px;
+      height: 28px;
+      pointer-events: none;
+      background-image: radial-gradient(circle, var(--memphis-ink) 1.6px, transparent 2px);
+      background-size: 10px 10px;
+      opacity: 0.55;
+      z-index: 0;
+    }
+
+    &.active-turn {
+      box-shadow: 8px 8px 0 var(--memphis-cobalt);
+    }
+
+    /* a 2px outline on phones: the layout's own border width, so the centre
+       row (Pioche + four piles) still fits on one line */
+    @variant max-sm {
+      border-width: 2px;
+      box-shadow: 5px 5px 0 var(--memphis-pink);
+
+      &.active-turn {
+        box-shadow: 5px 5px 0 var(--memphis-cobalt);
+      }
+    }
+  }
+
+  .center-area {
+    box-shadow: 8px 8px 0 var(--memphis-mint);
+  }
+
+  .bg-layer {
+    background-image: none;
+  }
+
+  .card {
+    font-family: var(--memphis-font);
+    border-width: 2px;
+
+    .back {
+      background: var(--card-back-bg);
+    }
+
+    &.normal-card {
+      overflow: hidden;
+
+      /* one geometric accent per value range: circle, triangle, squiggle */
+      .card-inner::before {
+        content: '';
+        position: absolute;
+        right: 7%;
+        bottom: 6%;
+        width: 26%;
+        aspect-ratio: 1;
+        background-image: var(--memphis-shape, none);
+        background-size: contain;
+        background-repeat: no-repeat;
+        pointer-events: none;
+      }
+
+      .card-number {
+        font-weight: 800;
+      }
+    }
+
+    &.card-range-1 {
+      --memphis-shape: url('./textures/memphis/g1.svg');
+    }
+    &.card-range-2 {
+      --memphis-shape: url('./textures/memphis/g2.svg');
+    }
+    &.card-range-3 {
+      --memphis-shape: url('./textures/memphis/g3.svg');
+    }
+
+    &.skipbo-text {
+      isolation: isolate;
+      overflow: hidden;
+
+      .card-corner-number {
+        visibility: hidden;
+      }
+
+      .card-inner::before {
+        content: '';
+        position: absolute;
+        inset: 30% 8% 6% 8%;
+        background: url('./textures/memphis/skipbo.svg') center / contain no-repeat;
+        pointer-events: none;
+      }
+
+      .card-number {
+        position: absolute;
+        top: 8%;
+        left: 50%;
+        z-index: 2;
+        transform: translateX(-50%) rotate(-6deg);
+        width: 100%;
+        font-size: clamp(8px, calc(var(--card-width) * 0.21), 15px);
+        letter-spacing: -0.02em;
+        font-weight: 900;
+        line-height: 1;
+        text-align: center;
+        white-space: nowrap;
+        color: var(--memphis-ink);
+        text-shadow: 1.5px 1.5px 0 var(--memphis-pink);
+      }
+    }
+
+    &.selected {
+      scale: 108%;
+    }
+  }
+
+  .player-area.winner {
+    box-shadow: 8px 8px 0 var(--memphis-yellow);
+  }
+
+  .empty-card,
+  .placeholder {
+    background: transparent;
+    border: 2px dashed color-mix(in srgb, var(--memphis-ink) 35%, transparent);
+    box-shadow: none;
+    color: color-mix(in srgb, var(--memphis-ink) 35%, transparent);
+  }
+}
