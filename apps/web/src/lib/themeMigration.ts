@@ -16,7 +16,13 @@ export function migrateLegacyThemeValue(): void {
   try {
     const current = window.localStorage.getItem(THEME_STORAGE_KEY);
     if (current && current in LEGACY_THEME_REMAPS) {
-      window.localStorage.setItem(THEME_STORAGE_KEY, LEGACY_THEME_REMAPS[current]);
+      try {
+        window.localStorage.setItem(THEME_STORAGE_KEY, LEGACY_THEME_REMAPS[current]);
+      } catch {
+        // The new value did not fit (quota): drop the legacy one, which no
+        // longer has a stylesheet, so next-themes falls back to the default.
+        window.localStorage.removeItem(THEME_STORAGE_KEY);
+      }
     }
   } catch {
     // Private mode, quota, or no localStorage — fall through to default.
