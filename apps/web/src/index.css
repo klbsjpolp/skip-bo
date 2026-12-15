@@ -52,7 +52,7 @@
 @import './themes/retro-space.css';
 @import './themes/rummy.css';
 @import './themes/steampunk.css';
-@import './themes/wool.css';
+@import './themes/nordic.css';
 
 @custom-variant dark (&:is(.dark *));
 /* Tailwind ships `motion-reduce` and `contrast-more` but has no variant for

@@ -1,0 +1,13 @@
+<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'>
+  <path fill='#c4202c' stroke='#5c0e14' stroke-width='1.6' stroke-linejoin='round' d='M30 46 L82 44 Q91 44 91 53 L91 62 L88 90 L76 90 L74 70 L44 70 L42 90 L30 90 L28 68 Q20 63 20 53 L18 41 L8 43 Q3 43 3 38 L4 32 L14 18 L15 10 L21 15 Q31 18 35 31 Z'/>
+  <g fill='none' stroke-linecap='round' stroke-linejoin='round'>
+    <path d='M5 34 Q11 37 17 34 L22 20' stroke='#fff6e6' stroke-width='2.2'/>
+    <path d='M40 46 Q56 64 74 45' stroke='#fff6e6' stroke-width='3.2'/>
+    <path d='M44 49 Q56 58 70 48' stroke='#2a5b9c' stroke-width='2'/>
+    <path d='M34 32 Q30 40 33 46' stroke='#fff6e6' stroke-width='2'/>
+  </g>
+  <g fill='#f2b632'><circle cx='50' cy='55' r='2.2'/><circle cx='57' cy='58' r='2.2'/><circle cx='64' cy='55' r='2.2'/></g>
+  <g fill='#2f7a4a'><path d='M46 52 q-4 4 -1 8 q3 -3 1 -8z'/><path d='M68 52 q4 4 1 8 q-3 -3 -1 -8z'/></g>
+  <circle cx='13' cy='26' r='1.8' fill='#1b1010'/>
+  <path d='M84 52 Q90 58 88 66' stroke='#fff6e6' stroke-width='1.8' fill='none' stroke-linecap='round'/>
+</svg>

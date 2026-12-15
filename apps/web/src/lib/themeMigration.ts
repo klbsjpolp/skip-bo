@@ -7,6 +7,8 @@ const LEGACY_THEME_REMAPS: Record<string, string> = {
   'theme-candy': 'theme-memphis',
   // Papier was redesigned as Azulejos and its key renamed with it.
   'theme-paper': 'theme-azulejos',
+  // Laine became the Nordic theme.
+  'theme-wool': 'theme-nordic',
 };
 
 export function migrateLegacyThemeValue(): void {
