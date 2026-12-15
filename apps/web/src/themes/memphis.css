@@ -124,12 +124,17 @@
     font-weight: 700;
   }
 
+  /* Zones cast a hard offset shadow. Its colour and offset are custom
+     properties so the centre, the active turn, the winner and the phone
+     variant each set only their own part, whatever their order here. */
   .player-area,
   .center-area {
+    --memphis-zone-offset: 8px;
+    --memphis-zone-shadow: var(--memphis-pink);
     background-color: var(--zone-bg-color);
     border: 3px solid var(--memphis-ink);
     border-radius: 10px;
-    box-shadow: 8px 8px 0 var(--memphis-pink);
+    box-shadow: var(--memphis-zone-offset) var(--memphis-zone-offset) 0 var(--memphis-zone-shadow);
 
     /* dot grid printed in the top-right corner of each zone */
     &::before {
@@ -147,23 +152,24 @@
     }
 
     &.active-turn {
-      box-shadow: 8px 8px 0 var(--memphis-cobalt);
+      --memphis-zone-shadow: var(--memphis-cobalt);
     }
 
-    /* a 2px outline on phones: the layout's own border width, so the centre
-       row (Pioche + four piles) still fits on one line */
+    /* Phones: a 2px outline, the layout's own border width, so the centre
+       row (Pioche + four piles) still fits on one line; a shorter shadow;
+       and no dot grid, which would show through the empty pile slots. */
     @variant max-sm {
+      --memphis-zone-offset: 5px;
       border-width: 2px;
-      box-shadow: 5px 5px 0 var(--memphis-pink);
 
-      &.active-turn {
-        box-shadow: 5px 5px 0 var(--memphis-cobalt);
+      &::before {
+        display: none;
       }
     }
   }
 
   .center-area {
-    box-shadow: 8px 8px 0 var(--memphis-mint);
+    --memphis-zone-shadow: var(--memphis-mint);
   }
 
   .bg-layer {
@@ -250,7 +256,7 @@
   }
 
   .player-area.winner {
-    box-shadow: 8px 8px 0 var(--memphis-yellow);
+    --memphis-zone-shadow: var(--memphis-yellow);
   }
 
   .empty-card,
