@@ -1,36 +1,39 @@
-# Paper
+# Azulejos (paper)
 
 ## Document Contract
 
-- Purpose: describe the `theme-paper` look and record improvement ideas.
-- Audience: contributors tuning the paper theme or using it as a baseline for new themes.
-- Source of truth: [../../apps/web/src/themes/paper.css](../../apps/web/src/themes/paper.css) for current behavior. Improvement Ideas below are non-normative.
+- Purpose: describe the `theme-paper` look (labelled « Azulejos ») and record improvement ideas.
+- Audience: contributors maintaining the Portuguese-tile theme.
+- Source of truth: [../../apps/web/src/themes/paper.css](../../apps/web/src/themes/paper.css) and its textures `apps/web/src/themes/textures/azulejos/*.svg` for current behavior. Improvement Ideas below are non-normative.
 - When to update: when the CSS changes, when ideas are adopted, or when the theme is retired.
 
 ## Identity
 
-- **Category:** Stationery & Handwritten
-- **Label / icon:** "Papier" / `NotebookPen`
-- **Role:** Default light theme. Notebook page with handwritten ink — calm, readable, with personality.
+- **Category:** Tactile & Crafted
+- **Label / icon:** "Azulejos" / `Grid2x2`
+- **Role:** Portuguese glazed tiles in the Lisbon blue-and-white tradition. The table is a wall of painted tiles; every card is a single glazed tile, its value group told by the pigment it is painted in.
+- **Why the class is still `theme-paper`:** it was the notebook « Papier » theme until its redesign. Keeping the value keeps a player's saved choice and the Sentry `theme.active` history valid with no migration.
 
 ## Palette & Typography
 
-- Primary ink blue `#1e3a8a`, paper cream `#f1e7cc`, ink red accent `#b5121b`, ink green `#3f6e3f`.
-- Card front cream `#fbf6e7`, soft sepia text `#2c2517`, dashed empty placeholders.
-- Typography: `Caveat` (handwritten) for body, titles, labels and card numbers; falls back to Kalam / Bradley Hand / Comic Sans / cursive.
+- Cobalt `#1f4c9c` / deep cobalt `#12316b`, tin-white glaze `#fbfaf6` (shade `#eceae2`), ochre `#d39a22` for selection and the active turn, fired clay `#c98e66` (the side of a flipping card), light cobalt `#8fa9d6` for the inner frame lines.
+- Value groups are the three classic glaze pigments, so they tell apart at a glance: cobalt `#1f4c9c` for 1–4, ochre `#a35d06` for 5–8, manganese `#6a2c5a` for 9–12.
+- `Fraunces` 700–800 for card digits and headings, `Nunito Sans` for body text and the vertical zone labels (a narrow sans keeps the labels from widening the zones, so the board wraps as in every other theme).
 
 ## Current Features
 
-- Body background composes three layers: red left margin line, repeating ruled-line pattern (32px), and a paper-grain SVG noise. All `background-attachment: fixed`.
-- Spiral wire binding pinned to the left edge via `body::before` (hidden under 640px viewports to keep narrow layouts clean).
-- Ink blot decoration in the bottom-right corner via `body::after`.
-- Cards: ruled lines on `.normal-card`; dashed border on `.empty-card`; ink-blot SVG behind the wordmark on `.skipbo-text`; quill-feather ornament on `.back`.
-- Card group colors are ink-toned (green / red / blue) instead of saturated primaries.
-- A card turning over in flight shows the cut side of the cream stock (`--card-edge-color`): its tan border, a shade darker.
+- Body is a wall of 96px tiles (72px under 640px) on a fixed layer, under a glaze-white veil so the board reads first. The quarter rosettes on each tile's corners join into whole rosettes across four tiles. The tiles are drawn by [`generate-azulejos.mjs`](../../apps/web/scripts/generate-azulejos.mjs).
+- Player and centre zones are glazed panels with a painted double frame (cercadura): a 2px cobalt border and inset lines in glaze and light cobalt. The border stays 2px: a 3px one made the phone board wrap differently.
+- The status line sits on a small glazed cartouche with the same double frame.
+- Number faces: glaze with a glossy highlight top-left. A painted ornament (`azulejo-card-ornament.svg`, used as a mask) draws a double frame, quarter rosettes in the corners and two edge dots in the colour of the value group (`--az-ink`). The corner value sits on a small glazed label over the frame.
+- Card backs are six small tiles, white rosettes on cobalt (`azulejo-back.svg`).
+- The Skip-Bo wildcard is a deep cobalt tile with the same ornament painted in ochre.
+- Victory: a large rosette tile as the emblem, small rosettes and lozenges as the pattern, cobalt / ochre / white / light-cobalt confetti.
+- A card turning over in flight shows the fired clay under the glaze (`--card-edge-color`).
+- The glaze is a few points shy of white, so the shared brighten filters are scaled down to keep a moving card from flashing white.
 
 ## Improvement Ideas
 
-- **Slight card rotation.** Per-card random tilt in the 0.5–1.5° range to look pinned by hand, applied only to static cards (not during animations).
-- **Ink wash on selection.** Replace the global selection ring with a soft ink halo on the active card.
-- **Doodles in margins.** Tiny stars or arrows in the left margin near the active player to reinforce the notebook metaphor.
-- **Page corner curl.** Bottom-right corner shadow/curl to emphasize the paper sheet feel.
+- **A polychrome variant.** A warmer wall (cream glaze, ochre and green rosettes, terracotta grout) was prototyped next to the blue-and-white one; it could come back as a seasonal look.
+- **A tile frieze above the board.** A row of border tiles (cercadura) along the top of the page, as on a Lisbon façade.
+- **Crackle on old tiles.** A faint craquelure over the glaze of the wall, never on the cards.
