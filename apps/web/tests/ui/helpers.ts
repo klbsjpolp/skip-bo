@@ -100,8 +100,8 @@ export const readCardTokens = async (page: Page) =>
  */
 const DEFAULT_CARD_THICKNESS = [3, 2] as const;
 const cardThicknessOverrides: Partial<Record<Theme, readonly [number, number]>> = {
-  // Chunky materials: a block, a felted square, a brass plate, a sweet.
-  'theme-candy': [4, 3],
+  // Chunky materials: a laminated tile, a block, a brass plate, a felted square.
+  'theme-memphis': [4, 3],
   'theme-minecraft': [4, 3],
   'theme-steampunk': [4, 3],
   'theme-wool': [4, 3],
@@ -127,11 +127,11 @@ export const expectedCardThickness = (theme: Theme, viewportWidth: number) => {
  * that changes its edge colour changes it here too; a new theme adds its own.
  */
 const expectedCardEdgeColor: Record<Theme, string> = {
-  'theme-candy': '#e7719e',
   'theme-cinema': '#aa9d77',
   'theme-f1': '#c1c3c5',
   'theme-glass': '#9a958a',
   'theme-metro': '#d9d9d9',
+  'theme-memphis': '#1d1a2b',
   'theme-midnight': '#b98a4f',
   'theme-minecraft': '#f2f2f2',
   'theme-neon': '#8d939b',
