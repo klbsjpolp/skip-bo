@@ -1,9 +1,13 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { migrateLegacyThemeValue } from '../themeMigration';
 
 describe('migrateLegacyThemeValue', () => {
   beforeEach(() => {
     window.localStorage.clear();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   it("rewrites a stored 'theme-bonbon' value to 'theme-memphis'", () => {
@@ -28,6 +32,15 @@ describe('migrateLegacyThemeValue', () => {
     window.localStorage.setItem('theme', 'theme-wool');
     migrateLegacyThemeValue();
     expect(window.localStorage.getItem('theme')).toBe('theme-nordic');
+  });
+
+  it('drops a legacy value it cannot rewrite, so the default theme applies', () => {
+    window.localStorage.setItem('theme', 'theme-wool');
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('Quota exceeded', 'QuotaExceededError');
+    });
+    migrateLegacyThemeValue();
+    expect(window.localStorage.getItem('theme')).toBeNull();
   });
 
   it('leaves a non-legacy theme value untouched', () => {
