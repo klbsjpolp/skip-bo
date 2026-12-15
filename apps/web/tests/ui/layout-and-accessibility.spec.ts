@@ -45,8 +45,10 @@ test.describe('Layout and interaction coverage', () => {
       },
     );
 
-    // Papier and Retro-space both live under "Autres", which opens pre-expanded
-    // because the active theme is one of them.
+    // Azulejos (theme-paper) is badged NEW, so it sits at the top level and
+    // "Autres" starts collapsed: expand it to reach Retro-space.
+    await expect(page.getByTestId('theme-switcher-others-content')).toBeHidden();
+    await page.getByTestId('theme-switcher-others').click();
     await expect(page.getByTestId('theme-switcher-others-content')).toBeVisible();
     await page.getByTestId('theme-option-theme-retro-space').click();
     await expectThemeClass(page, 'theme-retro-space');
@@ -213,6 +215,8 @@ test.describe('Layout and interaction coverage', () => {
 
     await page.getByTestId('theme-switcher-trigger').tap();
     await expect(page.getByTestId('theme-switcher-content')).toBeVisible();
+    // Azulejos (theme-paper) is at the top level, so "Autres" starts collapsed.
+    await page.getByTestId('theme-switcher-others').tap();
     await expect(page.getByTestId('theme-switcher-others-content')).toBeVisible();
     await page.getByTestId('theme-option-theme-retro-space').tap();
     await expectThemeClass(page, 'theme-retro-space');
