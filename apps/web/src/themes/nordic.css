@@ -99,6 +99,7 @@
       auto,
       auto,
       96px 96px;
+    background-repeat: repeat, repeat, repeat, repeat;
   }
 
   & h1,
@@ -124,6 +125,12 @@
     display: inline-flex;
     padding: 0.2rem;
     border-radius: 9999px;
+    background-color: var(--nordic-cream);
+  }
+
+  /* The rematch error sits on the jumper too: a translucent red tint over
+     red leaves its red text unreadable, so give it the cream label. */
+  & [data-testid='rematch-error'] {
     background-color: var(--nordic-cream);
   }
 
@@ -167,7 +174,7 @@
         100% 3px,
         100% 1.5px,
         100% 1.5px;
-      background-repeat: no-repeat;
+      background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, no-repeat;
       background-position:
         center,
         0 11%,
