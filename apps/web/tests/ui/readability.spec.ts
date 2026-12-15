@@ -212,13 +212,13 @@ const collectContrastSamples = async (page: Page): Promise<ContrastSamples> =>
       return result;
     };
 
-    const sample = (el: Element, label: string): ContrastSample | null => {
+    const sample = (el: Element, label: string, surface: Element = el.parentElement ?? el): ContrastSample | null => {
       const fgRaw = getComputedStyle(el).color;
       const fg = parseColor(fgRaw);
       if (!fg) return null;
-      // Walk up from the element's parent (text sits on the card surface, not
-      // on the text element itself).
-      const bg = effectiveBackground(el.parentElement ?? el);
+      // Walk up from the element's parent by default (text sits on the card
+      // surface, not on the text element itself).
+      const bg = effectiveBackground(surface);
       return {
         label,
         fg: `rgb(${fg.r}, ${fg.g}, ${fg.b})`,
@@ -235,8 +235,12 @@ const collectContrastSamples = async (page: Page): Promise<ContrastSamples> =>
       .map((node) => sample(node, node.textContent?.trim() ?? '?'))
       .filter((value): value is ContrastSample => value !== null);
 
+    // The prompt's text is drawn by the label inside the heading, and a theme
+    // may give that label a surface of its own (a plaque, a sewn-on label):
+    // read the colour and the background from the label itself.
     const promptNode = document.querySelector<HTMLElement>('[data-testid="game-message"]');
-    const prompt = promptNode ? sample(promptNode, promptNode.textContent?.trim() ?? '?') : null;
+    const promptLabel = promptNode?.querySelector<HTMLElement>(':scope > span') ?? promptNode;
+    const prompt = promptLabel ? sample(promptLabel, promptLabel.textContent?.trim() ?? '?', promptLabel) : null;
 
     return { cardValues, prompt };
   });
