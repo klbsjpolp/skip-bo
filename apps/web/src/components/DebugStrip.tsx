@@ -11,7 +11,8 @@ interface DebugStripProps {
 
 export function DebugStrip(props: DebugStripProps) {
   return import.meta.env.DEV ? (
-    <div className="flex flex-row gap-1">
+    // Wraps on phones: a dev-only strip must never widen the page.
+    <div className="flex flex-row flex-wrap gap-1">
       {props.debugFillBuildPile ? (
         <Button
           variant="destructive"
