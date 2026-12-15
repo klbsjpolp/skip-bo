@@ -52,6 +52,8 @@ describe('ThemeSwitcher', () => {
     const f1Option = screen.getByTestId('theme-option-theme-f1');
     expect(within(f1Option).queryByText('Nouveau')).toBeNull();
 
+    // Cinéma sits under Autres, collapsed while the active theme is featured.
+    fireEvent.click(othersToggle());
     const cinemaOption = screen.getByTestId('theme-option-theme-cinema');
     expect(within(cinemaOption).queryByText('Amélioré')).toBeNull();
     expect(within(cinemaOption).queryByText('Nouveau')).toBeNull();
@@ -79,12 +81,12 @@ describe('ThemeSwitcher', () => {
   });
 
   test('opens with Autres expanded when the active theme is one of them', () => {
-    renderSwitcher('theme-paper');
+    renderSwitcher('theme-retro-space');
 
     openMenu();
     expect(othersToggle().getAttribute('aria-expanded')).toBe('true');
-    const paper = within(othersGroup()).getByRole('menuitemradio', { name: 'Papier' });
-    expect(paper.getAttribute('aria-checked')).toBe('true');
+    const space = within(othersGroup()).getByRole('menuitemradio', { name: 'Espace' });
+    expect(space.getAttribute('aria-checked')).toBe('true');
   });
 
   test('reports a manual selection from the Autres section', () => {

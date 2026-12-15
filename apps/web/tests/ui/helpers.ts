@@ -105,6 +105,8 @@ const cardThicknessOverrides: Partial<Record<Theme, readonly [number, number]>> 
   'theme-minecraft': [4, 3],
   'theme-steampunk': [4, 3],
   'theme-wool': [4, 3],
+  // A glazed ceramic tile.
+  'theme-paper': [4, 3],
   // A sheet of paper and a flat tile.
   'theme-metro': [2, 2],
   'theme-origami': [2, 2],
@@ -134,7 +136,7 @@ const expectedCardEdgeColor: Record<Theme, string> = {
   'theme-minecraft': '#f2f2f2',
   'theme-neon': '#8d939b',
   'theme-origami': '#be6e84',
-  'theme-paper': '#aaa08b',
+  'theme-paper': '#c98e66',
   'theme-picado': '#c9a15a',
   'theme-rainbow': '#8d88dc',
   'theme-retro': '#6b3d22',
