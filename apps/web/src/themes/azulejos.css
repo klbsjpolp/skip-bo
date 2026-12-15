@@ -6,6 +6,9 @@
   --az-cobalt: #1f4c9c;
   --az-cobalt-deep: #12316b;
   --az-ochre: #d39a22;
+  /* Deep enough to clear 3:1 against the wall and the glaze (3.7:1): the
+     active-turn ring and the selected card's border are state indicators. */
+  --az-ochre-deep: #b0730f;
   --az-glaze: #fbfaf6;
   --az-glaze-shade: #eceae2;
   --az-clay: #c98e66;
@@ -37,7 +40,6 @@
 
   --card-front-color: var(--az-glaze);
   --card-back-color: var(--az-cobalt);
-  --card-back-color-2: var(--az-cobalt-deep);
   --card-border-color: #cdd2dc;
   --card-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.9), inset 0 -2px 3px rgb(20 40 80 / 0.08), 0 2px 0 rgb(20 30 60 / 0.12),
@@ -50,10 +52,10 @@
     --card-thickness: 4px;
   }
 
-  --selected-border-color: var(--az-ochre);
-  --selected-shadow: 0 0 0 2px var(--az-ochre), 0 10px 20px rgb(20 40 90 / 0.28);
+  --selected-border-color: var(--az-ochre-deep);
+  --selected-shadow: 0 0 0 2px var(--az-ochre-deep), 0 10px 20px rgb(20 40 90 / 0.28);
   --can-drop-shadow: 0 10px 22px rgb(31 76 156 / 0.28);
-  --active-turn-color: var(--az-ochre);
+  --active-turn-color: var(--az-ochre-deep);
   --drop-indicator-color: var(--az-cobalt);
 
   /* Value groups: cobalt, ochre, manganese — the three classic glaze pigments. */
@@ -165,33 +167,20 @@
     font-family: 'Fraunces', Georgia, serif;
 
     &.normal-card {
-      --az-ink: var(--card-g1);
       background-color: var(--az-glaze);
       background-image:
         radial-gradient(ellipse 70% 40% at 30% 16%, rgb(255 255 255 / 0.95), transparent 70%),
         linear-gradient(160deg, #fff 0%, var(--az-glaze) 45%, var(--az-glaze-shade) 100%);
 
-      &[data-value='5'],
-      &[data-value='6'],
-      &[data-value='7'],
-      &[data-value='8'] {
-        --az-ink: var(--card-g2);
-      }
-      &[data-value='9'],
-      &[data-value='10'],
-      &[data-value='11'],
-      &[data-value='12'] {
-        --az-ink: var(--card-g3);
-      }
-
-      /* Painted frame and corner rosettes, in the ink of the value group. */
+      /* Painted frame and corner rosettes, in the ink of the value group:
+         `card-range-*` already sets the card's colour to it. */
       &::before {
         content: '';
         position: absolute;
         inset: 0;
         border-radius: inherit;
         pointer-events: none;
-        background-color: var(--az-ink);
+        background-color: currentColor;
         opacity: 0.8;
         mask: url('./textures/azulejos/azulejo-card-ornament.svg') center / 100% 100% no-repeat;
       }
@@ -206,7 +195,7 @@
         line-height: 1.15;
         border-radius: 2px;
         background-color: var(--az-glaze);
-        box-shadow: 0 0 0 1px color-mix(in srgb, var(--az-ink) 45%, transparent);
+        box-shadow: 0 0 0 1px color-mix(in srgb, currentColor 45%, transparent);
       }
     }
 
@@ -247,6 +236,10 @@
   .animation-play,
   .animation-draw {
     filter: brightness(1.02);
+  }
+
+  .animation-reshuffle {
+    filter: brightness(1.02) saturate(0.95);
   }
 
   .animation-complete {

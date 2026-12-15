@@ -23,7 +23,7 @@ Themes group into five categories along a mood / visual-language axis. The goal 
 | **Futuristic & Digital** | Glow, blur, animated gradients, high contrast, lean into screen-native effects.          | —                                                                                                                                                   |
 | **Tactile & Crafted**    | Imitates physical materials — yarn, blocks, brass. Heavy use of textures.                | [wool](wool.md), [minecraft](minecraft.md), [steampunk](steampunk.md), [f1](f1.md), [picado](picado.md), [glass](glass.md), [azulejos](azulejos.md) |
 
-Futuristic & Digital is empty since glass became stained glass and neon a real neon sign (now under Retro & Vintage), while Tactile & Crafted holds six. This is the clearest place to add new themes if the registry grows.
+Futuristic & Digital is empty since glass became stained glass and neon a real neon sign (now under Retro & Vintage), while Tactile & Crafted holds seven. This is the clearest place to add new themes if the registry grows.
 
 ## Shared Tokens
 
