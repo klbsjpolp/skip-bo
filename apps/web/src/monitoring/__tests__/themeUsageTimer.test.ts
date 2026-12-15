@@ -88,7 +88,7 @@ describe('themeUsageTimer', () => {
   });
 
   test('stays suspended until every reason is cleared', () => {
-    timer.recordActiveTheme('theme-wool');
+    timer.recordActiveTheme('theme-nordic');
     vi.advanceTimersByTime(1_000);
     timer.suspendThemeTimer('hidden');
     expect(startInactiveSpan()).toHaveBeenCalledTimes(1);
@@ -104,7 +104,7 @@ describe('themeUsageTimer', () => {
     timer.suspendThemeTimer('hidden');
     expect(startInactiveSpan()).toHaveBeenCalledTimes(2);
     expect(startInactiveSpan()).toHaveBeenLastCalledWith(
-      expect.objectContaining({ attributes: { theme: 'theme-wool', 'theme.duration_ms': 2_000 } }),
+      expect.objectContaining({ attributes: { theme: 'theme-nordic', 'theme.duration_ms': 2_000 } }),
     );
   });
 

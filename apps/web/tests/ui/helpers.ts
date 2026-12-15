@@ -103,8 +103,8 @@ const cardThicknessOverrides: Partial<Record<Theme, readonly [number, number]>> 
   // Chunky materials: a laminated tile, a block, a brass plate, a felted square.
   'theme-memphis': [4, 3],
   'theme-minecraft': [4, 3],
+  'theme-nordic': [4, 3],
   'theme-steampunk': [4, 3],
-  'theme-wool': [4, 3],
   // A glazed ceramic tile.
   'theme-azulejos': [4, 3],
   // A sheet of paper and a flat tile.
@@ -135,6 +135,7 @@ const expectedCardEdgeColor: Record<Theme, string> = {
   'theme-midnight': '#b98a4f',
   'theme-minecraft': '#f2f2f2',
   'theme-neon': '#8d939b',
+  'theme-nordic': '#cdb48c',
   'theme-origami': '#be6e84',
   'theme-azulejos': '#c98e66',
   'theme-picado': '#c9a15a',
@@ -143,7 +144,6 @@ const expectedCardEdgeColor: Record<Theme, string> = {
   'theme-retro-space': '#8d98a1',
   'theme-rummy': '#dadde0',
   'theme-steampunk': '#9a7237',
-  'theme-wool': '#60666a',
 };
 
 /**

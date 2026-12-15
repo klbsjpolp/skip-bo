@@ -36,12 +36,12 @@ describe('trackThemeSelection', () => {
   });
 
   test('records the random source and null previous theme', () => {
-    trackThemeSelection({ theme: 'theme-wool', source: 'random' });
+    trackThemeSelection({ theme: 'theme-nordic', source: 'random' });
 
     expect(captureMessage).toHaveBeenCalledWith(
       'theme.selected',
       expect.objectContaining({
-        tags: { theme: 'theme-wool', 'theme.source': 'random' },
+        tags: { theme: 'theme-nordic', 'theme.source': 'random' },
         extra: { previousTheme: null },
       }),
     );

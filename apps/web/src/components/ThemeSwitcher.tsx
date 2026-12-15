@@ -31,7 +31,7 @@ import {
   Rocket,
   Shapes,
   Shuffle,
-  Spool,
+  Snowflake,
   Star,
   type LucideIcon,
 } from 'lucide-react';
@@ -60,7 +60,7 @@ const THEME_ICONS: Record<ThemeDetail['icon'], LucideIcon> = {
   Rainbow,
   Rocket,
   Shapes,
-  Spool,
+  Snowflake,
   Star,
 };
 
