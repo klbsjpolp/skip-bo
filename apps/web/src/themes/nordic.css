@@ -4,8 +4,10 @@
    the winner's zone. */
 .theme-nordic {
   /* === Core color scheme === */
-  /* The body paints the jumper itself; `--background` is the cream that
-     outline buttons and the browser chrome sit on. */
+  /* The page is the red jumper (`--theme-color` tints the body, the browser
+     chrome and the PWA status bar); `--background` is the cream that outline
+     buttons sit on. */
+  --theme-color: var(--nordic-red);
   --background: var(--nordic-cream);
   --foreground: var(--nordic-ink);
   --primary: var(--nordic-madder); /* deep madder, so buttons stand off the red jumper */
@@ -88,7 +90,6 @@
 
   /* === Body: a red jumper knitted with Selbu stars === */
   & body {
-    background-color: var(--nordic-red);
     background-image:
       repeating-linear-gradient(90deg, rgb(0 0 0 / 0.07) 0 1px, transparent 1px 6px),
       repeating-linear-gradient(0deg, rgb(255 255 255 / 0.04) 0 2px, transparent 2px 5px),
@@ -115,6 +116,15 @@
     outline: var(--nordic-stitch);
     outline-offset: -5px;
     box-shadow: 0 3px 0 var(--nordic-red-deep);
+  }
+
+  /* Online play: the connection icon sits straight on the jumper, where red,
+     green and madder would melt into it — give it a cream button to sit on. */
+  & [data-testid='online-status-strip'] > span:first-child:not(:empty) {
+    display: inline-flex;
+    padding: 0.2rem;
+    border-radius: 9999px;
+    background-color: var(--nordic-cream);
   }
 
   & .app-version-badge {

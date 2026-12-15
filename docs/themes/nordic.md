@@ -17,7 +17,8 @@
 
 - Knitwear red `#b3202c` (deep `#7a1119`, madder `#6e0f17` for primary buttons) on undyed cream `#f8f0e2`, with Dala paint accents: blue `#234f8c`, fir green `#2b6a44`, ochre `#e3a531`.
 - Card numbers by group: 1–4 fir green, 5–8 blue, 9–12 red.
-- `--background` is the cream, not the red: outline buttons (`bg-background`) sit on it and stay readable on the red jumper. The body paints the red itself, so the browser chrome (`<meta theme-color>`) is cream.
+- `--background` is the cream, not the red: outline buttons (`bg-background`) sit on it and stay readable on the red jumper. `--theme-color` is the red, so the body, `<meta theme-color>` (browser chrome) and the PWA status bar all match the page.
+- Anything drawn straight on the body gets a cream surface: the status line's label, the version badge and the online connection icon (`online-status-strip`), whose red, green and madder would melt into the jumper.
 - Typography: Fraunces (soft, black weight) for card numbers, zone labels and the status line.
 
 ## Current Features
