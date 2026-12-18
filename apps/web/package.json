@@ -16,6 +16,8 @@
     "test:ui": "vitest --ui",
     "test:visual": "playwright test --project=chromium-desktop --project=chromium-mobile",
     "test:visual:update": "playwright test --project=chromium-desktop --project=chromium-mobile --update-snapshots=all",
+    "test:visual:docker": "bash ../../scripts/playwright-docker.sh --project=chromium-desktop --project=chromium-mobile",
+    "test:visual:update:docker": "bash ../../scripts/playwright-docker.sh --project=chromium-desktop --project=chromium-mobile --update-snapshots=all",
     "test:watch": "vitest watch",
     "typecheck": "tsc --noEmit"
   },

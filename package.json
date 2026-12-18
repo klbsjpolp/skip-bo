@@ -27,6 +27,8 @@
     "test:ui": "pnpm --filter @skipbo/web test:ui",
     "test:visual": "pnpm --filter @skipbo/web test:visual",
     "test:visual:update": "pnpm --filter @skipbo/web test:visual:update",
+    "test:visual:docker": "pnpm --filter @skipbo/web test:visual:docker",
+    "test:visual:update:docker": "pnpm --filter @skipbo/web test:visual:update:docker",
     "test:watch": "pnpm --filter @skipbo/web test:watch",
     "typecheck": "pnpm --filter @skipbo/game-core typecheck && pnpm --filter @skipbo/skipbo-runtime typecheck && pnpm --filter @skipbo/web typecheck"
   },
