@@ -5,6 +5,9 @@ on:
     branches: [main, master, develop]
   pull_request:
     branches: [main, master, develop]
+  # Lets update-visual-baselines.yml re-run CI on the commit it pushes:
+  # pushes made with GITHUB_TOKEN trigger no workflow on their own.
+  workflow_dispatch:
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
@@ -59,17 +62,37 @@ jobs:
       - name: Build
         run: pnpm build
 
+  playwright-image:
+    runs-on: ubuntu-latest
+    outputs:
+      image: ${{ steps.version.outputs.image }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: pnpm-lock.yaml
+          sparse-checkout-cone-mode: false
+      # Visual baselines are rendered in this image; its tag must be the
+      # Playwright version the lockfile resolves, or browsers will not match.
+      - id: version
+        run: |
+          version=$(sed -n "s/^  '@playwright\/test@\([0-9][0-9.]*\)':.*/\1/p" pnpm-lock.yaml | head -1)
+          test -n "$version"
+          echo "image=mcr.microsoft.com/playwright:v${version}-noble" >> "$GITHUB_OUTPUT"
+
   ui:
-    runs-on: macos-latest
+    needs: playwright-image
+    runs-on: ubuntu-latest
+    container:
+      image: ${{ needs.playwright-image.outputs.image }}
+      options: --ipc=host
 
     steps:
+      - name: Install git and git-lfs
+        run: apt-get update -qq && apt-get install -y -qq git git-lfs > /dev/null
       - uses: actions/checkout@v7
         with:
           lfs: true
       - uses: ./.github/actions/setup-node
-
-      - name: Install Playwright browser
-        run: pnpm --filter @skipbo/web exec playwright install chromium
 
       - name: Run UI regression tests
         run: pnpm test:e2e

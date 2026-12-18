@@ -435,13 +435,23 @@ Each theme can declare additional tokens that are only read inside its own block
 7. **Adding/reordering/re-badging a theme, or changing `FEATURED_THEMES`, changes the `theme-switcher-open` snapshot** in `layout-and-accessibility.spec.ts` (it shows the picker's top level) — regenerate it too, not just the theme-contract baselines.
 8. Run `pnpm --filter @skipbo/web exec playwright test tests/ui/readability.spec.ts --project=chromium-desktop` to confirm the new theme meets the [readability contract](#11-readability-contract).
 
-> Baselines are committed per-OS as `*-darwin.png` and CI runs the `ui` job on macOS — regenerate on macOS to match.
+> Baselines are Linux-only (`*-linux.png`): on a Mac, generate them with `pnpm test:visual:update:docker` — see §8.
 
 ## 8. Visual regression workflow
 
 - Snapshot location: `apps/web/tests/ui/<spec>-snapshots/`.
-- Update all baselines: `pnpm test:visual:update`.
-- Update one spec: `pnpm --filter @skipbo/web exec playwright test <spec> --update-snapshots --project=chromium-desktop`.
+- **Baselines are Linux-only** (`*-linux.png`), rendered in the official Playwright Docker image whose tag the lockfile pins. CI's `ui` job runs in that image. On any other OS, `playwright.config.ts` sets `ignoreSnapshots`: every test still runs, but screenshots are neither compared nor written (a `-darwin.png` is gitignored). Fonts are self-hosted ([`styles/fonts.css`](../styles/fonts.css)) so a rendering never depends on reaching Google Fonts.
+- Where to run them:
+
+  | Machine                    | Check                     | Update                                                       |
+  | -------------------------- | ------------------------- | ------------------------------------------------------------ |
+  | Mac with Docker / OrbStack | `pnpm test:visual:docker` | `pnpm test:visual:update:docker`                             |
+  | Linux (cloud session, CI)  | `pnpm test:visual`        | `pnpm test:visual:update`                                    |
+  | Anywhere, no Docker        | the CI `ui` job           | `gh workflow run update-visual-baselines.yml --ref <branch>` |
+
+  The workflow regenerates every baseline in the image, commits them to the branch and re-runs CI. A Linux cloud session runs Chromium natively, not in the image; `maxDiffPixelRatio` absorbs that small difference, but when a cloud run and CI disagree, CI's image is the reference — regenerate with the workflow.
+
+- Update one spec: append its path to any update command above, e.g. `pnpm test:visual:update:docker tests/ui/theme-contract.spec.ts` (both projects run; `--update-snapshots=all` is already in it).
 - Always open the Playwright HTML report (`apps/web/playwright-report/index.html`) and inspect the diff PNG before accepting an updated baseline.
 
 ## 9. Adding a new utility — decision flow

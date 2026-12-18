@@ -59,7 +59,7 @@ Use this decision tree, not guesswork:
 - If AI scoring, search, or discard logic changed, update `apps/web/src/ai/__tests__`.
 - If any visible board behavior changed, run `pnpm test:e2e`.
 - If the change touches shared board layout, fixture-visible UI, `.player-area`, `.center-area`, or `ready-human`, run `pnpm --filter @skipbo/web exec playwright test tests/ui/theme-contract.spec.ts --project=chromium-desktop`.
-- If the UI change is intentional and broad screenshot diffs are expected, refresh the baselines with `pnpm test:visual:update` in the same change.
+- If the UI change is intentional and broad screenshot diffs are expected, refresh the baselines in the same change. They are Linux-only: `pnpm test:visual:update` on Linux, `pnpm test:visual:update:docker` on a Mac, or `gh workflow run update-visual-baselines.yml --ref <branch>` — see [`src/themes/README.md` §8](apps/web/src/themes/README.md#8-visual-regression-workflow).
 - If the change touches the flying card or how it turns over, run `pnpm --filter @skipbo/web exec playwright test tests/ui/card-flip-geometry.spec.ts`, on both projects (no `--project`): each measures a flight short enough for the flip's minimum duration and one long enough for a flip of 40 % on its own layout. No other spec can see a card in flight.
 - Relay DTOs, room codes, and WebSocket message shapes live in the realtime-infra repo (`@klbsjpolp/realtime-core`) — change them there. If Skip-Bo redaction or move rules changed, update `packages/skipbo-runtime/tests`.
 - If frontend deploy or workflow behavior changed, verify `.github/workflows` and the web build.
