@@ -1,1 +1,1 @@
-tests/ui/*.spec.ts-snapshots/*.png filter=lfs diff=lfs merge=lfs -text
+apps/web/tests/ui/*.spec.ts-snapshots/*.png filter=lfs diff=lfs merge=lfs -text

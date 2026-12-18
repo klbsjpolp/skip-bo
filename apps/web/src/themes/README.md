@@ -439,7 +439,7 @@ Each theme can declare additional tokens that are only read inside its own block
 
 ## 8. Visual regression workflow
 
-- Snapshot location: `apps/web/tests/ui/<spec>-snapshots/`.
+- Snapshot location: `apps/web/tests/ui/<spec>-snapshots/`. The PNGs are stored in **Git LFS** (`.gitattributes`); install `git-lfs` before cloning or pushing — `.husky/pre-push` uploads the objects, and refuses to push without it.
 - **Baselines are Linux-only** (`*-linux.png`), rendered in the official Playwright Docker image whose tag the lockfile pins. CI's `ui` job runs in that image. On any other OS, `playwright.config.ts` sets `ignoreSnapshots`: every test still runs, but screenshots are neither compared nor written (a `-darwin.png` is gitignored). Fonts are self-hosted ([`styles/fonts.css`](../styles/fonts.css)) so a rendering never depends on reaching Google Fonts.
 - Where to run them:
 
