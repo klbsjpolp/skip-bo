@@ -18,7 +18,7 @@
 - Wall `#120a0b` (also `--background`, for the iOS status bar), chrome in sheet-metal greys (`#17181c`, `#26282e`), primary `#c2185b`, titles and the active cabinet in pink tube `#ff7cc0` / `#ff5fb0`.
 - Gases, in `--neon-*` tokens: red neon `#ff4b3a` (1–4), argon blue `#49c6ff` (5–8), green `#5dff9b` (9–12), pink `#ff5fb0`, sodium `#ffc23d`.
 - Card face: a black-painted panel `#121316` in an aluminium channel `#34373d`, 5px radius. The digit colours are the pale core of each tube (`--card-g1..3`: 9.5, 13.5 and 16:1 on the panel); the glow is the gas colour around it.
-- Typography: **Tilt Neon** for digits, corner numbers and sign words; **Neonderthaw** for the Skip-Bo script. Both are loaded from Google Fonts in `src/index.css`, with `system-ui` and `cursive` fallbacks.
+- Typography: **Tilt Neon** for digits, corner numbers and sign words; **Neonderthaw** for the Skip-Bo script. Both are self-hosted in `src/styles/fonts.css`, with `system-ui` and `cursive` fallbacks.
 
 ## Current Features
 

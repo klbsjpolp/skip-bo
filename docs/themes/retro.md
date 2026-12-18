@@ -18,7 +18,7 @@
 - The earlier 70s palette, kept: coral `#e76f51`, mustard `#e9c46a`, teal `#2a9d8f`, slate `#264653`, plus gold `#e9b44c`, grout brown `#6b3d22` and the printed outline `#3b2414` (`--retro-grout`, `--retro-ink`).
 - Wall `#f3e3c0` (also `--background`, for the iOS status bar); primary a deep teal `hsl(174 65% 26%)`; titles and the turn prompt in slate.
 - Card face: cream glaze `#f8eedb`, 5px radius, a 3px grout-brown offset shadow that reads as the tile's thickness. Digits in the dark glaze of their group (`--card-g1..3`: teal `#1d6a63` 5.5:1, burnt orange `#a9461b` 5.1:1, brown `#5b3a1e` 8.8:1).
-- Typography: **Fraunces** (OFL) at weight 800–900 with its `SOFT` axis at 100 — the round, heavy lettering of the era — for digits, corner numbers, titles and the Skip-Bo dial. Loaded from Google Fonts in `src/index.css`, with Georgia as fallback.
+- Typography: **Fraunces** (OFL) at weight 800–900 with its `SOFT` axis at 100 — the round, heavy lettering of the era — for digits, corner numbers, titles and the Skip-Bo dial. Self-hosted in `src/styles/fonts.css`, with Georgia as fallback.
 
 ## Current Features
 

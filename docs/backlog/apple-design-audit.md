@@ -336,6 +336,11 @@ font, which already ships optical sizing and tracking tables.
 
 ### A13 — Seven render-blocking cross-origin font imports (§1)
 
+**Status: fixed** by self-hosting: [`styles/fonts.css`](../../apps/web/src/styles/fonts.css) imports
+the Latin subset of each face from Fontsource, so no font request leaves the origin. Per-theme lazy
+loading is not done; `font-display: swap` and `unicode-range` keep the cost to the faces a theme
+actually paints.
+
 [index.css:14-20](../../apps/web/src/index.css) opens with seven
 `@import url('https://fonts.googleapis.com/...')` statements. CSS `@import` of a cross-origin
 stylesheet serializes: the app's entire stylesheet — and therefore first paint — waits on Google
