@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [3.8.0](https://github.com/klbsjpolp/skip-bo/compare/v3.7.0...v3.8.0) (2026-12-18)
+
+### Features
+
+* **ui:** put the Noël theme at the top of the theme menu ([a261c61](https://github.com/klbsjpolp/skip-bo/commit/a261c61478df124b8e6948884c44464ef4b8bef2))
+
 ## [3.7.0](https://github.com/klbsjpolp/skip-bo/compare/v3.6.0...v3.7.0) (2026-12-18)
 
 ### Features
