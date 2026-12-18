@@ -85,7 +85,10 @@ function pickRandomTheme(current: ThemeDetail['value']): ThemeDetail['value'] | 
 
 export function ThemeSwitcher() {
   const { setTheme, theme } = useTheme();
-  const activeTheme: ThemeDetail = themes.find(({ value }) => value === theme) ?? themes[0];
+  // Falls back to Rummy, the app's default theme (`Root.tsx`), not to the first
+  // theme of the registry, whose order is only the picker's display order.
+  const activeTheme: ThemeDetail =
+    themes.find(({ value }) => value === theme) ?? themes.find(({ value }) => value === 'theme-rummy') ?? themes[0];
   // "Autres" expands in place rather than as a flyout submenu: a flyout here
   // opens to the left (the picker sits at the right edge) and Radix closes it
   // whenever the pointer's last horizontal move was rightward, so a diagonal

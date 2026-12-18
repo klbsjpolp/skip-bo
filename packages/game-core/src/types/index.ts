@@ -81,7 +81,8 @@ export type ThemeStatus = 'NEW' | 'UPDATED' | null;
 export const themes = [
   // `status` is widened to ThemeStatus here so the 'NEW' and 'UPDATED' badges
   // stay valid capabilities even while no theme currently uses them.
-  { value: 'theme-rummy' as const, label: 'Rummy', icon: 'Star', status: null as ThemeStatus },
+  { value: 'theme-noel' as const, label: 'Noël', icon: 'Gift', status: 'NEW' as ThemeStatus },
+  { value: 'theme-rummy' as const, label: 'Rummy', icon: 'Star', status: null },
   { value: 'theme-azulejos' as const, label: 'Azulejos', icon: 'Grid2x2', status: 'NEW' },
   { value: 'theme-midnight' as const, label: 'Minuit', icon: 'Moon', status: 'UPDATED' },
   { value: 'theme-origami' as const, label: 'Origami', icon: 'Bird', status: 'UPDATED' },
@@ -98,7 +99,6 @@ export const themes = [
   { value: 'theme-steampunk' as const, label: 'Steampunk', icon: 'Cog', status: null },
   { value: 'theme-f1' as const, label: 'Formule 1', icon: 'Flag', status: null },
   { value: 'theme-picado' as const, label: 'Picado', icon: 'Flower2', status: 'NEW' },
-  { value: 'theme-noel' as const, label: 'Noël', icon: 'Gift', status: 'NEW' },
 ] as const;
 
 export type ThemeDetail = (typeof themes)[number];
