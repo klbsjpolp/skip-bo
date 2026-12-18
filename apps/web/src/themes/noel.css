@@ -1,0 +1,408 @@
+/* Noël theme: a Christmas night turned up to eleven. A string of lights
+   twinkles along the top of the screen, snow falls in front of and behind the
+   table, presents and a decorated tree wait at the foot of the page, every
+   zone is green velvet under a fir garland, number cards are framed in candy
+   cane, backs are wrapped presents and the Skip-Bo card is the tree itself. */
+.theme-noel {
+  /* === Core color scheme === */
+  --theme-color: var(--noel-night);
+  --background: var(--noel-night);
+  --foreground: var(--noel-snow);
+  --primary: var(--noel-red);
+  --primary-foreground: var(--noel-snow);
+  /* The select trigger is composited over the night sky at 75 %: a cream
+     trigger with dark text reads on its own. */
+  --input: var(--noel-cream);
+  --input-foreground: var(--noel-ink);
+  --secondary: var(--noel-pine);
+  --secondary-foreground: var(--noel-snow);
+  --success: #17703d;
+  --success-foreground: var(--noel-snow);
+  --destructive: #b3122b;
+  --destructive-foreground: var(--noel-snow);
+  --muted: var(--noel-pine-2);
+  --muted-foreground: #c4d6ca;
+  --accent: var(--noel-pine-2);
+  --accent-foreground: var(--noel-snow);
+  --popover: var(--noel-pine-deep);
+  --popover-foreground: var(--noel-snow);
+  --border: #2c5a40;
+  --ring: var(--noel-gold-hi);
+  --text-color: var(--noel-snow);
+  --title-color: var(--noel-gold-hi);
+
+  /* === Card surface === */
+  --card-front-color: var(--noel-paper);
+  --card-back-color: var(--noel-red);
+  --card-border-color: #e3d3b0;
+  --card-color: var(--noel-ink);
+  --card-radius: 9px;
+  --card-shadow: 0 1px 0 rgb(0 0 0 / 0.2), 0 5px 12px rgb(0 0 0 / 0.4);
+  /* Side of a card turning over in flight: the cream card stock in shade,
+     bright against the green velvet. */
+  --card-edge-color: #e3d3b0;
+
+  /* === Card number colors (1–4, 5–8, 9–12): fir, holly berry, midnight === */
+  --card-g1: #17663a;
+  --card-g2: #b0101e;
+  --card-g3: #1b3f8f;
+
+  /* === Skip-Bo special card === */
+  --skipbo-text: var(--noel-red-deep);
+  --skipbo-bg: var(--card-front-color);
+
+  /* === Selection & drag: gold tinsel === */
+  --selected-border-color: var(--noel-gold-hi);
+  --selected-shadow: 0 0 0 3px var(--noel-gold-hi), 0 0 18px 4px rgb(255 210 63 / 0.7), 0 0 36px rgb(200 16 46 / 0.55);
+  --drop-indicator-color: var(--noel-gold-hi);
+  --can-drop-shadow: 0 0 0 3px var(--noel-gold-hi), 0 0 20px rgb(255 210 63 / 0.65);
+  --active-turn-color: var(--noel-gold-hi);
+
+  /* === Victory layer: falling snowflakes under the tree === */
+  --victory-border: var(--noel-gold-hi);
+  --victory-accent: var(--noel-gold-hi);
+  --victory-accent-opacity: 0.5;
+  --victory-piece-1: var(--noel-red);
+  --victory-piece-2: var(--noel-gold-hi);
+  --victory-piece-3: #35e86b;
+  --victory-piece-4: var(--noel-snow);
+  --victory-burst-size: 13px;
+  --victory-pattern-image: url('./textures/noel/snowflake.svg');
+  --victory-pattern-size: 96px 96px;
+  /* Both axes travel whole tiles, so the loop restarts where it ends: a
+     slant of one tile across for four down, falling 16px a second. */
+  --victory-pattern-drift-to: 96px 384px;
+  --victory-pattern-opacity: 0.5;
+  --victory-pattern-animation: victoryPatternDrift 24s linear infinite;
+  --victory-shine-opacity: 0.25;
+  --victory-emblem-image: url('./textures/noel/tree.svg');
+  --victory-emblem-opacity: 0.92;
+
+  /* === Theme-internal tokens === */
+  --noel-night: #0a1830;
+  --noel-pine: #0f3a26;
+  --noel-pine-2: #17492f;
+  --noel-pine-deep: #0a2a1b;
+  --noel-red: #c8102e;
+  --noel-red-deep: #8e0b20;
+  --noel-gold: #e8b931;
+  --noel-gold-hi: #ffd23f;
+  --noel-snow: #fffaf0;
+  --noel-paper: #fffaf0;
+  --noel-cream: #f6ecd6;
+  --noel-ink: #2a1a12;
+  /* Width of the candy-cane frame round a number card. */
+  --noel-frame: 3px;
+  @variant lg {
+    --noel-frame: 4px;
+  }
+  --noel-candy: repeating-linear-gradient(-45deg, var(--noel-red) 0 4px, var(--noel-paper) 4px 8px);
+  --noel-tinsel: repeating-linear-gradient(-45deg, var(--noel-gold) 0 4px, #fff3c4 4px 8px);
+  --noel-font: 'Mountains of Christmas', 'Fraunces', Georgia, serif;
+
+  /* === Body: a winter night with presents and a tree at its foot === */
+  & body {
+    background-image:
+      url('./textures/noel/presents.svg'), url('./textures/noel/tree.svg'),
+      radial-gradient(ellipse 55% 46px at 18% 100%, #eef4fa 97%, transparent),
+      radial-gradient(ellipse 65% 58px at 82% 100%, #e1ebf4 97%, transparent),
+      radial-gradient(
+        circle at 86% 9%,
+        rgb(255 246 214 / 0.95) 0 26px,
+        rgb(255 246 214 / 0.18) 28px,
+        transparent 120px
+      ),
+      linear-gradient(180deg, #060f22 0%, #0a1830 40%, #0d2a33 100%);
+    background-size:
+      180px 120px,
+      120px 150px,
+      auto,
+      auto,
+      auto,
+      auto;
+    background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat;
+    background-position:
+      left 2vw bottom 8px,
+      right 3vw bottom 14px,
+      center,
+      center,
+      center,
+      center;
+    background-attachment: fixed, fixed, fixed, fixed, fixed, fixed;
+  }
+
+  /* Twinkling stars over the top of the sky, behind everything. */
+  &::before {
+    @apply content-[''] fixed inset-0 pointer-events-none;
+    z-index: -1;
+    background-image: url('./textures/noel/stars.svg');
+    background-size: 240px 160px;
+    mask-image: linear-gradient(180deg, #000 0%, #000 30%, transparent 65%);
+    @variant motion-reduce {
+      background-image: url('./textures/noel/stars-static.svg');
+    }
+  }
+
+  /* Snow falling behind the table: one tile at three scales, so the bigger
+     flakes fall faster in the same loop. */
+  & body::before {
+    @apply content-[''] fixed inset-0 pointer-events-none opacity-90;
+    z-index: -1;
+    background-image: url('./textures/noel/snow.svg'), url('./textures/noel/snow.svg'), url('./textures/noel/snow.svg');
+    background-size:
+      360px 360px,
+      240px 240px,
+      150px 150px;
+    animation: noel-snowfall 22s linear infinite;
+    @variant motion-reduce {
+      animation: none;
+    }
+  }
+
+  /* The string of lights along the top of the screen, hung behind the
+     toolbar so its buttons stay clear. */
+  & body::after {
+    @apply content-[''] fixed left-0 right-0 h-12 pointer-events-none;
+    z-index: -1;
+    top: env(safe-area-inset-top, 0px);
+    background-image: url('./textures/noel/lights.svg');
+    background-size: 200px 48px;
+    background-repeat: repeat-x;
+    background-position: center -4px;
+    @variant motion-reduce {
+      background-image: url('./textures/noel/lights-static.svg');
+    }
+  }
+
+  /* A few soft flakes drifting in front of the table. */
+  &::after {
+    @apply content-[''] fixed inset-0 pointer-events-none z-40 opacity-80;
+    background-image: url('./textures/noel/snow-sparse.svg'), url('./textures/noel/snow-sparse.svg');
+    background-size:
+      420px 420px,
+      300px 300px;
+    background-position:
+      0 0,
+      130px 70px;
+    animation: noel-snowfall-front 16s linear infinite;
+    @variant motion-reduce {
+      display: none;
+    }
+  }
+
+  & h1,
+  & h2 {
+    font-family: var(--noel-font);
+    font-weight: 700;
+  }
+
+  /* The status line is a red satin ribbon edged in gold. */
+  & [data-testid='game-message'] > span {
+    padding: 0.1em 1em;
+    border-radius: 9999px;
+    color: var(--noel-snow);
+    background-color: var(--noel-red-deep);
+    background-image: linear-gradient(180deg, rgb(255 255 255 / 0.18), transparent 55%);
+    border: 2px solid var(--noel-gold);
+    box-shadow:
+      0 0 0 3px var(--noel-red-deep),
+      0 4px 14px rgb(0 0 0 / 0.45);
+  }
+
+  /* The version badge sits by the tree: give it a label of its own. */
+  & .app-version-badge {
+    @apply bg-secondary rounded text-secondary-foreground pl-1 pt-0.5 pr-1 pb-0.5;
+  }
+
+  /* === Card customizations === */
+  & .card {
+    /* Number cards: a candy-cane frame round a cream face, with a sprig of
+       holly in the corner. */
+    &.normal-card {
+      .card-inner {
+        background-image: var(--noel-candy);
+      }
+
+      .card-inner-2 {
+        inset: var(--noel-frame);
+        width: auto;
+        height: auto;
+        border-radius: calc(var(--card-radius) - var(--noel-frame));
+        background-color: var(--noel-paper);
+        background-image: url('./textures/noel/holly.svg');
+        background-repeat: no-repeat;
+        background-size: 38% auto;
+        background-position: right 4% bottom 4%;
+      }
+
+      .card-number,
+      .card-corner-number {
+        font-family: 'Fraunces', Georgia, serif;
+        font-weight: 900;
+      }
+    }
+
+    /* Back: a present in red paper with a gold ribbon and bow. */
+    .back {
+      background-color: var(--noel-red);
+      background-image:
+        url('./textures/noel/bow.svg'),
+        linear-gradient(90deg, transparent 43%, var(--noel-gold) 43% 57%, transparent 57%),
+        linear-gradient(180deg, transparent 33%, var(--noel-gold) 33% 45%, transparent 45%),
+        radial-gradient(circle, rgb(255 255 255 / 0.3) 1.2px, transparent 1.7px);
+      background-size:
+        74% auto,
+        100% 100%,
+        100% 100%,
+        8px 8px;
+      background-repeat: no-repeat, no-repeat, no-repeat, repeat;
+      background-position:
+        center 26%,
+        center,
+        center,
+        0 0;
+      box-shadow:
+        inset 0 0 0 2px var(--noel-red-deep),
+        inset 0 0 0 3px rgb(255 255 255 / 0.25);
+    }
+
+    /* Skip-Bo wildcard: the tree, in a tinsel frame. */
+    &.skipbo-text {
+      .card-inner {
+        background-image: var(--noel-tinsel);
+      }
+
+      .card-inner-2 {
+        inset: var(--noel-frame);
+        width: auto;
+        height: auto;
+        border-radius: calc(var(--card-radius) - var(--noel-frame));
+        background-color: var(--noel-paper);
+        background-image: url('./textures/noel/tree.svg');
+        background-repeat: no-repeat;
+        background-size: 74% auto;
+        background-position: center 22%;
+      }
+
+      .card-number {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 6%;
+        color: var(--skipbo-text);
+        font-family: var(--noel-font);
+        font-weight: 700;
+        font-size: calc(var(--card-width) * 0.22);
+        line-height: 1;
+        white-space: nowrap;
+      }
+
+      .card-corner-number {
+        visibility: hidden;
+      }
+    }
+
+    &.empty-card {
+      background-color: rgb(255 250 240 / 0.08);
+      border: 2px dashed rgb(255 210 63 / 0.45);
+      color: rgb(255 250 240 / 0.6);
+      box-shadow: none;
+    }
+  }
+
+  & .placeholder {
+    border-color: rgb(255 210 63 / 0.45);
+  }
+
+  /* === Player / center area: green velvet under a fir garland === */
+  & .player-area,
+  & .center-area {
+    border-radius: 14px;
+
+    .bg-layer {
+      background-color: var(--noel-pine);
+      background-image:
+        radial-gradient(ellipse at 50% 0%, rgb(255 255 255 / 0.09), transparent 60%),
+        repeating-linear-gradient(45deg, rgb(0 0 0 / 0.07) 0 2px, transparent 2px 6px);
+      box-shadow:
+        inset 0 0 0 2px rgb(232 185 49 / 0.6),
+        inset 0 0 0 6px var(--noel-pine),
+        inset 0 0 0 7px rgb(232 185 49 / 0.3),
+        0 12px 26px rgb(0 0 0 / 0.5);
+    }
+
+    /* The garland, draped over the top edge; cards sit in front of it. */
+    &::before {
+      @apply content-[''] absolute pointer-events-none z-1;
+      left: -6px;
+      right: -6px;
+      top: -13px;
+      height: 34px;
+      background-image: url('./textures/noel/garland.svg');
+      background-size: 160px 34px;
+      background-repeat: repeat-x;
+      background-position: center 0;
+    }
+  }
+
+  /* Whoever is playing is ringed with a chain of bulbs that change colour. */
+  & .player-area.active-turn::after {
+    @apply content-[''] absolute pointer-events-none z-0;
+    inset: -9px;
+    border-radius: 20px;
+    border: 5px dotted var(--noel-gold-hi);
+    filter: drop-shadow(0 0 5px var(--noel-gold-hi));
+    animation: noel-bulbs 2.4s steps(1, end) infinite;
+    @variant motion-reduce {
+      animation: none;
+    }
+  }
+
+  /* Victory pieces: five-pointed gold, red and green stars. */
+  & .victory-burst-piece {
+    width: calc(var(--victory-burst-size) * 1.6);
+    height: calc(var(--victory-burst-size) * 1.6);
+    border-radius: 0;
+    background-color: var(--piece-color);
+    -webkit-mask-image: none;
+    mask-image: none;
+    clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+  }
+}
+
+/* === Theme-local keyframes === */
+@keyframes noel-snowfall {
+  to {
+    background-position:
+      0 360px,
+      0 240px,
+      0 150px;
+  }
+}
+
+@keyframes noel-snowfall-front {
+  to {
+    background-position:
+      0 420px,
+      130px 370px;
+  }
+}
+
+@keyframes noel-bulbs {
+  0% {
+    border-color: #ff3b3b;
+    filter: drop-shadow(0 0 5px #ff3b3b);
+  }
+  25% {
+    border-color: #ffd23f;
+    filter: drop-shadow(0 0 5px #ffd23f);
+  }
+  50% {
+    border-color: #35e86b;
+    filter: drop-shadow(0 0 5px #35e86b);
+  }
+  75% {
+    border-color: #3db8ff;
+    filter: drop-shadow(0 0 5px #3db8ff);
+  }
+}

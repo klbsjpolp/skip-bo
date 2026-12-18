@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="34" viewBox="0 0 160 34">
+  <!-- A fir garland swagged twice per tile, a bauble under each swag and a red bow where swags meet. -->
+  <g fill="none" stroke-linecap="round">
+    <path d="M0 7 Q40 25 80 7 Q120 25 160 7" stroke="#0d3a20" stroke-width="12"/>
+    <path d="M0 7 Q40 25 80 7 Q120 25 160 7" stroke="#1f6b3a" stroke-width="10" stroke-dasharray="1.6 2.4"/>
+    <path d="M0 5 Q40 22 80 5 Q120 22 160 5" stroke="#3f9a55" stroke-width="5" stroke-dasharray="1.2 3.2"/>
+    <path d="M0 9 Q40 27 80 9 Q120 27 160 9" stroke="#145530" stroke-width="5" stroke-dasharray="1.4 2.8"/>
+    <path d="M0 8 Q40 24 80 8 Q120 24 160 8" stroke="#e8b931" stroke-width="1.2" stroke-dasharray="3 5" opacity=".9"/>
+  </g>
+  <g>
+    <line x1="40" y1="18" x2="40" y2="22" stroke="#c9a24a" stroke-width="1"/>
+    <rect x="37.8" y="20.5" width="4.4" height="2.6" rx=".6" fill="#d8b45a"/>
+    <circle cx="40" cy="27.5" r="5.2" fill="#c8102e"/>
+    <ellipse cx="38.2" cy="25.8" rx="1.5" ry="1.1" fill="#fff" opacity=".7"/>
+    <line x1="120" y1="18" x2="120" y2="22" stroke="#c9a24a" stroke-width="1"/>
+    <rect x="117.8" y="20.5" width="4.4" height="2.6" rx=".6" fill="#d8b45a"/>
+    <circle cx="120" cy="27.5" r="5.2" fill="#e8b931"/>
+    <ellipse cx="118.2" cy="25.8" rx="1.5" ry="1.1" fill="#fff" opacity=".75"/>
+    <circle cx="22" cy="18" r="2.2" fill="#c8102e"/>
+    <circle cx="61" cy="18" r="2.2" fill="#2d6cdf"/>
+    <circle cx="101" cy="18" r="2.2" fill="#e8b931"/>
+    <circle cx="140" cy="18" r="2.2" fill="#c8102e"/>
+  </g>
+  <g id="bow">
+    <path d="M80 7 C72 0 66 2 68 7 C66 12 72 14 80 7 Z M80 7 C88 0 94 2 92 7 C94 12 88 14 80 7 Z" fill="#c8102e" stroke="#7d0a1c" stroke-width=".8"/>
+    <path d="M79 8 L75 17 L78 15.5 L79.5 18 Z M81 8 L85 17 L82 15.5 L80.5 18 Z" fill="#a50d26"/>
+    <circle cx="80" cy="7" r="2.4" fill="#e01a3a"/>
+  </g>
+  <use href="#bow" x="-80"/>
+  <use href="#bow" x="80"/>
+</svg>

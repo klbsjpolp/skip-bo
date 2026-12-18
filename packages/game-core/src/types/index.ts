@@ -98,6 +98,7 @@ export const themes = [
   { value: 'theme-steampunk' as const, label: 'Steampunk', icon: 'Cog', status: null },
   { value: 'theme-f1' as const, label: 'Formule 1', icon: 'Flag', status: null },
   { value: 'theme-picado' as const, label: 'Picado', icon: 'Flower2', status: 'NEW' },
+  { value: 'theme-noel' as const, label: 'Noël', icon: 'Gift', status: 'NEW' },
 ] as const;
 
 export type ThemeDetail = (typeof themes)[number];
