@@ -1,0 +1,8 @@
+# Husky owns the hooks folder, so git-lfs cannot install its own pre-push
+# hook: upload the LFS objects (visual baselines) before the refs, or the
+# remote gets pointers to files it does not have.
+command -v git-lfs >/dev/null 2>&1 || {
+  echo >&2 "git-lfs is required to push (visual baselines are LFS). Install it: brew install git-lfs"
+  exit 2
+}
+git lfs pre-push "$@"
