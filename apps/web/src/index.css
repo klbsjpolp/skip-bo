@@ -1,6 +1,6 @@
 /*
   Orchestration entrypoint. Owns only:
-    - external font imports
+    - the self-hosted font stylesheet (./styles/fonts.css)
     - the Tailwind core import
     - global style modules (./styles/*.css)
     - per-theme overrides (./themes/*.css)
@@ -11,19 +11,7 @@
   for conventions.
 */
 
-@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Quicksand:wght@400;700&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;700&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Titillium+Web:ital,wght@0,400;0,600;0,700;1,700&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Rye&family=Alfa+Slab+One&family=Outfit:wght@400;500;700&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Uncial+Antiqua&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Tilt+Neon&family=Neonderthaw&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Tiny5&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700;800;900&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT@0,9..144,700..900,100;1,9..144,800,100&display=swap');
+@import './styles/fonts.css';
 
 @import 'tailwindcss';
 

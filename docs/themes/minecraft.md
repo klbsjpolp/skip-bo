@@ -17,7 +17,7 @@
 
 - Earthy pixel palette: dark brown `#3d2e1e`, gray `#8c8c8c`, white `#e6e6e6`, neon green `#9adf5a`, cyan `#37ceff`.
 - Card front `#e5e5e5`, card back `#8c8c8c` (both overridden by textures).
-- Typography: two pixel fonts (Google Fonts, OFL). **Tiny5** for all UI text, with `font-synthesis: none` (one weight; a synthesised bold smears its pixel grid). **Press Start 2P** for card values only, at multiples of its 8px grid (16px on the phone card, 24px on desktop, 8px corners) so its pixels land on screen pixels: Tiny5's thin digits blurred at card size (9 read as 3), and Pixelify Sans, tried first, drew 2 like 8.
+- Typography: two pixel fonts (OFL, self-hosted in `src/styles/fonts.css`). **Tiny5** for all UI text, with `font-synthesis: none` (one weight; a synthesised bold smears its pixel grid). **Press Start 2P** for card values only, at multiples of its 8px grid (16px on the phone card, 24px on desktop, 8px corners) so its pixels land on screen pixels: Tiny5's thin digits blurred at card size (9 read as 3), and Pixelify Sans, tried first, drew 2 like 8.
 - Text carries the game's drop shadow: the glyph again a quarter as bright, one font pixel down and right (`0.125em` on card values, `0.1em` on the turn prompt and headings, `1px` on buttons).
 
 ## Current Features
