@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="80" height="100" viewBox="0 0 80 100">
+  <!-- A decorated tree: gold star, three tiers, tinsel, baubles and a trunk. -->
+  <rect x="34" y="82" width="12" height="11" rx="1.5" fill="#6b3d1e"/>
+  <path d="M40 14 L60 40 L50 40 L66 60 L54 60 L72 84 L8 84 L26 60 L14 60 L30 40 L20 40 Z" fill="#17663a" stroke="#0d3a20" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M40 14 L50 27 L40 40 L30 40 Z M40 40 L58 58 L46 60 L26 60 Z M40 62 L64 80 L44 84 L8 84 Z" fill="#228a4c" opacity=".55"/>
+  <g fill="none" stroke="#e8b931" stroke-width="1.6" stroke-linecap="round">
+    <path d="M27 37 Q40 45 55 35"/>
+    <path d="M21 57 Q42 67 61 54"/>
+    <path d="M15 80 Q42 90 68 76"/>
+  </g>
+  <g>
+    <circle cx="35" cy="31" r="2.8" fill="#c8102e"/>
+    <circle cx="47" cy="47" r="3" fill="#2d6cdf"/>
+    <circle cx="30" cy="51" r="3" fill="#e8b931"/>
+    <circle cx="52" cy="64" r="3.2" fill="#c8102e"/>
+    <circle cx="26" cy="70" r="3.2" fill="#ff4fd8"/>
+    <circle cx="40" cy="73" r="3.2" fill="#e8b931"/>
+    <circle cx="60" cy="78" r="3.2" fill="#2d6cdf"/>
+    <circle cx="18" cy="79" r="2.8" fill="#c8102e"/>
+  </g>
+  <g fill="#fff" opacity=".7">
+    <circle cx="34" cy="30" r=".9"/><circle cx="46" cy="46" r="1"/><circle cx="29" cy="50" r="1"/>
+    <circle cx="51" cy="63" r="1"/><circle cx="25" cy="69" r="1"/><circle cx="39" cy="72" r="1"/>
+    <circle cx="59" cy="77" r="1"/><circle cx="17" cy="78" r=".9"/>
+  </g>
+  <path d="M40 1 L43.2 9.2 L52 9.6 L45.1 15 L47.6 23.4 L40 18.6 L32.4 23.4 L34.9 15 L28 9.6 L36.8 9.2 Z" fill="#ffd23f" stroke="#b8860b" stroke-width="1" stroke-linejoin="round"/>
+</svg>

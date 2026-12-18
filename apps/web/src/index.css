@@ -22,6 +22,7 @@
 @import url('https://fonts.googleapis.com/css2?family=Tilt+Neon&family=Neonderthaw&display=swap');
 @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Tiny5&display=swap');
 @import url('https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700;800;900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&display=swap');
 @import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT@0,9..144,700..900,100;1,9..144,800,100&display=swap');
 
 @import 'tailwindcss';
@@ -45,6 +46,7 @@
 @import './themes/midnight.css';
 @import './themes/minecraft.css';
 @import './themes/neon.css';
+@import './themes/noel.css';
 @import './themes/nordic.css';
 @import './themes/origami.css';
 @import './themes/picado.css';

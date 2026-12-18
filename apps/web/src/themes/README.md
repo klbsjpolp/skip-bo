@@ -418,6 +418,7 @@ Each theme can declare additional tokens that are only read inside its own block
 | `--steampunk-*`   | `steampunk.css`   | brass/copper accent stops                                               |
 | `--neon-*`        | `neon.css`        | gas colours, rivets, tube and pictogram                                 |
 | `--retro-*`       | `retro.css`       | grout, print outline, aluminium trim, font and per-value tile art       |
+| `--noel-*`        | `noel.css`        | night, pine, holly red and gold, candy-cane frame, tinsel, display font |
 
 ## 7. Adding a new theme — checklist
 
