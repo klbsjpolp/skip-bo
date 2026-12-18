@@ -24,7 +24,9 @@ pnpm lint        # format:check, then ESLint across all packages (max-warnings 0
 pnpm typecheck   # tsc --noEmit across all packages
 pnpm test        # Vitest unit tests across all packages
 pnpm test:e2e    # Playwright E2E tests
-pnpm test:visual # Visual regression tests (chromium-desktop)
+pnpm test:visual # Visual regression tests (Linux only; skipped on macOS)
+pnpm test:visual:docker        # same, in the Playwright Linux image (from a Mac)
+pnpm test:visual:update:docker # regenerate the Linux baselines from a Mac
 ```
 
 To develop online multiplayer locally, run `pnpm dev` here **and** run the relay
