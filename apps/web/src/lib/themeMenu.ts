@@ -1,4 +1,5 @@
-import type { Theme, ThemeStatus } from '@skipbo/game-core';
+import type { Theme, ThemeDetail, ThemeStatus } from '@skipbo/game-core';
+import { themes } from '@skipbo/game-core';
 
 /**
  * Themes listed at the top level of the picker; every other theme sits in the
@@ -31,4 +32,21 @@ export function splitThemesForMenu<T extends { value: Theme; status: ThemeStatus
     (FEATURED_THEMES.has(theme.value) || theme.status === 'NEW' ? featured : others).push(theme);
   }
   return { featured, others };
+}
+
+/** The app's default theme, as `Root.tsx` passes it to `ThemeProvider`. */
+const DEFAULT_THEME: Theme = 'theme-rummy';
+
+/**
+ * The registry entry the picker shows as active. An unknown or unset theme falls
+ * back to the default theme, not to the registry's first entry: the registry's
+ * order is only the picker's display order.
+ */
+export function resolveActiveTheme(theme: string | undefined): ThemeDetail {
+  let fallback: ThemeDetail = themes[0];
+  for (const detail of themes) {
+    if (detail.value === theme) return detail;
+    if (detail.value === DEFAULT_THEME) fallback = detail;
+  }
+  return fallback;
 }
