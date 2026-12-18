@@ -23,8 +23,9 @@
 docs/runbooks/TOFU_BACKEND_CONFIG_HCL.hcl
 .claude/worktrees
 
-# Visual baselines generated on non-macOS machines (committed baselines are -darwin; CI runs macOS)
-apps/web/tests/ui/**/*-linux.png
+# Visual baselines are Linux-only (rendered in the Playwright Docker image; see
+# scripts/playwright-docker.sh). Never commit a macOS or Windows rendering.
+apps/web/tests/ui/**/*-darwin.png
 apps/web/tests/ui/**/*-win32.png
 
 # OpenWolf local tooling / state (not shared via git)

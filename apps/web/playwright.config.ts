@@ -3,16 +3,33 @@ import { defineConfig, devices } from '@playwright/test';
 const port = 4173;
 const baseURL = `http://127.0.0.1:${port}`;
 
+// Visual baselines are rendered on Linux only (`*-linux.png`): CI and the
+// update workflow run inside the official Playwright image, and Linux cloud
+// sessions run natively. Elsewhere (macOS, Windows) font rasterisation differs
+// too much to compare, so screenshot assertions are skipped and the rest of
+// each test still runs. To check or refresh baselines from a Mac, use
+// `pnpm test:visual:docker` / `pnpm test:visual:update:docker`.
+const ignoreSnapshots = process.platform !== 'linux';
+if (ignoreSnapshots && !process.env.PLAYWRIGHT_QUIET_SNAPSHOTS) {
+  process.env.PLAYWRIGHT_QUIET_SNAPSHOTS = '1'; // workers re-load this file
+  console.warn(
+    `[playwright] Screenshot assertions skipped on ${process.platform}: baselines are Linux-only. ` +
+      'Run `pnpm test:visual:docker` to check them.',
+  );
+}
+
 export default defineConfig({
   testDir: './tests/ui',
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,
   reporter: [['list'], ['html', { open: 'never', outputFolder: 'playwright-report' }]],
+  ignoreSnapshots,
   expect: {
-    // Allow up to ~1.5% pixel drift in visual baselines to absorb cross-machine
-    // font/antialiasing differences between local macOS and the CI macOS runner.
-    // Real theme regressions are typically several percent and still fail.
+    // Allow up to ~1.5% pixel drift to absorb the small antialiasing and
+    // fallback-font differences between the Playwright Docker image and a
+    // Linux cloud VM running Chromium natively. Real theme regressions are
+    // typically several percent and still fail.
     toHaveScreenshot: { maxDiffPixelRatio: 0.015 },
   },
   use: {
