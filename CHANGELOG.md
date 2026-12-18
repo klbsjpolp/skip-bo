@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [3.7.0](https://github.com/klbsjpolp/skip-bo/compare/v3.6.0...v3.7.0) (2026-12-18)
+
+### Features
+
+* **themes:** add a Christmas theme, Noël ([214ebd5](https://github.com/klbsjpolp/skip-bo/commit/214ebd5a8d6a1737384f6b6d6108a528e2ff6805))
+* **web:** self-host theme fonts instead of Google Fonts ([ebbc654](https://github.com/klbsjpolp/skip-bo/commit/ebbc654f16158006b4634e90ca9be2f62d069ab4))
+
 ## [3.6.0](https://github.com/klbsjpolp/skip-bo/compare/v3.5.0...v3.6.0) (2026-12-15)
 
 ### Features
