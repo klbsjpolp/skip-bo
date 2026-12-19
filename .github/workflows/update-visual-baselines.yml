@@ -62,6 +62,9 @@ jobs:
         id: commit
         shell: bash
         run: |
+          # The container runs as root on a checkout it does not own, and
+          # actions/checkout drops its safe.directory entry after its step.
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           # Baselines are Linux-only: drop any macOS/Windows rendering still tracked.
