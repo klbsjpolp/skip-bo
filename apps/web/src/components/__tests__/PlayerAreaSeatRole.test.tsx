@@ -75,7 +75,7 @@ const stockTopOf = (testId: string): Element => {
   return cards[cards.length - 1];
 };
 
-const renderSeat = (gameState: GameState, playerIndex: number, handlers = createHandlers()) => {
+const renderSeat = (gameState: GameState, playerIndex: number, handlers = createHandlers(), isWinner = false) => {
   render(
     <CardAnimationProvider>
       <DragProvider>
@@ -83,7 +83,7 @@ const renderSeat = (gameState: GameState, playerIndex: number, handlers = create
           player={gameState.players[playerIndex]}
           playerIndex={playerIndex}
           isCurrentPlayer={playerIndex === gameState.currentPlayerIndex}
-          isWinner={false}
+          isWinner={isWinner}
           gameState={gameState}
           selectCard={handlers.selectCard}
           playCard={handlers.playCard}
@@ -121,6 +121,14 @@ describe('PlayerArea seat role', () => {
     const area = screen.getByTestId('opponent-player-area');
     expect(area.getAttribute('aria-label')).toBe("Zone de l'adversaire");
     expect(area.getAttribute('data-seat-role')).toBe('opponent');
+  });
+
+  it('marks the winning seat as the winner', () => {
+    renderSeat(createGameState(createPlayer({ isAI: true })), 0, createHandlers(), true);
+
+    const area = screen.getByTestId('local-player-area');
+    expect(area.classList.contains('winner')).toBe(true);
+    expect(area.getAttribute('data-player-state')).toBe('winner');
   });
 
   it('selects the local stock top when the local seat presses it on its turn', () => {
