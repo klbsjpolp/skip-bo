@@ -2,6 +2,8 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [3.8.1](https://github.com/klbsjpolp/skip-bo/compare/v3.8.0...v3.8.1) (2026-12-19)
+
 ## [3.8.0](https://github.com/klbsjpolp/skip-bo/compare/v3.7.0...v3.8.0) (2026-12-18)
 
 ### Features
