@@ -70,7 +70,7 @@ jobs:
           # Baselines are Linux-only: drop any macOS/Windows rendering still tracked.
           git ls-files 'apps/web/tests/ui/*-snapshots/*-darwin.png' 'apps/web/tests/ui/*-snapshots/*-win32.png' \
             | xargs -r git rm -q --
-          git add -A 'apps/web/tests/ui/*-snapshots'
+          git add -A 'apps/web/tests/ui/*-snapshots/*'
           if git diff --cached --quiet; then
             echo "Baselines already up to date."
             echo "pushed=false" >> "$GITHUB_OUTPUT"
