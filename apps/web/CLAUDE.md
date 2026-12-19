@@ -151,8 +151,8 @@ seat order unless `shuffleSeats: true` — so tests know the host plays first.
 
 `LocalGameBoard` (1 to 3 AIs) and `OnlineGameBoard` (2 to 4 players) keep the
 heads-up `GameBoard` for two seats and switch to `MultiSeatBoard` beyond. Seat
-order, names (`IA 1`, `IA 2`, `IA 3` locally; the view's names online) and the
-hand-fold rule are pure helpers in `src/game/seatLayout.ts`; status text that
+order and names (`IA 1`, `IA 2`, `IA 3` locally; the view's names online) are
+pure helpers in `src/game/seatLayout.ts`; status text that
 speaks of "the AI" names the seat through `renderBoardMessage`.
 
 - Each remote seat is a `SeatSummary`: a `.player-area.seat-summary` with the
@@ -163,8 +163,7 @@ speaks of "the AI" names the seat through `renderBoardMessage`.
   flight `startScale` / `endScale`. Keep the zoom one custom property.
 - Draws are not portaled into a seat summary's hand (it is zoomed); see the
   `portalTarget` selector in `AnimatedCard`.
-- On phones the local seat is sticky at the bottom, and its hand can be folded
-  while another seat plays (`isLocalHandFolded`), never on the local turn.
+- On phones the local seat is sticky at the bottom.
 - Fixtures: `ready-human-3p`, `ai-turn-4p`, `victory-ai-4p`; E2E:
   `tests/ui/multi-seat.spec.ts`.
 
