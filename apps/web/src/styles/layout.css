@@ -213,16 +213,4 @@
   .multi-seat-board .local-seat {
     @apply max-sm:sticky max-sm:bottom-0 max-sm:z-30;
   }
-
-  /* Folded hand (phones, while another seat plays): the stock and the
-     discard piles share one row instead of wrapping under the hand. */
-  .player-area.hand-folded .discard-piles {
-    @apply max-sm:w-auto max-sm:mt-0;
-  }
-
-  /* The folded hand stays mounted (draw flights measure its slots) but takes
-     no room and is not shown. */
-  .hand-section-folded {
-    @apply pointer-events-none invisible absolute;
-  }
 }

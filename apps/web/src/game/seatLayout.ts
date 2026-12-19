@@ -45,11 +45,3 @@ export const getSeatState = (gameState: GameState, index: number): SeatState => 
   if (gameState.winnerIndex === null && gameState.currentPlayerIndex === index) return 'active';
   return 'idle';
 };
-
-/**
- * Whether the local hand is folded away. Folding is a phone-only space saver
- * the player asks for; it never hides the hand on the local player's own turn
- * (the start-of-turn draw flies into it, and it is what they play from).
- */
-export const isLocalHandFolded = (foldRequested: boolean, gameState: GameState): boolean =>
-  foldRequested && gameState.currentPlayerIndex !== LOCAL_PLAYER_INDEX && !gameState.gameIsOver;

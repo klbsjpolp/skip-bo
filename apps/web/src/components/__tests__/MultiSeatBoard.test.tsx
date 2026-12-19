@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { describe, expect, test, vi } from 'vitest';
 
 import { canPlayCard, type GameState } from '@skipbo/game-core';
@@ -80,32 +80,11 @@ describe('LocalGameBoard on tables of 3 and 4', () => {
     const winner = screen.getAllByTestId('seat-summary').find((seat) => seat.dataset.playerState === 'winner');
     expect(winner?.getAttribute('data-player-index')).toBe('3');
     expect(screen.getByTestId('game-message').textContent).toBe('La partie est gagnée par IA 3 !');
-    expect(screen.queryByTestId('local-hand-fold-toggle')).toBeNull();
   });
 
-  test('folds only the local hand while another seat plays', () => {
-    const { container } = renderBoard(getUiFixture('ai-turn-4p'));
-    const localArea = screen.getByTestId('local-player-area');
-    expect(localArea.querySelector('.hand-area')).toBeTruthy();
-
-    fireEvent.click(screen.getByTestId('local-hand-fold-toggle'));
-
-    // Still mounted, so online draw flights can measure its slots, but hidden.
-    const foldedHand = localArea.querySelector('.hand-section-folded');
-    expect(foldedHand?.querySelector('.hand-area')).toBeTruthy();
-    expect(foldedHand?.getAttribute('aria-hidden')).toBe('true');
-    expect(localArea.classList.contains('hand-folded')).toBe(true);
-    // Public piles stay: the local stock and discards, and every remote seat.
-    expect(localArea.querySelectorAll('.discard-pile-stack')).toHaveLength(4);
-    expect(localArea.querySelector('.stock-pile')).toBeTruthy();
-    expect(container.querySelectorAll('.seat-summary .hand-area')).toHaveLength(3);
-    expect(screen.getByTestId('local-hand-fold-toggle').getAttribute('aria-pressed')).toBe('true');
-  });
-
-  test('offers no fold on the local turn', () => {
+  test('summarizes the remote seats on the local turn', () => {
     renderBoard(getUiFixture('ready-human-3p'));
 
-    expect(screen.queryByTestId('local-hand-fold-toggle')).toBeNull();
     expect(screen.getAllByTestId('seat-summary')).toHaveLength(2);
   });
 });
