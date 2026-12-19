@@ -2,14 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { initialGameState, type GameState, type Player } from '@skipbo/game-core';
 
-import {
-  countHandCards,
-  getRemoteSeatIndices,
-  getSeatName,
-  getSeatState,
-  isLocalHandFolded,
-  isMultiSeatTable,
-} from '@/game/seatLayout';
+import { countHandCards, getRemoteSeatIndices, getSeatName, getSeatState, isMultiSeatTable } from '@/game/seatLayout';
 
 const player = (overrides: Partial<Player> = {}): Player => ({
   isAI: true,
@@ -92,19 +85,5 @@ describe('getSeatState', () => {
   it('marks the winner and nobody as active once the game is won', () => {
     const state = stateFor(3, { currentPlayerIndex: 1, winnerIndex: 2, gameIsOver: true });
     expect([0, 1, 2].map((index) => getSeatState(state, index))).toEqual(['idle', 'idle', 'winner']);
-  });
-});
-
-describe('isLocalHandFolded', () => {
-  it('folds the hand only when asked, while another seat plays', () => {
-    expect(isLocalHandFolded(true, stateFor(3, { currentPlayerIndex: 1 }))).toBe(true);
-    expect(isLocalHandFolded(false, stateFor(3, { currentPlayerIndex: 1 }))).toBe(false);
-  });
-
-  it('never hides the hand on the local turn or once the game is over', () => {
-    expect(isLocalHandFolded(true, stateFor(3, { currentPlayerIndex: 0 }))).toBe(false);
-    expect(isLocalHandFolded(true, stateFor(3, { currentPlayerIndex: 2, gameIsOver: true, winnerIndex: 2 }))).toBe(
-      false,
-    );
   });
 });

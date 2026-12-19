@@ -19,11 +19,6 @@ export interface PlayerAreaProps {
   playCard: (buildPileIndex: number) => Promise<MoveResult>;
   discardCard: (discardPileIndex: number) => Promise<MoveResult>;
   clearSelection: () => void;
-  /**
-   * Leaves the hand out (a phone folding the local hand while another seat
-   * plays, `isLocalHandFolded`): the public piles stay, on one row.
-   */
-  handFolded?: boolean;
 }
 
 export function PlayerArea({
@@ -36,7 +31,6 @@ export function PlayerArea({
   playCard,
   discardCard,
   clearSelection,
-  handFolded = false,
 }: PlayerAreaProps) {
   // Seat role and player kind are different questions, and reading one off the
   // other is what announced a human opponent as the AI player. Position says
@@ -47,12 +41,7 @@ export function PlayerArea({
 
   return (
     <div
-      className={cn(
-        'player-area ring-3',
-        isCurrentPlayer && 'active-turn',
-        isWinner && 'winner',
-        handFolded && 'hand-folded',
-      )}
+      className={cn('player-area ring-3', isCurrentPlayer && 'active-turn', isWinner && 'winner')}
       data-seat-role={isLocalSeat ? 'local' : 'opponent'}
       data-player-index={playerIndex}
       data-player-state={isWinner ? 'winner' : isCurrentPlayer ? 'active' : 'idle'}
@@ -82,7 +71,6 @@ export function PlayerArea({
           playCard={playCard}
           discardCard={discardCard}
           clearSelection={clearSelection}
-          folded={handFolded}
         />
         <div className="grow"></div>
         <DiscardPiles
