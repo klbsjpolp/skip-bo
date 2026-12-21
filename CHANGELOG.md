@@ -2,6 +2,25 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [3.8.4](https://github.com/klbsjpolp/skip-bo/compare/v3.8.3...v3.8.4) (2026-12-21)
+
+### Bug Fixes
+
+* **lobby:** list reserved seats that are not connected ([53e913d](https://github.com/klbsjpolp/skip-bo/commit/53e913dd84e01602ac9cb5235afc091fc98164dd))
+* **online:** a guest stays connected while the host is away ([6eb632a](https://github.com/klbsjpolp/skip-bo/commit/6eb632a51185cdb0ce1ee0e06f36a681d97040c1))
+* **online:** address review of the reconnect changes ([8cf8c6e](https://github.com/klbsjpolp/skip-bo/commit/8cf8c6e733fea7b80066dd3662c76f207047f10b))
+* **online:** address second review of the reconnect changes ([a12527e](https://github.com/klbsjpolp/skip-bo/commit/a12527ef22abf14f7415fc9fb0a7feced80e90b4))
+* **online:** address the CodeRabbit review of the tab claim ([af6982d](https://github.com/klbsjpolp/skip-bo/commit/af6982d10a39c72eaeaf10042a1b0ab36e4d25bd))
+* **online:** detect dead sockets and never keep an unsent move ([311706d](https://github.com/klbsjpolp/skip-bo/commit/311706d9d8659887be3e286cb7fd4b7e6e3bc25e))
+* **online:** give the seat back when leaving for another game ([1e46075](https://github.com/klbsjpolp/skip-bo/commit/1e46075f496d263ebd9eccb8399c7413aedd745a))
+* **online:** leave the stored session when starting a local game ([e1da275](https://github.com/klbsjpolp/skip-bo/commit/e1da275bc8effa32d8278af00e80e53cdbd6fc38))
+* **online:** let one tab play a seat at a time ([e855e6f](https://github.com/klbsjpolp/skip-bo/commit/e855e6fc4081528ac11d9433eed285656c650dee))
+* **online:** never keep two sockets open for one session ([811e856](https://github.com/klbsjpolp/skip-bo/commit/811e85670b31deb99fb786799b1ca97409ee4e55))
+* **online:** probe the socket on network and bfcache events too ([b1c3e02](https://github.com/klbsjpolp/skip-bo/commit/b1c3e027a70470d82d5b3deb1955176ba9382848))
+* **online:** resume the stored seat instead of joining twice ([590171f](https://github.com/klbsjpolp/skip-bo/commit/590171fb0704c59e1b637713e824b90dc1575338))
+* **online:** send endGame once on replay; report unsent moves ([06f7ddf](https://github.com/klbsjpolp/skip-bo/commit/06f7ddfc28a7af8a9658e5de5feb8f2d890d54f6))
+* **online:** show a seat's disconnection beside its name ([4aee5ea](https://github.com/klbsjpolp/skip-bo/commit/4aee5ea25d6e66fe645d826f32ce7a5788841b64))
+
 ## [3.8.3](https://github.com/klbsjpolp/skip-bo/compare/v3.8.2...v3.8.3) (2026-12-20)
 
 ## [3.8.2](https://github.com/klbsjpolp/skip-bo/compare/v3.8.1...v3.8.2) (2026-12-19)
