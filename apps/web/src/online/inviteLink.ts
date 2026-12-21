@@ -129,16 +129,32 @@ export interface InviteBootPlan<Session extends { roomCode: string }> {
 }
 
 /**
- * What to do with an invite link at boot. Joining the room a player already
- * holds a seat in would reserve them a second seat, so a link to the stored
- * session's room resumes that session instead. Any other link is confirmed in
- * the invite dialog, next to the resume banner for the stored session.
+ * The stored session to re-enter when the player asks to join `roomCode`, or
+ * `null` when they hold no seat there. Joining a room this device already sits
+ * in would reserve it a second seat: the first one stays reserved but never
+ * connects again (a ghost seat), the lobby hides it and the room fills up.
+ */
+export const resumableSessionFor = <Session extends { roomCode: string }>(
+  roomCode: string,
+  storedSession: Session | null,
+): Session | null =>
+  storedSession && normalizeRoomCode(storedSession.roomCode) === normalizeRoomCode(roomCode) ? storedSession : null;
+
+/**
+ * What to do with the stored session and an invite link at boot.
+ *
+ * Without a link, the stored session is resumed straight away: a player who
+ * comes back to the app (an iOS tab reload, a chunk-load recovery, an update
+ * applied mid-game) never chose to leave the room, and « Nouvelle partie »
+ * stays one tap away. A link to the stored session's room resumes it too —
+ * joining would reserve a second seat. Any other link is confirmed in the
+ * invite dialog, next to the resume banner for the stored session.
  */
 export const planInviteBoot = <Session extends { roomCode: string }>(
   invite: JoinInvite | null,
   storedSession: Session | null,
 ): InviteBootPlan<Session> => {
-  if (invite?.status === 'valid' && storedSession && normalizeRoomCode(storedSession.roomCode) === invite.roomCode) {
+  if (invite === null || (invite.status === 'valid' && resumableSessionFor(invite.roomCode, storedSession))) {
     return { invite: null, resumeSession: storedSession, pendingResumeSession: null };
   }
 

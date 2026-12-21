@@ -33,7 +33,8 @@ const writeLastReloadAt = (at: number) => {
 
 let installed = false;
 
-export const handleChunkLoadFailure = (error: unknown): void => {
+// Returns whether a recovery reload is under way.
+export const handleChunkLoadFailure = (error: unknown): boolean => {
   const at = Date.now();
 
   // Loop guard: a second failure right after our recovery reload means the
@@ -41,13 +42,22 @@ export const handleChunkLoadFailure = (error: unknown): void => {
   // wedged). Capture it so it's visible in telemetry rather than reload-looping.
   if (at - readLastReloadAt() < CHUNK_RELOAD_LOOP_GUARD_MS) {
     Sentry.captureException(error, { tags: { chunkLoadRecovery: 'loop-guard-tripped' } });
-    return;
+    return false;
   }
 
   Sentry.addBreadcrumb({ category: 'pwa', message: 'chunk-load-recovery:reload', level: 'warning' });
   writeLastReloadAt(at);
   globalThis.location.reload();
+  return true;
 };
+
+// Vite's preload wrapper resolves a dynamic import with `undefined` once
+// `vite:preloadError` is default-prevented. Handed to `React.lazy`, that crashed
+// the app in the instant before the recovery reload (`e._result.default`, seen
+// on a guest right after joining a room). This keeps the lazy component
+// suspended instead, until the reload replaces the page.
+export const awaitRecoveryReload = <Module>(module: Module | undefined): Promise<Module> =>
+  module === undefined ? new Promise<Module>(() => undefined) : Promise.resolve(module);
 
 export const installChunkLoadRecovery = (): void => {
   if (installed || typeof window === 'undefined') {
@@ -58,9 +68,11 @@ export const installChunkLoadRecovery = (): void => {
   // Vite dispatches `vite:preloadError` on window when a dynamically imported
   // module (here: the lazily loaded OnlineGameScreen chunk) fails to load.
   // preventDefault() stops Vite from rethrowing so we own the recovery instead
-  // of the error propagating past Suspense and crashing the app.
+  // of the error propagating past Suspense and crashing the app. When the loop
+  // guard refuses to reload, the error is left to propagate.
   window.addEventListener('vite:preloadError', (event) => {
-    event.preventDefault();
-    handleChunkLoadFailure(event.payload);
+    if (handleChunkLoadFailure(event.payload)) {
+      event.preventDefault();
+    }
   });
 };

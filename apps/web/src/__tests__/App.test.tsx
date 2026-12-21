@@ -473,6 +473,33 @@ describe('App invite links', () => {
     expect(window.location.search).toBe('');
   });
 
+  it('resumes the stored session at boot without asking', async () => {
+    storedSession = { ...session, roomCode: 'KMP' };
+    render(<App />);
+
+    await waitFor(() => {
+      expect(lastOnlineScreenProps().session).toBe(storedSession);
+    });
+    expect(joinOnlineRoomMock).not.toHaveBeenCalled();
+  });
+
+  it('re-enters the stored seat instead of reserving a second one when its code is typed again', async () => {
+    // A link to another room keeps the stored session on the banner, so the
+    // player can still type the stored room's code by hand.
+    storedSession = { ...session, roomCode: 'KMP' };
+    window.history.replaceState(null, '', '/?join=ABC');
+    render(<App />);
+
+    await act(async () => {
+      await lastShellProps().onJoinOnlineGame('kmp');
+    });
+
+    expect(joinOnlineRoomMock).not.toHaveBeenCalled();
+    await waitFor(() => {
+      expect(lastOnlineScreenProps().session).toBe(storedSession);
+    });
+  });
+
   it('resumes the stored session when the link targets its room', async () => {
     storedSession = { ...session, roomCode: 'KMP' };
     window.history.replaceState(null, '', '/?join=KMP');

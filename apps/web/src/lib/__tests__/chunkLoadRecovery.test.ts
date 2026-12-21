@@ -106,4 +106,29 @@ describe('chunkLoadRecovery', () => {
     const preloadRegistrations = addEventListenerSpy.mock.calls.filter(([type]) => type === 'vite:preloadError');
     expect(preloadRegistrations).toHaveLength(1);
   });
+
+  it('leaves the error to propagate when the loop guard refuses to reload', async () => {
+    const { installChunkLoadRecovery, CHUNK_RELOAD_TIMESTAMP_KEY } = await loadModule();
+    installChunkLoadRecovery();
+    window.sessionStorage.setItem(CHUNK_RELOAD_TIMESTAMP_KEY, String(Date.now()));
+
+    const event = dispatchPreloadError(new Error('Importing a module script failed.'));
+
+    expect(event.defaultPrevented).toBe(false);
+    expect(reloadMock).not.toHaveBeenCalled();
+  });
+
+  it('keeps a lazy import suspended while the recovery reload replaces the page', async () => {
+    const { awaitRecoveryReload } = await loadModule();
+    const module = { default: () => null };
+
+    await expect(awaitRecoveryReload(module)).resolves.toBe(module);
+
+    let settled = false;
+    void awaitRecoveryReload(undefined).then(() => {
+      settled = true;
+    });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(settled).toBe(false);
+  });
 });
