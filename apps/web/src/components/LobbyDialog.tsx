@@ -280,6 +280,10 @@ const REMOVAL_MESSAGES = {
     title: 'Partie introuvable',
     body: "Impossible de reprendre votre place : la salle n'existe plus ou votre place a été libérée.",
   },
+  'other-tab': {
+    title: 'Partie ouverte ailleurs',
+    body: 'Cette partie se joue maintenant dans un autre onglet ou une autre fenêtre. Continuez-la là-bas.',
+  },
 } as const satisfies Record<LobbyRemovalReason, { title: string; body: string }>;
 
 export function LobbyRemovedDialog({

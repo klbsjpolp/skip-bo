@@ -13,6 +13,7 @@ import { LocalGameBoard } from '@/components/LocalGameBoard';
 import { BoardKeyboardProvider } from '@/contexts/BoardKeyboardContext';
 import { isSafeToApplyLocalUpdate } from '@/lib/localUpdateGate';
 import { awaitRecoveryReload } from '@/lib/chunkLoadRecovery';
+import { isClaimedElsewhere } from '@/state/sessionClaim';
 import { logRealtime, roomRefOf } from '@/monitoring/realtimeLog';
 import { applyPendingUpdateBeforeOnlineStart } from '@/lib/onlineUpdateGate';
 import { canPlayCard } from '@skipbo/game-core';
@@ -186,7 +187,14 @@ function LocalGameScreen({
 function LiveApp() {
   // An invite link (`?join=<code>`) to the room this device already sits in
   // resumes that session; any other one is confirmed in JoinInviteDialog.
-  const [bootPlan] = useState(() => planInviteBoot(parseJoinInvite(window.location.search), loadOnlineSession()));
+  const [bootPlan] = useState(() => {
+    const storedSession = loadOnlineSession();
+    return planInviteBoot(
+      parseJoinInvite(window.location.search),
+      storedSession,
+      storedSession !== null && isClaimedElsewhere(storedSession.seatToken),
+    );
+  });
   const [currentGameType, setCurrentGameType] = useState<GameType>(
     bootPlan.resumeSession ? 'online-human' : 'local-ai',
   );
@@ -231,8 +239,7 @@ function LiveApp() {
     if (onlineSession || pendingResumeSession) {
       // Tell the relay too: a seat only forgotten here stays reserved, and in
       // the lobby or mid-game the others would wait on it.
-      releaseSeatRef.current?.();
-      leaveOnlineSession();
+      releaseSeatAndLeave();
     }
 
     // A required hard update was deferred while in local mode — apply it now and
@@ -260,7 +267,7 @@ function LiveApp() {
   ) => {
     // Moving to another room leaves this one for good; « Revanche » leaves a
     // finished room, which holds nothing for the others to wait on.
-    if (shouldReleaseSeat(onlineSession, session, viaRematch)) {
+    if (shouldReleaseSeat(onlineSession, session, viaRematch) && !isClaimedElsewhere(onlineSession!.seatToken)) {
       releaseSeatRef.current?.();
     }
     saveOnlineSession(session);
@@ -355,13 +362,25 @@ function LiveApp() {
   }, [onlineSession]);
 
   const leaveOnlineSession = () => {
-    // Only the seat this tab is leaving: another tab may have stored its own.
+    // Only the seat this tab is leaving: another tab may have stored its own,
+    // or be playing this very seat now, which must keep it.
     const leftSession = onlineSession ?? pendingResumeSession;
-    clearOnlineSession(leftSession ?? undefined);
+    if (!leftSession || !isClaimedElsewhere(leftSession.seatToken)) {
+      clearOnlineSession(leftSession ?? undefined);
+    }
     setPendingResumeSession(null);
     setRematchContext(null);
     setOnlineSession(null);
     setCurrentGameType('local-ai');
+  };
+
+  // Leaving for good: the relay is told too, unless another tab plays the seat.
+  const releaseSeatAndLeave = () => {
+    const leftSession = onlineSession ?? pendingResumeSession;
+    if (!leftSession || !isClaimedElsewhere(leftSession.seatToken)) {
+      releaseSeatRef.current?.();
+    }
+    leaveOnlineSession();
   };
 
   const resumeOnlineSession = () => {

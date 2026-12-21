@@ -503,6 +503,26 @@ describe('App invite links', () => {
     });
   });
 
+  it('offers, rather than resumes, a seat another tab is playing, and leaves it to that tab', async () => {
+    storedSession = { ...session, roomCode: 'KMP' };
+    window.localStorage.setItem(
+      'skipbo_online_session_claim',
+      JSON.stringify({ at: Date.now(), seatToken: storedSession.seatToken, tabId: 'other-tab' }),
+    );
+    try {
+      render(<App />);
+      expect(onlineScreenCalls).toHaveLength(0);
+
+      // « Nouvelle partie » here must not take the seat from the other tab.
+      act(() => {
+        lastShellProps().onStartLocalGame();
+      });
+      expect(clearOnlineSessionMock).not.toHaveBeenCalled();
+    } finally {
+      window.localStorage.clear();
+    }
+  });
+
   it('leaves the stored online session when a local game is started', async () => {
     storedSession = { ...session, roomCode: 'KMP' };
     render(<App />);

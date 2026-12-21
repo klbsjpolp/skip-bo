@@ -6,6 +6,7 @@ import type { CreateRoomResponse, LobbySeatInfo, RoomSummary, ServerMessage } fr
 import { serializeClientGameView, type ClientGameView } from '@skipbo/skipbo-runtime';
 
 import { END_GAME_STATS_GRACE_MS, inferOpponentTransition, useOnlineSkipBoGame } from '@/hooks/useOnlineSkipBoGame';
+import { SESSION_CLAIM_KEY } from '@/state/sessionClaim';
 import { WEBSOCKET_PING_INTERVAL_MS } from '@/config/timing';
 import {
   CONNECTION_LOST_MESSAGE,
@@ -1639,6 +1640,43 @@ describe('useOnlineSkipBoGame', () => {
       await Promise.resolve();
     });
     expect(nextResyncs()).toBe(1);
+  });
+
+  it('steps aside for good when another tab takes the seat', async () => {
+    const session = createSession();
+    const { baseState } = createFastPlayStates();
+    const { result } = renderHook(() => useOnlineSkipBoGame(session));
+    const socket = await connectGuestWithView(createOnlineView(baseState, 1));
+
+    window.localStorage.setItem(
+      SESSION_CLAIM_KEY,
+      JSON.stringify({ at: Date.now(), seatToken: session.seatToken, tabId: 'other-tab' }),
+    );
+    act(() => {
+      window.dispatchEvent(new StorageEvent('storage', { key: SESSION_CLAIM_KEY }));
+    });
+
+    expect(socket.readyState).toBe(MockWebSocket.CLOSED);
+    expect(result.current.lobbyRemovalReason).toBe('other-tab');
+    expect(result.current.connectionStatus).toBe('disconnected');
+    const instances = MockWebSocket.instances.length;
+    await act(async () => {
+      vi.advanceTimersByTime(60_000);
+    });
+    // It does not take the seat back.
+    expect(MockWebSocket.instances).toHaveLength(instances);
+    window.localStorage.clear();
+  });
+
+  it('claims the seat while it plays it and gives the claim up on unmount', async () => {
+    const session = createSession();
+    const { unmount } = renderHook(() => useOnlineSkipBoGame(session));
+    const claim = () =>
+      JSON.parse(window.localStorage.getItem(SESSION_CLAIM_KEY) ?? 'null') as { seatToken?: string } | null;
+    expect(claim()?.seatToken).toBe(session.seatToken);
+
+    unmount();
+    expect(claim()).toBeNull();
   });
 
   it('drops an unconfirmed guest move from the board as soon as it reconnects', async () => {
