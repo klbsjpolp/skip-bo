@@ -140,6 +140,16 @@ describe('planInviteBoot', () => {
     expect(planInviteBoot(null, null)).toEqual({ invite: null, resumeSession: null, pendingResumeSession: null });
   });
 
+  it('only offers a seat another tab is playing, even through its own link', () => {
+    expect(planInviteBoot(null, stored, true)).toEqual({
+      invite: null,
+      resumeSession: null,
+      pendingResumeSession: stored,
+    });
+    const invite = { status: 'valid' as const, roomCode: 'KMP' };
+    expect(planInviteBoot(invite, stored, true)).toEqual({ invite, resumeSession: null, pendingResumeSession: stored });
+  });
+
   it('resumes the stored session when the link targets its room', () => {
     expect(planInviteBoot({ status: 'valid', roomCode: 'KMP' }, stored)).toEqual({
       invite: null,

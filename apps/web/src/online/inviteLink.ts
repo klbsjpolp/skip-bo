@@ -148,12 +148,19 @@ export const resumableSessionFor = <Session extends { roomCode: string }>(
  * applied mid-game) never chose to leave the room, and « Nouvelle partie »
  * stays one tap away. A link to the stored session's room resumes it too —
  * joining would reserve a second seat. Any other link is confirmed in the
- * invite dialog, next to the resume banner for the stored session.
+ * invite dialog, next to the resume banner for the stored session. A seat
+ * another tab is playing is only offered (see `state/sessionClaim.ts`).
  */
 export const planInviteBoot = <Session extends { roomCode: string }>(
   invite: JoinInvite | null,
   storedSession: Session | null,
+  claimedElsewhere = false,
 ): InviteBootPlan<Session> => {
+  // Another tab is playing the seat: resuming here would take it from that
+  // tab, which takes it back. Offer it instead.
+  if (claimedElsewhere) {
+    return { invite, resumeSession: null, pendingResumeSession: storedSession };
+  }
   if (invite === null || (invite.status === 'valid' && resumableSessionFor(invite.roomCode, storedSession))) {
     return { invite: null, resumeSession: storedSession, pendingResumeSession: null };
   }

@@ -21,7 +21,7 @@ export interface HostSnapshotPayload {
  * Why this seat was taken out of the room: the host closed the lobby, kicked
  * this seat, or the relay refused the stored seat (room gone or seat revoked).
  */
-export type LobbyRemovalReason = 'host-left' | 'kicked' | 'seat-lost';
+export type LobbyRemovalReason = 'host-left' | 'kicked' | 'seat-lost' | 'other-tab';
 
 export const toRoomMeta = (room: RoomSummary): HostRoomMeta => ({
   connectedSeats: room.connectedSeats,

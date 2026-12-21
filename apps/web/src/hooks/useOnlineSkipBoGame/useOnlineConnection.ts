@@ -11,6 +11,13 @@ import { parseRematchEvent, SkipboHost, type ClientGameView, type HostRoomMeta }
 import type { GameAction } from '@skipbo/game-core';
 import type { GameStatsRecord } from '@/monitoring/gameStats';
 import { RECONNECT_DELAYS_MS, WEBSOCKET_PING_INTERVAL_MS } from '@/config/timing';
+import {
+  claimSession,
+  CLAIM_HEARTBEAT_MS,
+  isClaimedElsewhere,
+  releaseClaim,
+  SESSION_CLAIM_KEY,
+} from '@/state/sessionClaim';
 import { logRealtime, setRealtimeLogContext } from '@/monitoring/realtimeLog';
 import { clearOnlineSession } from '@/state/sessionPersistence';
 
@@ -183,7 +190,8 @@ export function useOnlineConnection(params: UseOnlineConnectionParams): void {
     // probe and resync retry (see connectionLiveness.ts).
     let messagesReceived = 0;
     let resumeProbeId: number | null = null;
-    let connectTimeoutId: number | undefined;
+    // Set below, once `connect` exists; read by the reconnect paths that replace it.
+    let connectTimeoutId: number | undefined = undefined;
     let resyncRetryId: number | null = null;
     const clearResumeProbe = () => {
       if (resumeProbeId !== null) {
@@ -198,6 +206,55 @@ export function useOnlineConnection(params: UseOnlineConnectionParams): void {
       }
     };
     const roomStatus = () => authoritativeViewRef.current?.room.status ?? roomMetaRef.current?.status ?? null;
+
+    // One tab plays the seat (see state/sessionClaim.ts). This one does now;
+    // when another tab claims it, this one steps aside for good instead of
+    // reconnecting, which would take the seat back from it.
+    claimSession(activeSession.seatToken);
+    const yieldToOtherTab = () => {
+      if (isCancelled || intentionalLeaveRef.current) {
+        return;
+      }
+      logRealtime('session.claimed-elsewhere', undefined, 'warn');
+      intentionalLeaveRef.current = true;
+      window.clearTimeout(connectTimeoutId);
+      clearReconnectTimeout();
+      clearPingInterval();
+      clearResumeProbe();
+      clearResyncRetry();
+      const yieldedSocket = websocketRef.current;
+      websocketRef.current = null;
+      if (yieldedSocket && yieldedSocket.readyState !== WebSocket.CLOSED) {
+        yieldedSocket.close();
+      }
+      setInteractionLocked(false);
+      setConnectionStatus('disconnected');
+      setLobbyRemovalReason('other-tab');
+    };
+    const yieldIfClaimedElsewhere = (): boolean => {
+      if (!isClaimedElsewhere(activeSession.seatToken)) {
+        return false;
+      }
+      yieldToOtherTab();
+      return true;
+    };
+    const claimHeartbeatId = window.setInterval(() => {
+      if (!yieldIfClaimedElsewhere() && !intentionalLeaveRef.current) {
+        claimSession(activeSession.seatToken);
+      }
+    }, CLAIM_HEARTBEAT_MS);
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key === SESSION_CLAIM_KEY) {
+        yieldIfClaimedElsewhere();
+      }
+    };
+    // A page put away (closed, or into the back-forward cache) gives up its
+    // claim, so a tab opened next resumes the seat at once.
+    const handlePageHide = () => {
+      releaseClaim(activeSession.seatToken);
+    };
+    window.addEventListener('storage', handleStorage);
+    window.addEventListener('pagehide', handlePageHide);
     setRealtimeLogContext({
       room: activeSession,
       seatIndex: activeSession.seatIndex,
@@ -305,7 +362,8 @@ export function useOnlineConnection(params: UseOnlineConnectionParams): void {
       probeThenReconnect('network-online');
     };
     const handlePageShow = (event: PageTransitionEvent) => {
-      if (event.persisted) {
+      if (event.persisted && !yieldIfClaimedElsewhere()) {
+        claimSession(activeSession.seatToken);
         probeThenReconnect('bfcache-restore');
       }
     };
@@ -314,7 +372,7 @@ export function useOnlineConnection(params: UseOnlineConnectionParams): void {
     window.addEventListener('pageshow', handlePageShow);
 
     const connect = () => {
-      if (isCancelled) {
+      if (isCancelled || yieldIfClaimedElsewhere()) {
         return;
       }
 
@@ -667,6 +725,10 @@ export function useOnlineConnection(params: UseOnlineConnectionParams): void {
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('pageshow', handlePageShow);
+      window.removeEventListener('storage', handleStorage);
+      window.removeEventListener('pagehide', handlePageHide);
+      window.clearInterval(claimHeartbeatId);
+      releaseClaim(activeSession.seatToken);
       window.clearTimeout(connectTimeoutId);
       clearReconnectTimeout();
       clearPingInterval();

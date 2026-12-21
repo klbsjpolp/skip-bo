@@ -18,6 +18,7 @@ export type RealtimeLogEvent =
   | 'room.created'
   | 'room.joined'
   | 'session.resumed'
+  | 'session.claimed-elsewhere'
   | 'socket.open'
   | 'socket.close'
   | 'socket.reconnect'
