@@ -1531,6 +1531,13 @@ describe('useOnlineSkipBoGame', () => {
     expect(resyncCount()).toBe(1);
     expect(result.current.connectionStatus).not.toBe('connected');
 
+    // Another seat coming or going does not mean the host answered.
+    await act(async () => {
+      socket.emitMessage({ type: 'presence', room: { ...initialView.room, status: 'ACTIVE' } });
+      await Promise.resolve();
+    });
+    expect(result.current.connectionStatus).not.toBe('connected');
+
     // The host is away: ask again.
     act(() => {
       vi.advanceTimersByTime(RESYNC_RETRY_MS + 10);
@@ -2158,6 +2165,19 @@ describe('useOnlineSkipBoGame', () => {
       });
 
       expect(result.current.receivedGameStats).toEqual(statsRecord);
+      const firstReceived = result.current.receivedGameStats;
+
+      // The host replays it after a reconnect: same game, same object.
+      await act(async () => {
+        socket.emitMessage({
+          type: 'relayed',
+          fromSeat: 0,
+          kind: 'event',
+          payload: { gameStats: { ...statsRecord } },
+        });
+        await Promise.resolve();
+      });
+      expect(result.current.receivedGameStats).toBe(firstReceived);
     });
 
     it('ignores a stats record relayed by a seat other than the host (guest)', async () => {
@@ -2347,6 +2367,29 @@ describe('useOnlineSkipBoGame', () => {
       const endGameIndex = after.findIndex((m) => m.type === 'endGame');
       expect(statsIndex).toBeGreaterThanOrEqual(0);
       expect(endGameIndex).toBeGreaterThan(statsIndex);
+    });
+
+    it('checks a quiet socket on return even with the win in memory, while the room is open', async () => {
+      const { socket } = await renderFinishedHostGame();
+      const setVisibility = (state: DocumentVisibilityState) => {
+        Object.defineProperty(document, 'visibilityState', { configurable: true, value: state });
+        document.dispatchEvent(new Event('visibilitychange'));
+      };
+      try {
+        act(() => setVisibility('hidden'));
+        act(() => {
+          vi.advanceTimersByTime(RESUME_RECONNECT_THRESHOLD_MS + 1_000);
+        });
+        act(() => setVisibility('visible'));
+        act(() => {
+          vi.advanceTimersByTime(RESUME_PROBE_MS + 10);
+        });
+        // The relay never said FINISHED: the socket may have eaten `endGame`.
+        expect(MockWebSocket.instances.length).toBeGreaterThan(1);
+        expect(socket.readyState).toBe(MockWebSocket.CLOSED);
+      } finally {
+        Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' });
+      }
     });
 
     it('sends the stats record again when it was lost to a closed socket', async () => {

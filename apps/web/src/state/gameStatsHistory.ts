@@ -144,7 +144,12 @@ export const loadGameStatsHistory = (): GameStatsRecord[] => {
 /** Appends one finished game, trims to the cap, and persists. */
 export const appendGameStatsRecord = (record: GameStatsRecord): void => {
   try {
-    const games = [...loadGameStatsHistory(), record].slice(-MAX_RECORDS);
+    // A record relayed twice (the host replays it after a reconnect) is one game.
+    const history = loadGameStatsHistory();
+    if (history.some((game) => game.id === record.id)) {
+      return;
+    }
+    const games = [...history, record].slice(-MAX_RECORDS);
     const envelope: PersistedEnvelope = { version: SCHEMA_VERSION, games };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(envelope));
   } catch {
