@@ -6,7 +6,7 @@ import type { CreateRoomResponse, LobbySeatInfo, RoomSummary, ServerMessage } fr
 import { serializeClientGameView, type ClientGameView } from '@skipbo/skipbo-runtime';
 
 import { END_GAME_STATS_GRACE_MS, inferOpponentTransition, useOnlineSkipBoGame } from '@/hooks/useOnlineSkipBoGame';
-import { SESSION_CLAIM_KEY } from '@/state/sessionClaim';
+import { sessionClaimKey } from '@/state/sessionClaim';
 import { WEBSOCKET_PING_INTERVAL_MS } from '@/config/timing';
 import {
   CONNECTION_LOST_MESSAGE,
@@ -40,6 +40,18 @@ const {
   triggerCompletedBuildPileAnimation: vi.fn(() => 0),
   triggerMultipleDrawAnimations: vi.fn(async () => 0),
   waitForAnimations: vi.fn(async () => undefined),
+}));
+
+// Rematch provisioning goes through the API; unconfigured in tests, so it
+// fails unless a test hands it a room.
+const createOnlineRoomMock = vi.hoisted(() =>
+  vi.fn((): Promise<unknown> =>
+    Promise.reject(new Error('Le jeu en ligne n’est pas configuré pour cette installation.')),
+  ),
+);
+vi.mock('@/online/api', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/online/api')>()),
+  createOnlineRoom: createOnlineRoomMock,
 }));
 
 vi.mock('@/contexts/useCardAnimation', () => ({
@@ -1640,6 +1652,8 @@ describe('useOnlineSkipBoGame', () => {
       await Promise.resolve();
     });
     expect(nextResyncs()).toBe(1);
+    // Back, but its view is not: not in the game yet.
+    expect(result.current.connectionStatus).toBe('connecting');
   });
 
   it('steps aside for good when another tab takes the seat', async () => {
@@ -1649,11 +1663,11 @@ describe('useOnlineSkipBoGame', () => {
     const socket = await connectGuestWithView(createOnlineView(baseState, 1));
 
     window.localStorage.setItem(
-      SESSION_CLAIM_KEY,
+      sessionClaimKey(session.seatToken),
       JSON.stringify({ at: Date.now(), seatToken: session.seatToken, tabId: 'other-tab' }),
     );
     act(() => {
-      window.dispatchEvent(new StorageEvent('storage', { key: SESSION_CLAIM_KEY }));
+      window.dispatchEvent(new StorageEvent('storage', { key: sessionClaimKey(session.seatToken) }));
     });
 
     expect(socket.readyState).toBe(MockWebSocket.CLOSED);
@@ -1663,16 +1677,24 @@ describe('useOnlineSkipBoGame', () => {
     await act(async () => {
       vi.advanceTimersByTime(60_000);
     });
-    // It does not take the seat back.
+    // It does not take the seat back, not even back from the bfcache once
+    // the other tab's claim has gone stale.
     expect(MockWebSocket.instances).toHaveLength(instances);
     window.localStorage.clear();
+    act(() => {
+      window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+    });
+    expect(window.localStorage.getItem(sessionClaimKey(session.seatToken))).toBeNull();
+    expect(MockWebSocket.instances).toHaveLength(instances);
   });
 
   it('claims the seat while it plays it and gives the claim up on unmount', async () => {
     const session = createSession();
     const { unmount } = renderHook(() => useOnlineSkipBoGame(session));
     const claim = () =>
-      JSON.parse(window.localStorage.getItem(SESSION_CLAIM_KEY) ?? 'null') as { seatToken?: string } | null;
+      JSON.parse(window.localStorage.getItem(sessionClaimKey(session.seatToken)) ?? 'null') as {
+        seatToken?: string;
+      } | null;
     expect(claim()?.seatToken).toBe(session.seatToken);
 
     unmount();
@@ -2555,6 +2577,42 @@ describe('useOnlineSkipBoGame', () => {
       // The replayed record releases the held-back endGame, and that is the
       // only one: the replay must not resend it on top.
       expect(sent.filter((m) => m.type === 'endGame')).toHaveLength(1);
+    });
+
+    it('takes the rematch as announced once the replay delivers it', async () => {
+      let resolveRoom: (session: CreateRoomResponse) => void = () => undefined;
+      createOnlineRoomMock.mockImplementationOnce(
+        () => new Promise((resolve) => (resolveRoom = resolve as typeof resolveRoom)),
+      );
+      const { result, socket } = await renderFinishedHostGame();
+
+      // The rematch room comes back while the socket is down: not announced.
+      socket.readyState = MockWebSocket.CLOSED;
+      await act(async () => {
+        resolveRoom({ ...createHostSession(), roomCode: 'NEXT' });
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+      socket.readyState = MockWebSocket.OPEN;
+
+      await act(async () => {
+        socket.emitMessage({ type: 'snapshotRestore', payload: null });
+        await Promise.resolve();
+      });
+      const rematchEvents = parseSent(socket).filter(
+        (m) => m.type === 'relay' && (m.payload as { rematch?: unknown } | undefined)?.rematch !== undefined,
+      );
+      expect(rematchEvents).toHaveLength(1);
+
+      // The offer is exposed once the room is finished.
+      await act(async () => {
+        socket.emitMessage({
+          type: 'presence',
+          room: { ...activeRoomSummary({ connectedSeats: [0, 1], version: 9 }), status: 'FINISHED' },
+        });
+        await Promise.resolve();
+      });
+      expect(result.current.rematchOffer).toMatchObject({ roomCode: 'NEXT', announced: true });
     });
 
     it('sends endGame exactly once even if the record arrives after the grace delay', async () => {

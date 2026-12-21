@@ -506,7 +506,7 @@ describe('App invite links', () => {
   it('offers, rather than resumes, a seat another tab is playing, and leaves it to that tab', async () => {
     storedSession = { ...session, roomCode: 'KMP' };
     window.localStorage.setItem(
-      'skipbo_online_session_claim',
+      `skipbo_online_session_claim:${session.seatToken}`,
       JSON.stringify({ at: Date.now(), seatToken: session.seatToken, tabId: 'other-tab' }),
     );
     try {
