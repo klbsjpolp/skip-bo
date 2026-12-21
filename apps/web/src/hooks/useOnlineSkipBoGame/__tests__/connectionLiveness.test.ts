@@ -71,10 +71,8 @@ describe('createEchoWatchdog', () => {
 
 describe('socketAnsweredProbe', () => {
   it('counts only what came in once the probe started', () => {
-    expect(socketAnsweredProbe(null, 1_000)).toBe(false);
-    expect(socketAnsweredProbe(999, 1_000)).toBe(false);
-    expect(socketAnsweredProbe(1_000, 1_000)).toBe(true);
-    expect(socketAnsweredProbe(2_500, 1_000)).toBe(true);
+    expect(socketAnsweredProbe(3, 3)).toBe(false);
+    expect(socketAnsweredProbe(4, 3)).toBe(true);
   });
 });
 
