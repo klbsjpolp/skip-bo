@@ -13,6 +13,7 @@ import { LocalGameBoard } from '@/components/LocalGameBoard';
 import { BoardKeyboardProvider } from '@/contexts/BoardKeyboardContext';
 import { isSafeToApplyLocalUpdate } from '@/lib/localUpdateGate';
 import { awaitRecoveryReload } from '@/lib/chunkLoadRecovery';
+import { logRealtime } from '@/monitoring/realtimeLog';
 import { applyPendingUpdateBeforeOnlineStart } from '@/lib/onlineUpdateGate';
 import { canPlayCard } from '@skipbo/game-core';
 import { createOnlineRoom, joinOnlineRoom } from '@/online/api';
@@ -194,6 +195,12 @@ function LiveApp() {
     bootPlan.pendingResumeSession,
   );
   const [joinInvite, setJoinInvite] = useState<JoinInvite | null>(bootPlan.invite);
+  useEffect(() => {
+    if (bootPlan.resumeSession) {
+      const { roomCode, seatIndex } = bootPlan.resumeSession;
+      logRealtime('session.resumed', { roomCode, seatIndex, via: 'boot' });
+    }
+  }, [bootPlan]);
   // Set when the current online room was entered through « Revanche ».
   const [rematchContext, setRematchContext] = useState<RematchContext | null>(null);
   // A local single-player game can't be rebuilt after a reload, so we hold off the
@@ -214,6 +221,14 @@ function LiveApp() {
   } = usePwaVersionGate({ deferHardUpdate: isLocalMode });
 
   const startLocalGame = () => {
+    // A new game leaves the online room for good: the stored session is resumed
+    // at boot without asking, so keeping it would bring the next reload back
+    // into the room the player just walked away from. Cleared before the update
+    // branches below, whose reload would otherwise do exactly that.
+    if (onlineSession || pendingResumeSession) {
+      leaveOnlineSession();
+    }
+
     // A required hard update was deferred while in local mode — apply it now and
     // abort the start (the reload boots into a fresh local game).
     if (isHardUpdateRequired) {
@@ -256,7 +271,9 @@ function LiveApp() {
       return;
     }
 
-    enterOnlineSession(await createOnlineRoom(stockSize));
+    const session = await createOnlineRoom(stockSize);
+    logRealtime('room.created', { roomCode: session.roomCode, seatIndex: session.seatIndex });
+    enterOnlineSession(session);
   };
 
   const joinGame = async (roomCode: string) => {
@@ -274,7 +291,19 @@ function LiveApp() {
     // Already seated in that room (typed its code again, or tapped its invite
     // link): re-enter the stored seat instead of reserving a second one.
     const storedSession = resumableSessionFor(roomCode, loadOnlineSession());
-    enterOnlineSession(storedSession ?? (await joinOnlineRoom(roomCode)));
+    if (storedSession) {
+      logRealtime('session.resumed', {
+        roomCode: storedSession.roomCode,
+        seatIndex: storedSession.seatIndex,
+        via: 'join',
+      });
+      enterOnlineSession(storedSession);
+      return;
+    }
+
+    const session = await joinOnlineRoom(roomCode);
+    logRealtime('room.joined', { roomCode: session.roomCode, seatIndex: session.seatIndex });
+    enterOnlineSession(session);
   };
 
   // « Revanche »: the host moves into the room it provisioned, guests join it

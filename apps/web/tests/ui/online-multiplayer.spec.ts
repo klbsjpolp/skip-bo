@@ -253,6 +253,36 @@ test.describe('Online multiplayer', () => {
     }
   });
 
+  test('@desktop a guest whose page reloads in the lobby gets its own seat back', async ({ browser }) => {
+    const hostContext = await browser.newContext();
+    const guestContext = await browser.newContext();
+    const hostPage = await hostContext.newPage();
+    const guestPage = await guestContext.newPage();
+
+    try {
+      const roomCode = await createRoom(hostPage);
+      await joinRoom(guestPage, roomCode);
+      await expect(guestPage.getByTestId('lobby-room-code')).toHaveText(roomCode);
+      const room = relay.rooms.get(roomCode);
+      const reservedSeats = () => room?.seats.filter((seat) => seat.reserved).length;
+      expect(reservedSeats()).toBe(2);
+
+      // The page reloads (iOS, a chunk-load recovery, an update): the stored
+      // session is resumed without asking, in the same seat.
+      await guestPage.reload();
+      await expect(guestPage.getByTestId('lobby-room-code')).toHaveText(roomCode);
+      expect(reservedSeats()).toBe(2);
+
+      await readyUp(guestPage, GUEST_NAME);
+      const hostLobby = hostPage.getByRole('dialog', { name: "Salle d'attente" });
+      await expect(hostLobby.getByText(GUEST_NAME)).toBeVisible();
+      await expect(hostLobby.getByTestId('lobby-seat-1-state')).toHaveText('Prêt');
+    } finally {
+      await hostContext.close();
+      await guestContext.close();
+    }
+  });
+
   test('@desktop a guest joins from the host invite link', async ({ browser }) => {
     const hostContext = await browser.newContext();
     const guestContext = await browser.newContext();

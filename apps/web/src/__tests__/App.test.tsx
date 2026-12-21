@@ -38,8 +38,9 @@ vi.mock('@/online/api', () => ({
 
 let storedSession: unknown = null;
 const saveOnlineSessionMock = vi.fn();
+const clearOnlineSessionMock = vi.fn();
 vi.mock('@/state/sessionPersistence', () => ({
-  clearOnlineSession: vi.fn(),
+  clearOnlineSession: () => clearOnlineSessionMock(),
   loadOnlineSession: () => storedSession,
   saveOnlineSession: (...args: unknown[]) => saveOnlineSessionMock(...args),
 }));
@@ -313,6 +314,7 @@ interface CapturedOnlineScreenProps {
     roomCode: string;
     session: typeof session | null;
   }) => Promise<void>;
+  onStartLocalGame: () => void;
   rematch: { expectedPlayerCount: number } | null;
   session: typeof session;
 }
@@ -498,6 +500,23 @@ describe('App invite links', () => {
     await waitFor(() => {
       expect(lastOnlineScreenProps().session).toBe(storedSession);
     });
+  });
+
+  it('leaves the stored online session when a local game is started', async () => {
+    storedSession = { ...session, roomCode: 'KMP' };
+    render(<App />);
+    await waitFor(() => {
+      expect(onlineScreenCalls.length).toBeGreaterThan(0);
+    });
+    const shellRendersBefore = appShellCalls.length;
+
+    act(() => {
+      lastOnlineScreenProps().onStartLocalGame();
+    });
+
+    expect(clearOnlineSessionMock).toHaveBeenCalled();
+    // The local screen (the only AppShell here: the online screen is mocked) is back.
+    expect(appShellCalls.length).toBeGreaterThan(shellRendersBefore);
   });
 
   it('resumes the stored session when the link targets its room', async () => {
