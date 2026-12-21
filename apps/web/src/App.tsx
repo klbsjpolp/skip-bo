@@ -12,10 +12,17 @@ import { JoinInviteDialog } from '@/components/JoinInviteDialog';
 import { LocalGameBoard } from '@/components/LocalGameBoard';
 import { BoardKeyboardProvider } from '@/contexts/BoardKeyboardContext';
 import { isSafeToApplyLocalUpdate } from '@/lib/localUpdateGate';
+import { awaitRecoveryReload } from '@/lib/chunkLoadRecovery';
 import { applyPendingUpdateBeforeOnlineStart } from '@/lib/onlineUpdateGate';
 import { canPlayCard } from '@skipbo/game-core';
 import { createOnlineRoom, joinOnlineRoom } from '@/online/api';
-import { clearJoinParamFromLocation, parseJoinInvite, planInviteBoot, type JoinInvite } from '@/online/inviteLink';
+import {
+  clearJoinParamFromLocation,
+  parseJoinInvite,
+  planInviteBoot,
+  resumableSessionFor,
+  type JoinInvite,
+} from '@/online/inviteLink';
 import type { RematchAcceptance, RematchContext } from '@/hooks/useOnlineSkipBoGame/rematch';
 import { getStoredStockSize } from '@skipbo/game-core';
 import { clearOnlineSession, loadOnlineSession, saveOnlineSession } from '@/state/sessionPersistence';
@@ -38,7 +45,7 @@ import { buildGameStatsSnapshot, useGameStatsRecorder } from '@/hooks/useGameSta
 // Code-split: the online stack (host runtime, online hook, online board, lobby
 // dialogs) is fetched only when a player actually starts or joins an online
 // game, keeping it out of the initial load for the common local-AI path.
-const OnlineGameScreen = lazy(() => import('@/components/OnlineGameScreen'));
+const OnlineGameScreen = lazy(() => import('@/components/OnlineGameScreen').then(awaitRecoveryReload));
 
 const fixtureActionResult = Promise.resolve({ success: true, message: 'Fixture mode' });
 
@@ -264,7 +271,10 @@ function LiveApp() {
       return;
     }
 
-    enterOnlineSession(await joinOnlineRoom(roomCode));
+    // Already seated in that room (typed its code again, or tapped its invite
+    // link): re-enter the stored seat instead of reserving a second one.
+    const storedSession = resumableSessionFor(roomCode, loadOnlineSession());
+    enterOnlineSession(storedSession ?? (await joinOnlineRoom(roomCode)));
   };
 
   // « Revanche »: the host moves into the room it provisioned, guests join it

@@ -7,6 +7,7 @@ import {
   parseJoinInvite,
   planInviteBoot,
   removeJoinParam,
+  resumableSessionFor,
   shareInviteLink,
 } from '@/online/inviteLink';
 
@@ -116,11 +117,25 @@ describe('shareInviteLink', () => {
   });
 });
 
+describe('resumableSessionFor', () => {
+  const stored = { roomCode: 'KMP', seatIndex: 1 };
+
+  it('returns the stored session for its own room, whatever the spelling', () => {
+    expect(resumableSessionFor('kmp', stored)).toBe(stored);
+    expect(resumableSessionFor(' K-M-P ', stored)).toBe(stored);
+  });
+
+  it('returns null for another room or without a stored session', () => {
+    expect(resumableSessionFor('ABC', stored)).toBeNull();
+    expect(resumableSessionFor('KMP', null)).toBeNull();
+  });
+});
+
 describe('planInviteBoot', () => {
   const stored = { roomCode: 'KMP', seatIndex: 1 };
 
-  it('offers the stored session through the banner without an invite', () => {
-    expect(planInviteBoot(null, stored)).toEqual({ invite: null, resumeSession: null, pendingResumeSession: stored });
+  it('resumes the stored session straight away without an invite', () => {
+    expect(planInviteBoot(null, stored)).toEqual({ invite: null, resumeSession: stored, pendingResumeSession: null });
     expect(planInviteBoot(null, null)).toEqual({ invite: null, resumeSession: null, pendingResumeSession: null });
   });
 
