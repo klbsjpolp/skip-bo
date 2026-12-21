@@ -80,6 +80,32 @@ export const selectAbsentSeats = (room: RoomSummary | null): DisconnectedSeatInf
 };
 
 /** The host may start once the room is still WAITING and every connected seat is ready. */
+export interface LobbySeatEntry {
+  seatIndex: number;
+  /** `false` for a seat reserved by a join that never connected, or that dropped. */
+  connected: boolean;
+}
+
+/**
+ * The other seats to list in the lobby: every connected seat and every seat
+ * still reserved without a connection. The relay counts reserved seats against
+ * the room's capacity, so a reserved seat that never connects (a player whose
+ * page reloaded and joined again) fills the room. Hiding it left nobody able to
+ * see — or kick — what was keeping the last player out.
+ */
+export const listLobbySeats = (
+  seatCapacity: number,
+  mySeatIndex: number,
+  connectedSeats: number[],
+  lobbySeats: Pick<LobbySeatInfo, 'seatIndex'>[],
+): LobbySeatEntry[] =>
+  Array.from({ length: seatCapacity }, (_, seatIndex) => seatIndex).flatMap((seatIndex) => {
+    if (seatIndex === mySeatIndex) return [];
+    const connected = connectedSeats.includes(seatIndex);
+    const reserved = lobbySeats.some((seat) => seat.seatIndex === seatIndex);
+    return connected || reserved ? [{ seatIndex, connected }] : [];
+  });
+
 export const canStartGame = (
   isLocalHost: boolean,
   roomStatus: RoomSummary['status'],

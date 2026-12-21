@@ -4,6 +4,7 @@ import type { CreateRoomResponse, LobbySeatInfo, RoomSummary } from '@klbsjpolp/
 import type { ClientGameView } from '@skipbo/skipbo-runtime';
 
 import {
+  listLobbySeats,
   canStartGame,
   collectSeatDisplayNames,
   deriveLobbyState,
@@ -222,5 +223,23 @@ describe('selectAbsentSeats', () => {
     });
 
     expect(selectAbsentSeats(room)).toEqual([{ seatIndex: 2, disconnectedAt: at }]);
+  });
+});
+
+describe('listLobbySeats', () => {
+  it('lists connected seats and reserved seats without a connection, never my own', () => {
+    expect(
+      listLobbySeats(4, 0, [0, 2], [{ seatIndex: 0 }, { seatIndex: 1 }, { seatIndex: 2 }, { seatIndex: 3 }]),
+    ).toEqual([
+      { seatIndex: 1, connected: false },
+      { seatIndex: 2, connected: true },
+      { seatIndex: 3, connected: false },
+    ]);
+  });
+
+  it('leaves out free seats', () => {
+    expect(listLobbySeats(4, 1, [0, 1], [{ seatIndex: 0 }, { seatIndex: 1 }])).toEqual([
+      { seatIndex: 0, connected: true },
+    ]);
   });
 });

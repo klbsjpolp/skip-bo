@@ -38,6 +38,27 @@ describe('LobbyDialog', () => {
     expect(screen.getByTestId('lobby-seat-2-state').textContent).toBe('Pas encore prêt');
   });
 
+  test('lists a seat that is reserved but not connected, so the host can kick it', () => {
+    const kickSeat = vi.fn();
+    render(
+      <LobbyDialog
+        {...baseProps}
+        kickSeat={kickSeat}
+        lobbySeats={[...baseProps.lobbySeats, { seatIndex: 3, readyState: 'never-ready', displayName: null }]}
+      />,
+    );
+
+    expect(screen.getByTestId('lobby-seat-3-state').textContent).toBe('Déconnecté');
+    fireEvent.click(screen.getByRole('button', { name: 'Exclure le joueur au siège 4' }));
+    expect(kickSeat).toHaveBeenCalledWith(3);
+  });
+
+  test('does not call a disconnected seat ready', () => {
+    render(<LobbyDialog {...baseProps} connectedSeats={[0, 2]} />);
+
+    expect(screen.getByTestId('lobby-seat-1-state').textContent).toBe('Déconnecté');
+  });
+
   test('counts rematch acceptances against the previous game', () => {
     const { rerender } = render(<LobbyDialog {...baseProps} />);
     expect(screen.queryByTestId('lobby-rematch-status')).toBeNull();
