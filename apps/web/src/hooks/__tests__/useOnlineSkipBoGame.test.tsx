@@ -1600,8 +1600,35 @@ describe('useOnlineSkipBoGame', () => {
     act(() => {
       window.dispatchEvent(new Event('online'));
     });
+    // It listens first: the socket may still deliver what it buffered.
+    expect(MockWebSocket.instances).toHaveLength(1);
 
+    act(() => {
+      vi.advanceTimersByTime(RESUME_PROBE_MS + 10);
+    });
     expect(MockWebSocket.instances).toHaveLength(2);
+  });
+
+  it('keeps the socket after a network or bfcache event when it still delivers', async () => {
+    const session = createSession();
+    const { baseState, playedState } = createFastPlayStates();
+    const { result } = renderHook(() => useOnlineSkipBoGame(session));
+    const socket = await connectGuestWithView(createOnlineView(baseState, 1));
+
+    // Both arrive before the messages the socket buffered meanwhile.
+    act(() => {
+      window.dispatchEvent(new Event('online'));
+      window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+    });
+    await act(async () => {
+      socket.emitView(createOnlineView(playedState, 2));
+      vi.advanceTimersByTime(RESUME_PROBE_MS + 10);
+      await Promise.resolve();
+    });
+
+    expect(MockWebSocket.instances).toHaveLength(1);
+    expect(socket.readyState).toBe(MockWebSocket.OPEN);
+    expect(result.current.gameState.buildPiles[0]).toHaveLength(1);
   });
 
   it('allows the host to start a waiting room as soon as all connected players are ready', async () => {

@@ -104,9 +104,13 @@ export const CONNECTION_UNSTABLE_MESSAGE = 'Connexion instable : resynchronisati
  */
 export const RESUME_PROBE_MS = 3_000;
 
-/** Whether the socket proved alive since the probe started: something came in. */
-export const socketAnsweredProbe = (lastMessageAt: number | null, probeStartedAt: number): boolean =>
-  lastMessageAt !== null && lastMessageAt >= probeStartedAt;
+/**
+ * Whether the socket proved alive since the probe started: it delivered at
+ * least one message more than it had then (counted, not timed: a message in the
+ * same millisecond as the probe's start would be ambiguous).
+ */
+export const socketAnsweredProbe = (messagesNow: number, messagesAtProbeStart: number): boolean =>
+  messagesNow > messagesAtProbeStart;
 
 /**
  * A reconnected guest asks the host for its view, and asks again at this pace

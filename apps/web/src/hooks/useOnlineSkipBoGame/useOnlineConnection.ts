@@ -178,9 +178,9 @@ export function useOnlineConnection(params: UseOnlineConnectionParams): void {
     let isCancelled = false;
     let reconnectAttempt = 0;
     let hiddenAt: number | null = document.visibilityState === 'hidden' ? Date.now() : null;
-    // When the current socket last delivered anything, and the pending resume
+    // How many messages the current socket delivered, and the pending resume
     // probe and resync retry (see connectionLiveness.ts).
-    let lastMessageAt: number | null = null;
+    let messagesReceived = 0;
     let resumeProbeId: number | null = null;
     let resyncRetryId: number | null = null;
     const clearResumeProbe = () => {
@@ -251,18 +251,11 @@ export function useOnlineConnection(params: UseOnlineConnectionParams): void {
     };
     reconnectNowRef.current = reconnectNow;
 
-    // iOS freezes a hidden page; its socket rarely survives a trip to another
-    // app (switching the hotspot on, answering a message). Reconnecting on the
-    // way back costs a second; trusting a dead socket cost whole turns.
-    const handleVisibilityChange = () => {
-      if (document.visibilityState === 'hidden') {
-        hiddenAt ??= Date.now();
-        return;
-      }
-
-      const wasHiddenAt = hiddenAt;
-      hiddenAt = null;
-      if (!shouldReconnectOnResume(wasHiddenAt, Date.now()) || resumeProbeId !== null) {
+    // Listen before dropping the socket: what it buffered while the page was
+    // frozen or offline (a final view, the statistics) would be lost with it.
+    // Used for every "the socket may be dead" hint that is not proof of it.
+    const probeThenReconnect = (reason: string) => {
+      if (isCancelled || intentionalLeaveRef.current || resumeProbeId !== null) {
         return;
       }
       // A finished room accepts no relay: a new socket could fetch nothing
@@ -272,29 +265,43 @@ export function useOnlineConnection(params: UseOnlineConnectionParams): void {
       }
       const probedSocket = websocketRef.current;
       if (!probedSocket || probedSocket.readyState !== WebSocket.OPEN) {
-        reconnectNow('resume');
+        reconnectNow(reason);
         return;
       }
-      // Listen before dropping the socket: what it buffered while the page was
-      // frozen (a final view, the statistics) would be lost with it.
-      const probeStartedAt = Date.now();
+      const messagesAtProbeStart = messagesReceived;
       if (!localIsHost && roomStatus() === 'ACTIVE') {
         sendRelay('event', { resync: true });
       }
       resumeProbeId = window.setTimeout(() => {
         resumeProbeId = null;
-        if (websocketRef.current !== probedSocket || socketAnsweredProbe(lastMessageAt, probeStartedAt)) {
+        if (websocketRef.current !== probedSocket || socketAnsweredProbe(messagesReceived, messagesAtProbeStart)) {
           return;
         }
-        reconnectNow('resume');
+        reconnectNow(reason);
       }, RESUME_PROBE_MS);
     };
+
+    // iOS freezes a hidden page; its socket rarely survives a trip to another
+    // app (switching the hotspot on, answering a message). Checking it on the
+    // way back costs a few seconds; trusting a dead socket cost whole turns.
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        hiddenAt ??= Date.now();
+        return;
+      }
+
+      const wasHiddenAt = hiddenAt;
+      hiddenAt = null;
+      if (shouldReconnectOnResume(wasHiddenAt, Date.now())) {
+        probeThenReconnect('resume');
+      }
+    };
     const handleOnline = () => {
-      reconnectNow('network-online');
+      probeThenReconnect('network-online');
     };
     const handlePageShow = (event: PageTransitionEvent) => {
       if (event.persisted) {
-        reconnectNow('bfcache-restore');
+        probeThenReconnect('bfcache-restore');
       }
     };
     document.addEventListener('visibilitychange', handleVisibilityChange);
@@ -309,7 +316,7 @@ export function useOnlineConnection(params: UseOnlineConnectionParams): void {
       const currentSocket = new WebSocket(activeSession.wsUrl);
       socket = currentSocket;
       websocketRef.current = currentSocket;
-      lastMessageAt = null;
+      messagesReceived = 0;
       clearResyncRetry();
       // A guest move still waiting for its echo will not get it on this socket:
       // drop it from the board now rather than keep it until a view comes.
@@ -355,7 +362,7 @@ export function useOnlineConnection(params: UseOnlineConnectionParams): void {
         if (!isCurrentSocket(currentSocket)) {
           return;
         }
-        lastMessageAt = Date.now();
+        messagesReceived += 1;
 
         try {
           if (typeof event.data !== 'string') {
