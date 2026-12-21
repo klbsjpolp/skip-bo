@@ -1,5 +1,6 @@
 import type { GameState, MoveResult } from '@skipbo/game-core';
 
+import { SeatDisconnectBadge } from '@/components/SeatDisconnectBadge';
 import { VictoryEffects } from '@/components/VictoryEffects';
 import { DiscardPiles } from '@/components/player-area/DiscardPiles';
 import { HandSection } from '@/components/player-area/HandSection';
@@ -14,6 +15,8 @@ export interface SeatSummaryProps {
   playCard: (buildPileIndex: number) => Promise<MoveResult>;
   discardCard: (discardPileIndex: number) => Promise<MoveResult>;
   clearSelection: () => void;
+  /** When this seat's connection dropped (online only). */
+  disconnectedAt?: string;
 }
 
 /**
@@ -37,6 +40,7 @@ export function SeatSummary({
   playCard,
   discardCard,
   clearSelection,
+  disconnectedAt,
 }: SeatSummaryProps) {
   const player = gameState.players[playerIndex];
   const name = getSeatName(gameState.players, playerIndex);
@@ -72,6 +76,7 @@ export function SeatSummary({
           <h2 className="seat-summary-name" data-testid="seat-summary-name">
             {seatState === 'active' ? <span className="seat-summary-turn-marker" aria-hidden="true" /> : null}
             <span className="truncate">{name}</span>
+            {disconnectedAt ? <SeatDisconnectBadge disconnectedAt={disconnectedAt} /> : null}
           </h2>
           <p className="seat-summary-counts">
             <span data-testid="seat-summary-stock-count">Talon {player.stockPile.length}</span>

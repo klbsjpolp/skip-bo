@@ -1,8 +1,10 @@
+import type { DisconnectedSeatInfo } from '@klbsjpolp/realtime-core';
 import type { Card as CardType, GameState } from '@skipbo/game-core';
 import { GameStatusMessage } from '@/components/GameStatusMessage';
 import { renderBoardMessage } from '@/game/gameMessages';
 import { PlayerArea } from '@/components/PlayerArea';
 import { CenterArea } from '@/components/CenterArea';
+import { findSeatDisconnect } from '@/game/seatDisconnect';
 import { cn } from '@/lib/utils';
 
 export interface GameBoardProps {
@@ -12,6 +14,8 @@ export interface GameBoardProps {
   discardCard: (discardPileIndex: number) => Promise<{ success: boolean; message: string }>;
   clearSelection: () => void;
   canPlayCard: (card: CardType, buildPileIndex: number, gameState: GameState) => boolean;
+  /** Online seats whose connection dropped, shown beside their names. */
+  disconnectedSeats?: DisconnectedSeatInfo[];
 }
 
 export function GameBoard({
@@ -21,6 +25,7 @@ export function GameBoard({
   discardCard,
   clearSelection,
   canPlayCard,
+  disconnectedSeats,
 }: GameBoardProps) {
   const aiPlayer = gameState.players[1];
   const humanPlayer = gameState.players[0];
@@ -35,6 +40,7 @@ export function GameBoard({
         playerIndex={1}
         isCurrentPlayer={!isPlayerTurn}
         isWinner={gameState.winnerIndex === 1}
+        disconnectedAt={findSeatDisconnect(disconnectedSeats, aiPlayer.seatIndex)}
         gameState={gameState}
         selectCard={selectCard}
         playCard={playCard}

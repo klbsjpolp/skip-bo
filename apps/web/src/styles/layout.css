@@ -183,6 +183,16 @@
     @apply inline-block size-2 shrink-0 rounded-full bg-title;
   }
 
+  /* A disconnected seat, beside its name (SeatDisconnectBadge). Inline and
+     no wider than its countdown, so a phone's toolbar and seat headers keep
+     their width; it is in the vertical name of the heads-up board too. */
+  .seat-disconnect-badge {
+    @apply inline-flex shrink-0 items-center gap-0.5 text-xs font-medium tabular-nums text-destructive;
+    & > svg {
+      @apply size-3.5;
+    }
+  }
+
   .seat-summary-counts {
     @apply flex shrink-0 gap-2 text-xs lg:text-sm tabular-nums text-title;
   }

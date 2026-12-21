@@ -5,6 +5,7 @@ import { PlayerArea } from '@/components/PlayerArea';
 import { SeatSummary } from '@/components/SeatSummary';
 import { renderBoardMessage } from '@/game/gameMessages';
 import { LOCAL_PLAYER_INDEX } from '@/game/pileIntents';
+import { findSeatDisconnect } from '@/game/seatDisconnect';
 import { getRemoteSeatIndices } from '@/game/seatLayout';
 import { cn } from '@/lib/utils';
 
@@ -25,6 +26,7 @@ export function MultiSeatBoard({
   discardCard,
   clearSelection,
   canPlayCard,
+  disconnectedSeats,
 }: GameBoardProps) {
   const localPlayer = gameState.players[LOCAL_PLAYER_INDEX];
   const isLocalTurn = gameState.currentPlayerIndex === LOCAL_PLAYER_INDEX;
@@ -45,6 +47,7 @@ export function MultiSeatBoard({
             key={`seat-${gameState.players[playerIndex].seatIndex ?? playerIndex}`}
             gameState={gameState}
             playerIndex={playerIndex}
+            disconnectedAt={findSeatDisconnect(disconnectedSeats, gameState.players[playerIndex].seatIndex)}
             {...callbacks}
           />
         ))}
