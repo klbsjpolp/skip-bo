@@ -1375,6 +1375,32 @@ describe('useOnlineSkipBoGame', () => {
     expect(result.current.connectionStatus).toBe('connecting');
   });
 
+  it('reports a guest move that did not leave as failed, not played', async () => {
+    const session = createSession();
+    const { baseState } = createFastPlayStates();
+    const { result } = renderHook(() => useOnlineSkipBoGame(session));
+    const socket = await connectGuestWithView(createOnlineView(baseState, 1));
+
+    act(() => {
+      result.current.selectCard('hand', 0);
+    });
+    // Open for the pre-send check, closed by the time the move is sent.
+    let reads = 0;
+    Object.defineProperty(socket, 'readyState', {
+      configurable: true,
+      get: () => (reads++ === 0 ? MockWebSocket.OPEN : MockWebSocket.CLOSED),
+    });
+
+    let moveResult: { success: boolean; message: string } | undefined;
+    await act(async () => {
+      moveResult = await result.current.playCard(0);
+    });
+
+    expect(moveResult).toEqual({ success: false, message: CONNECTION_LOST_MESSAGE });
+    expect(result.current.gameState.buildPiles[0]).toHaveLength(0);
+    expect(result.current.connectionNotice).toBe(CONNECTION_LOST_MESSAGE);
+  });
+
   it('reconnects and resyncs when the host never answers a move', async () => {
     const session = createSession();
     const { baseState } = createFastPlayStates();
@@ -2412,6 +2438,9 @@ describe('useOnlineSkipBoGame', () => {
         (m) => m.type === 'relay' && (m.payload as { gameStats?: unknown } | undefined)?.gameStats !== undefined,
       );
       expect(statsIndex).toBeGreaterThanOrEqual(0);
+      // The replayed record releases the held-back endGame, and that is the
+      // only one: the replay must not resend it on top.
+      expect(sent.filter((m) => m.type === 'endGame')).toHaveLength(1);
     });
 
     it('sends endGame exactly once even if the record arrives after the grace delay', async () => {
