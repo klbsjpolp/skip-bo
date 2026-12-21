@@ -1642,6 +1642,22 @@ describe('useOnlineSkipBoGame', () => {
     expect(MockWebSocket.instances).toHaveLength(2);
   });
 
+  it('opens a single socket when the network comes back before the first connect', async () => {
+    const session = createSession();
+    renderHook(() => useOnlineSkipBoGame(session));
+
+    // The initial connect is still queued: the event connects at once.
+    act(() => {
+      window.dispatchEvent(new Event('online'));
+    });
+    await act(async () => {
+      vi.runOnlyPendingTimers();
+    });
+
+    const live = MockWebSocket.instances.filter((ws) => ws.readyState !== MockWebSocket.CLOSED);
+    expect(live).toHaveLength(1);
+  });
+
   it('keeps the socket after a network or bfcache event when it still delivers', async () => {
     const session = createSession();
     const { baseState, playedState } = createFastPlayStates();
