@@ -457,12 +457,16 @@ export function useOnlineSkipBoGame(session: CreateRoomResponse | null) {
     if (offer) {
       sendRelay('event', createRematchEvent(offer.roomCode));
     }
+    // Read before the stats replay: satisfying them can flush a held-back
+    // `endGame` right here, and that one must not be followed by a resend.
+    const wasSent = signal.isSent();
     const record = lastGameStatsRef.current;
     if (record && sendRelay('event', { gameStats: record })) {
       signal.satisfy('stats');
     }
-    if (!signal.isSent()) {
-      // Still held back: it goes out as usual once its requirements are met.
+    if (!wasSent) {
+      // Never sent before the drop: it went out just now, or goes out as
+      // usual once its requirements are met.
       return;
     }
     logRealtime('host.end-replayed', { withStats: record !== null, withRematch: offer !== null });
@@ -470,40 +474,42 @@ export function useOnlineSkipBoGame(session: CreateRoomResponse | null) {
   }, [getEndGameSignal, sendRaw, sendRelay]);
 
   const applyHostAction = useCallback(
-    (action: GameAction): void => {
+    (action: GameAction): boolean => {
       const host = hostRef.current;
       const meta = roomMetaRef.current;
       if (!host || !meta || !session) {
-        return;
+        return false;
       }
 
       const result = host.applyMove(session.seatIndex, action);
       if (!result.ok) {
         setLastError(result.error ?? null);
-        return;
+        return false;
       }
       hostMoveCountRef.current += 1;
 
       ingestView(host.viewForSeat(session.seatIndex, meta));
       pushAuthority();
+      return true;
     },
     [ingestView, pushAuthority, session],
   );
 
   const sendAction = useCallback(
-    (action: GameAction): void => {
+    /** Whether the move was applied (host) or went out on the socket (guest). */
+    (action: GameAction): boolean => {
       if (isHost) {
-        applyHostAction(action);
-        return;
+        return applyHostAction(action);
       }
 
       if (isDebugAction(action)) {
-        sendRelay('event', { move: action });
+        return sendRelay('event', { move: action });
       } else if (sendRelay('move', action)) {
         // The host will echo exactly one view for this move; count it so
         // ingestRelayedView can skip echoes that predate later local moves.
         viewEchoesRef.current.expectEcho();
         getEchoWatchdog().arm();
+        return true;
       } else {
         // The socket closed between the check and the send: undo the
         // optimistic step rather than leave a move on screen that never left.
@@ -511,6 +517,7 @@ export function useOnlineSkipBoGame(session: CreateRoomResponse | null) {
         commitView(authoritativeViewRef.current ?? viewRef.current);
         setConnectionNotice(CONNECTION_LOST_MESSAGE);
         reconnectAfterFailedSend('send-failed');
+        return false;
       }
     },
     [applyHostAction, commitView, getEchoWatchdog, isHost, reconnectAfterFailedSend, sendRelay],
@@ -668,8 +675,13 @@ export function useOnlineSkipBoGame(session: CreateRoomResponse | null) {
         commitView(applyOptimisticPlayView(viewRef.current, buildPile, intent.willEmptyHand));
       }
 
-      sendAction({ type: 'PLAY_CARD', buildPile });
+      const sent = sendAction({ type: 'PLAY_CARD', buildPile });
       setInteractionLocked(false);
+      if (!sent) {
+        // Nothing will come back for this move: no later view may wait on it.
+        pendingLocalActionAnimationRef.current = 0;
+        return { success: false, message: CONNECTION_LOST_MESSAGE };
+      }
       return { success: true, message: 'Carte jouée' };
     },
     [commitView, driver, isInteractionBlocked, refuseMoveWhileOffline, sendAction, setInteractionLocked],
@@ -712,8 +724,13 @@ export function useOnlineSkipBoGame(session: CreateRoomResponse | null) {
         // A discard ends the turn; hold the next player's draw until this
         // discard animation finishes (consumed by the next ingestView).
         pendingLocalActionAnimationRef.current = discardAnimationDuration;
-        sendAction({ type: 'DISCARD_CARD', discardPile });
+        const sent = sendAction({ type: 'DISCARD_CARD', discardPile });
         setInteractionLocked(false);
+        if (!sent) {
+          pendingLocalActionAnimationRef.current = 0;
+          resolve({ success: false, message: CONNECTION_LOST_MESSAGE });
+          return;
+        }
         resolve({ success: true, message: 'Carte défaussée' });
       }),
     [commitView, driver, isInteractionBlocked, refuseMoveWhileOffline, sendAction, setInteractionLocked],
