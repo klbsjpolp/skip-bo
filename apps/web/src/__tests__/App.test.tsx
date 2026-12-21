@@ -316,6 +316,7 @@ interface CapturedOnlineScreenProps {
   }) => Promise<void>;
   onStartLocalGame: () => void;
   rematch: { expectedPlayerCount: number } | null;
+  releaseSeatRef: { current: (() => void) | null };
   session: typeof session;
 }
 const lastOnlineScreenProps = () => {
@@ -509,10 +510,15 @@ describe('App invite links', () => {
       expect(onlineScreenCalls.length).toBeGreaterThan(0);
     });
     const shellRendersBefore = appShellCalls.length;
+    const releaseSeat = vi.fn();
+    lastOnlineScreenProps().releaseSeatRef.current = releaseSeat;
 
     act(() => {
       lastOnlineScreenProps().onStartLocalGame();
     });
+
+    // The relay is told too, or the seat would stay reserved for nobody.
+    expect(releaseSeat).toHaveBeenCalledTimes(1);
 
     // Only this seat: another tab may have stored a different room since.
     expect(clearOnlineSessionMock).toHaveBeenCalledWith(expect.objectContaining({ roomCode: 'KMP' }));
