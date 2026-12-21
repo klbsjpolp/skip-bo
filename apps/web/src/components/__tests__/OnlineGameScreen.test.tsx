@@ -1,4 +1,4 @@
-import { act, render } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { GameConfig, GameState } from '@skipbo/game-core';
@@ -324,6 +324,24 @@ describe('OnlineGameScreen rematch', () => {
     const { container } = render(<>{lastShell().updateNotice as React.ReactNode}</>);
     expect(container.querySelector('[data-testid="connection-notice"]')?.textContent).toContain('Connexion perdue');
     expect(container.textContent).toContain('banner');
+  });
+
+  it('announces the connection notice from a status region mounted beforehand', () => {
+    onlineHook.mockReturnValue({ ...baseHookReturn(), roomStatus: 'ACTIVE', connectionNotice: null });
+    const { rerender } = render(<OnlineGameScreen {...screenProps} />);
+    const region = screen.getByTestId('connection-announcement');
+    expect(region.getAttribute('role')).toBe('status');
+    expect(region.textContent).toBe('');
+
+    onlineHook.mockReturnValue({
+      ...baseHookReturn(),
+      roomStatus: 'ACTIVE',
+      connectionNotice: 'Connexion perdue : coup annulé. Reconnexion en cours…',
+    });
+    rerender(<OnlineGameScreen {...screenProps} />);
+
+    expect(screen.getByTestId('connection-announcement')).toBe(region);
+    expect(region.textContent).toContain('Connexion perdue');
   });
 
   it('shows why the rematch could not be joined', async () => {

@@ -50,4 +50,14 @@ describe('sessionPersistence', () => {
     clearOnlineSession();
     expect(loadOnlineSession()).toBeNull();
   });
+
+  it('clears only the named seat when another tab stored a different one', () => {
+    saveOnlineSession({ ...validSession, roomCode: 'XYZ', seatToken: 'other-tab' });
+
+    clearOnlineSession(validSession);
+    expect(loadOnlineSession()?.roomCode).toBe('XYZ');
+
+    clearOnlineSession({ roomCode: 'XYZ', seatToken: 'other-tab' });
+    expect(loadOnlineSession()).toBeNull();
+  });
 });

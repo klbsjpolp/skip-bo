@@ -40,7 +40,7 @@ let storedSession: unknown = null;
 const saveOnlineSessionMock = vi.fn();
 const clearOnlineSessionMock = vi.fn();
 vi.mock('@/state/sessionPersistence', () => ({
-  clearOnlineSession: () => clearOnlineSessionMock(),
+  clearOnlineSession: (...args: unknown[]) => clearOnlineSessionMock(...args),
   loadOnlineSession: () => storedSession,
   saveOnlineSession: (...args: unknown[]) => saveOnlineSessionMock(...args),
 }));
@@ -514,7 +514,8 @@ describe('App invite links', () => {
       lastOnlineScreenProps().onStartLocalGame();
     });
 
-    expect(clearOnlineSessionMock).toHaveBeenCalled();
+    // Only this seat: another tab may have stored a different room since.
+    expect(clearOnlineSessionMock).toHaveBeenCalledWith(expect.objectContaining({ roomCode: 'KMP' }));
     // The local screen (the only AppShell here: the online screen is mocked) is back.
     expect(appShellCalls.length).toBeGreaterThan(shellRendersBefore);
   });
