@@ -37,7 +37,7 @@ const getStatusLabel = (
   }
 
   if (connectionStatus !== 'connected') {
-    return 'Connexion en cours';
+    return roomStatus === 'ACTIVE' ? 'Connexion perdue, reconnexion en cours' : 'Connexion en cours';
   }
 
   if (roomStatus === 'ACTIVE') {
@@ -78,6 +78,10 @@ export function OnlineStatusStrip({
   const [now, setNow] = useState(() => Date.now());
   const connectedSeatCount = connectedSeats.length;
   const statusLabel = getStatusLabel(connectionStatus, roomStatus, connectedSeats, seatCapacity);
+  // Our own connection dropped mid-game. Shown apart from the other seats'
+  // disconnections: a player on a dead socket used to see the green check and
+  // believe their moves were going out.
+  const isReconnecting = roomStatus === 'ACTIVE' && connectionStatus !== 'connected';
   const visibleDisconnectedSeats = roomStatus === 'FINISHED' ? [] : disconnectedSeats;
 
   useEffect(() => {
@@ -104,6 +108,8 @@ export function OnlineStatusStrip({
       <span className="text-primary-foreground" title={statusLabel} aria-label={statusLabel}>
         {roomStatus === 'FINISHED' ? (
           <Flag className="text-muted-foreground" />
+        ) : isReconnecting ? (
+          <WifiOff className="text-destructive animate-pulse" data-testid="online-self-reconnecting" />
         ) : visibleDisconnectedSeats.length ? (
           <WifiOff className="text-destructive" />
         ) : roomStatus === 'WAITING' ? (
@@ -155,6 +161,11 @@ export function OnlineStatusStrip({
             ) : null}
           </div>
         </>
+      )}
+      {isReconnecting && (
+        <span className="text-sm font-medium text-destructive" data-testid="online-reconnecting-label">
+          Reconnexion…
+        </span>
       )}
       {visibleDisconnectedSeats.length > 0 && (
         <div className="flex flex-row gap-1 items-center" data-testid="online-disconnected-seats">

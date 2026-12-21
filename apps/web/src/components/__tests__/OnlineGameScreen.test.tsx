@@ -313,6 +313,19 @@ describe('OnlineGameScreen rematch', () => {
     expect(screenProps.onReplay).not.toHaveBeenCalled();
   });
 
+  it('shows the connection notice next to the update banner', () => {
+    onlineHook.mockReturnValue({
+      ...baseHookReturn(),
+      roomStatus: 'ACTIVE',
+      connectionNotice: 'Connexion perdue : coup annulé. Reconnexion en cours…',
+    });
+    render(<OnlineGameScreen {...screenProps} updateNotice="banner" />);
+
+    const { container } = render(<>{lastShell().updateNotice as React.ReactNode}</>);
+    expect(container.querySelector('[data-testid="connection-notice"]')?.textContent).toContain('Connexion perdue');
+    expect(container.textContent).toContain('banner');
+  });
+
   it('shows why the rematch could not be joined', async () => {
     onlineHook.mockReturnValue({
       ...finishedGame(),

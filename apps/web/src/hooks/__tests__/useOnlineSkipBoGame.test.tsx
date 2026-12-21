@@ -7,6 +7,13 @@ import { serializeClientGameView, type ClientGameView } from '@skipbo/skipbo-run
 
 import { END_GAME_STATS_GRACE_MS, inferOpponentTransition, useOnlineSkipBoGame } from '@/hooks/useOnlineSkipBoGame';
 import { WEBSOCKET_PING_INTERVAL_MS } from '@/config/timing';
+import {
+  CONNECTION_LOST_MESSAGE,
+  CONNECTION_NOTICE_DURATION_MS,
+  CONNECTION_UNSTABLE_MESSAGE,
+  MOVE_ECHO_TIMEOUT_MS,
+  RESUME_RECONNECT_THRESHOLD_MS,
+} from '@/hooks/useOnlineSkipBoGame/connectionLiveness';
 import type { GameStatsRecord } from '@/monitoring/gameStats';
 
 const {
@@ -409,9 +416,9 @@ class MockWebSocket {
     this.listeners.set(type, existing);
   }
 
-  close(): void {
+  close(code = 1000): void {
     this.readyState = MockWebSocket.CLOSED;
-    this.emit('close');
+    this.emit('close', { code, wasClean: code === 1000 });
   }
 
   send(data: string): void {
@@ -1328,6 +1335,152 @@ describe('useOnlineSkipBoGame', () => {
     expect(result.current.gameState.message).toEqual(initialView.message);
   });
 
+  const connectGuestWithView = async (view: ClientGameView) => {
+    await act(async () => {
+      vi.runOnlyPendingTimers();
+    });
+    const socket = MockWebSocket.instances[0];
+    await act(async () => {
+      socket.open();
+      socket.emitView(view);
+      await Promise.resolve();
+    });
+    return socket;
+  };
+
+  it('refuses a guest move on a socket that is no longer open and reconnects at once', async () => {
+    const session = createSession();
+    const { baseState } = createFastPlayStates();
+    const { result } = renderHook(() => useOnlineSkipBoGame(session));
+    const socket = await connectGuestWithView(createOnlineView(baseState, 1));
+
+    act(() => {
+      result.current.selectCard('hand', 0);
+    });
+    // The socket dies without a close event reaching us yet (a frozen page).
+    socket.readyState = MockWebSocket.CLOSED;
+    const instancesBefore = MockWebSocket.instances.length;
+
+    await act(async () => {
+      const moveResult = await result.current.playCard(0);
+      expect(moveResult.success).toBe(false);
+    });
+
+    expect(result.current.gameState.buildPiles[0]).toHaveLength(0);
+    expect(result.current.gameState.players[0].hand[0]).not.toBeNull();
+    expect(result.current.connectionNotice).toBe(CONNECTION_LOST_MESSAGE);
+    expect(MockWebSocket.instances.length).toBe(instancesBefore + 1);
+    expect(result.current.connectionStatus).toBe('connecting');
+  });
+
+  it('reconnects and resyncs when the host never answers a move', async () => {
+    const session = createSession();
+    const { baseState } = createFastPlayStates();
+    const initialView = createOnlineView(baseState, 1);
+    const { result } = renderHook(() => useOnlineSkipBoGame(session));
+    const socket = await connectGuestWithView(initialView);
+
+    act(() => {
+      result.current.selectCard('hand', 0);
+    });
+    await act(async () => {
+      await result.current.playCard(0);
+    });
+    expect(result.current.gameState.buildPiles[0]).toHaveLength(1);
+
+    // The socket reads OPEN but is dead: nothing ever comes back.
+    await act(async () => {
+      vi.advanceTimersByTime(MOVE_ECHO_TIMEOUT_MS + 10);
+    });
+
+    const reconnected = MockWebSocket.instances.at(-1)!;
+    expect(reconnected).not.toBe(socket);
+    expect(socket.readyState).toBe(MockWebSocket.CLOSED);
+    expect(result.current.connectionNotice).toBe(CONNECTION_UNSTABLE_MESSAGE);
+
+    // The host's resync shows the move never arrived: the optimistic play goes.
+    await act(async () => {
+      reconnected.open();
+      reconnected.emitMessage({ type: 'presence', room: { ...initialView.room, status: 'ACTIVE' } });
+      reconnected.emitView(createOnlineView(baseState, 2));
+      await Promise.resolve();
+    });
+    expect(parseSent(reconnected).some((m) => m.type === 'relay' && m.kind === 'event')).toBe(true);
+    expect(result.current.gameState.buildPiles[0]).toHaveLength(0);
+    expect(result.current.connectionStatus).toBe('connected');
+
+    await act(async () => {
+      vi.advanceTimersByTime(CONNECTION_NOTICE_DURATION_MS + 10);
+    });
+    expect(result.current.connectionNotice).toBeNull();
+  });
+
+  it('does not reconnect while the echoes of its moves keep coming', async () => {
+    const session = createSession();
+    const { baseState, selectedState, playedState } = createFastPlayStates();
+    const { result } = renderHook(() => useOnlineSkipBoGame(session));
+    const socket = await connectGuestWithView(createOnlineView(baseState, 1));
+
+    act(() => {
+      result.current.selectCard('hand', 0);
+    });
+    await act(async () => {
+      await result.current.playCard(0);
+    });
+    await act(async () => {
+      socket.emitView(createOnlineView(selectedState, 2));
+      socket.emitView(createOnlineView(playedState, 3));
+      vi.advanceTimersByTime(MOVE_ECHO_TIMEOUT_MS * 2);
+    });
+
+    expect(MockWebSocket.instances).toHaveLength(1);
+    expect(result.current.connectionNotice).toBeNull();
+  });
+
+  it('reconnects when the page comes back after being hidden', async () => {
+    const session = createSession();
+    const { baseState } = createFastPlayStates();
+    renderHook(() => useOnlineSkipBoGame(session));
+    const socket = await connectGuestWithView(createOnlineView(baseState, 1));
+    const setVisibility = (state: DocumentVisibilityState) => {
+      Object.defineProperty(document, 'visibilityState', { configurable: true, value: state });
+      document.dispatchEvent(new Event('visibilitychange'));
+    };
+
+    try {
+      // A short glance away keeps the socket.
+      act(() => setVisibility('hidden'));
+      act(() => {
+        vi.advanceTimersByTime(RESUME_RECONNECT_THRESHOLD_MS - 1_000);
+      });
+      act(() => setVisibility('visible'));
+      expect(MockWebSocket.instances).toHaveLength(1);
+
+      act(() => setVisibility('hidden'));
+      act(() => {
+        vi.advanceTimersByTime(RESUME_RECONNECT_THRESHOLD_MS + 1_000);
+      });
+      act(() => setVisibility('visible'));
+      expect(MockWebSocket.instances).toHaveLength(2);
+      expect(socket.readyState).toBe(MockWebSocket.CLOSED);
+    } finally {
+      Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' });
+    }
+  });
+
+  it('reconnects when the network comes back', async () => {
+    const session = createSession();
+    const { baseState } = createFastPlayStates();
+    renderHook(() => useOnlineSkipBoGame(session));
+    await connectGuestWithView(createOnlineView(baseState, 1));
+
+    act(() => {
+      window.dispatchEvent(new Event('online'));
+    });
+
+    expect(MockWebSocket.instances).toHaveLength(2);
+  });
+
   it('allows the host to start a waiting room as soon as all connected players are ready', async () => {
     const session = createHostSession();
     const allReadyLobbySeats: LobbySeatInfo[] = [
@@ -1507,6 +1660,47 @@ describe('useOnlineSkipBoGame', () => {
     expect(after.some((m) => m.type === 'relay' && m.kind === 'view' && (m.toSeats as number[])?.includes(1))).toBe(
       true,
     );
+  });
+
+  it('keeps its own game over a stale snapshot when the host only reconnected', async () => {
+    const session = createHostSession();
+    const { result } = renderHook(() => useOnlineSkipBoGame(session));
+
+    await act(async () => {
+      vi.runOnlyPendingTimers();
+    });
+
+    const socket = MockWebSocket.instances[0];
+    await act(async () => {
+      socket.open();
+      socket.emitMessage({ type: 'presence', room: waitingRoomSummary([0, 1], 1) });
+      socket.emitMessage({
+        type: 'gameStarted',
+        activeSeatIndices: [0, 1],
+        currentSeatIndex: 0,
+        gameConfig: { stockSize: 10 },
+      });
+      await Promise.resolve();
+    });
+    const staleSnapshot = parseSent(socket).find((m) => m.type === 'snapshot');
+
+    // A move played on the host after the snapshot the server holds.
+    act(() => {
+      result.current.selectCard('hand', 0);
+    });
+    expect(result.current.gameState.selectedCard).not.toBeNull();
+    const before = socket.sent.length;
+
+    await act(async () => {
+      socket.emitMessage({ type: 'snapshotRestore', payload: staleSnapshot!.payload });
+      await Promise.resolve();
+    });
+
+    expect(result.current.gameState.selectedCard).not.toBeNull();
+    const after = parseSent(socket).slice(before);
+    expect(after.some((m) => m.type === 'setTurn')).toBe(true);
+    expect(after.some((m) => m.type === 'snapshot')).toBe(true);
+    expect(after.some((m) => m.type === 'relay' && m.kind === 'view')).toBe(true);
   });
 
   it('sends periodic pings while connected', async () => {
