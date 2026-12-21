@@ -35,6 +35,8 @@ import { deriveLobbyState } from '@/hooks/useOnlineSkipBoGame/lobbyState';
 import { createViewEchoTracker } from '@/hooks/useOnlineSkipBoGame/viewEchoes';
 import {
   CONNECTION_LOST_MESSAGE,
+  HOST_AWAY_MESSAGE,
+  isHostAway,
   CONNECTION_NOTICE_DURATION_MS,
   CONNECTION_UNSTABLE_MESSAGE,
   createEchoWatchdog,
@@ -144,8 +146,16 @@ export function useOnlineSkipBoGame(session: CreateRoomResponse | null) {
   // A guest move needs a live socket before anything is shown: the optimistic
   // play would otherwise stay on screen with nothing sent.
   const refuseMoveWhileOffline = useCallback((): boolean => {
-    if (isHost || websocketRef.current?.readyState === WebSocket.OPEN) {
+    if (isHost) {
       return false;
+    }
+    if (websocketRef.current?.readyState === WebSocket.OPEN) {
+      if (!isHostAway(roomMetaRef.current, false)) {
+        return false;
+      }
+      // Our socket is fine; the host would never get the move.
+      setConnectionNotice(HOST_AWAY_MESSAGE);
+      return true;
     }
     logRealtime('move.send-failed', { when: 'before-send' }, 'warn');
     setConnectionNotice(CONNECTION_LOST_MESSAGE);
