@@ -58,7 +58,7 @@ export function PlayerArea({
         {(player.name || disconnectedAt) && (
           <h2 className="vertical-text border-l border-primary">
             {player.name}
-            {disconnectedAt ? <SeatDisconnectBadge disconnectedAt={disconnectedAt} /> : null}
+            {disconnectedAt ? <SeatDisconnectBadge className="ms-1" disconnectedAt={disconnectedAt} /> : null}
           </h2>
         )}
         <StockPile
