@@ -182,6 +182,7 @@ export function useOnlineConnection(params: UseOnlineConnectionParams): void {
     // probe and resync retry (see connectionLiveness.ts).
     let messagesReceived = 0;
     let resumeProbeId: number | null = null;
+    let connectTimeoutId: number | undefined;
     let resyncRetryId: number | null = null;
     const clearResumeProbe = () => {
       if (resumeProbeId !== null) {
@@ -247,6 +248,8 @@ export function useOnlineConnection(params: UseOnlineConnectionParams): void {
       if (staleSocket && staleSocket.readyState !== WebSocket.CLOSED) {
         staleSocket.close();
       }
+      // The initial connect may still be queued: this one replaces it.
+      window.clearTimeout(connectTimeoutId);
       connect();
     };
     reconnectNowRef.current = reconnectNow;
@@ -312,6 +315,18 @@ export function useOnlineConnection(params: UseOnlineConnectionParams): void {
     const connect = () => {
       if (isCancelled) {
         return;
+      }
+
+      // One socket per session: a connect that races another (the initial
+      // one still queued when a network event reconnects) drops the older
+      // socket rather than leave it open beside the new one. Its late `close`
+      // is ignored, since it is no longer current.
+      const previousSocket = socket;
+      if (
+        previousSocket &&
+        (previousSocket.readyState === WebSocket.OPEN || previousSocket.readyState === WebSocket.CONNECTING)
+      ) {
+        previousSocket.close();
       }
 
       const currentSocket = new WebSocket(activeSession.wsUrl);
@@ -627,7 +642,7 @@ export function useOnlineConnection(params: UseOnlineConnectionParams): void {
       });
     };
 
-    const connectTimeoutId = window.setTimeout(connect, 0);
+    connectTimeoutId = window.setTimeout(connect, 0);
 
     return () => {
       isCancelled = true;
