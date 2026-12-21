@@ -259,8 +259,9 @@ export function useOnlineConnection(params: UseOnlineConnectionParams): void {
         return;
       }
       // A finished room accepts no relay: a new socket could fetch nothing
-      // the current one has not already delivered.
-      if (roomStatus() === 'FINISHED' || authoritativeViewRef.current?.gameIsOver) {
+      // the current one has not already delivered. Only the relay saying so
+      // counts — a game over in memory does not prove it accepted `endGame`.
+      if (roomStatus() === 'FINISHED') {
         return;
       }
       const probedSocket = websocketRef.current;
@@ -328,7 +329,10 @@ export function useOnlineConnection(params: UseOnlineConnectionParams): void {
       resetPendingViewEchoes();
       // Guests request a fresh view from the host once per socket (covers
       // reconnect mid-game; the host has no other way to know we came back).
+      // Whether this guest still waits for the host's view on this socket:
+      // set by the first ACTIVE presence, cleared only by a view.
       let resyncRequested = false;
+      let awaitingHostView = false;
       // Ask again until a view comes: the host may be reconnecting as well.
       const requestResync = () => {
         clearResyncRetry();
@@ -489,13 +493,17 @@ export function useOnlineConnection(params: UseOnlineConnectionParams): void {
                 }
                 // Host ignores relayed 'view'.
               } else if (message.kind === 'view') {
+                awaitingHostView = false;
                 clearResyncRetry();
                 ingestRelayedView(message.payload as ClientGameView);
               } else if (message.kind === 'event') {
                 const payload = message.payload as { gameStats?: GameStatsRecord } | null;
                 // Like the rematch invite, only the host's record is trusted.
                 if (payload?.gameStats && message.fromSeat === activeSession.hostSeatIndex) {
-                  setReceivedGameStats(payload.gameStats);
+                  const record = payload.gameStats;
+                  // The host replays the record after a reconnect: same game,
+                  // same object, so it is not persisted twice.
+                  setReceivedGameStats((previous) => (previous?.id === record.id ? previous : record));
                 }
                 // Only the host may announce the rematch room.
                 const rematchInvite =
@@ -513,14 +521,19 @@ export function useOnlineConnection(params: UseOnlineConnectionParams): void {
               // A guest back in a running game is not connected to the game
               // until the host's view comes (ingestView says so); the relay
               // alone answering proves nothing about the host.
-              const awaitingHostView = !localIsHost && message.room.status === 'ACTIVE' && !resyncRequested;
+              const firstActivePresence = !localIsHost && message.room.status === 'ACTIVE' && !resyncRequested;
+              if (firstActivePresence) {
+                awaitingHostView = true;
+              } else if (message.room.status !== 'ACTIVE') {
+                awaitingHostView = false;
+              }
               if (!awaitingHostView) {
                 setConnectionStatus('connected');
               }
               roomMetaRef.current = toRoomMeta(message.room);
               setRoomSummary(message.room);
               if (message.room.status === 'FINISHED') {
-                clearOnlineSession();
+                clearOnlineSession(activeSession);
               }
               authoritativeViewRef.current = authoritativeViewRef.current
                 ? { ...authoritativeViewRef.current, room: message.room }
@@ -528,7 +541,7 @@ export function useOnlineConnection(params: UseOnlineConnectionParams): void {
               updateView((previousView) => (previousView ? { ...previousView, room: message.room } : previousView));
 
               // Guest reconnecting into a running game: ask the host for our view.
-              if (awaitingHostView) {
+              if (firstActivePresence) {
                 resyncRequested = true;
                 requestResync();
               } else if (message.room.status !== 'ACTIVE') {
@@ -546,7 +559,7 @@ export function useOnlineConnection(params: UseOnlineConnectionParams): void {
                 // The relay refused the stored seat (room gone, seat revoked):
                 // say so instead of leaving an empty lobby that never connects.
                 intentionalLeaveRef.current = true;
-                clearOnlineSession();
+                clearOnlineSession(activeSession);
                 setLastError(message.reason);
                 setLobbyRemovalReason('seat-lost');
                 currentSocket.close();
@@ -562,7 +575,7 @@ export function useOnlineConnection(params: UseOnlineConnectionParams): void {
             }
             case 'roomClosed':
               setInteractionLocked(false);
-              clearOnlineSession();
+              clearOnlineSession(activeSession);
               if (message.status === 'WAITING' || authoritativeViewRef.current?.room.status === 'WAITING') {
                 setLobbyRemovalReason('host-left');
               }

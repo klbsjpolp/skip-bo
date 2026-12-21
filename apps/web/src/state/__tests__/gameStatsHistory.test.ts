@@ -62,6 +62,13 @@ describe('gameStatsHistory', () => {
     expect(games.map((game) => game.id)).toEqual(['a', 'b']);
   });
 
+  it('keeps one entry for a record appended twice (replayed by the host)', () => {
+    appendGameStatsRecord(record('a'));
+    appendGameStatsRecord(record('a'));
+
+    expect(loadGameStatsHistory().map((game) => game.id)).toEqual(['a']);
+  });
+
   it('caps the history at 100 records, keeping the most recent', () => {
     for (let i = 0; i < 105; i += 1) {
       appendGameStatsRecord(record(`g${i}`));

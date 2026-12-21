@@ -271,8 +271,8 @@ export function useOnlineSkipBoGame(session: CreateRoomResponse | null) {
       const localActionAnimationDuration = pendingLocalActionAnimationRef.current;
       pendingLocalActionAnimationRef.current = 0;
 
-      if (incomingView.room.status === 'FINISHED' || incomingView.gameIsOver) {
-        clearOnlineSession();
+      if ((incomingView.room.status === 'FINISHED' || incomingView.gameIsOver) && session) {
+        clearOnlineSession(session);
       }
 
       const previousView = viewRef.current;
@@ -363,7 +363,7 @@ export function useOnlineSkipBoGame(session: CreateRoomResponse | null) {
         commitView(incomingView);
       }
     },
-    [clearTurnPresentationTimeout, commitView, driver, setInteractionLocked],
+    [clearTurnPresentationTimeout, commitView, driver, session, setInteractionLocked],
   );
 
   // Guest entry point for views relayed by the host. Drops stale echoes (see
@@ -451,6 +451,12 @@ export function useOnlineSkipBoGame(session: CreateRoomResponse | null) {
       return;
     }
     const signal = getEndGameSignal();
+    // The rematch room first: satisfying the stats below can release
+    // `endGame`, after which the relay accepts nothing more.
+    const offer = rematchOfferRef.current;
+    if (offer) {
+      sendRelay('event', createRematchEvent(offer.roomCode));
+    }
     const record = lastGameStatsRef.current;
     if (record && sendRelay('event', { gameStats: record })) {
       signal.satisfy('stats');
@@ -458,10 +464,6 @@ export function useOnlineSkipBoGame(session: CreateRoomResponse | null) {
     if (!signal.isSent()) {
       // Still held back: it goes out as usual once its requirements are met.
       return;
-    }
-    const offer = rematchOfferRef.current;
-    if (offer) {
-      sendRelay('event', createRematchEvent(offer.roomCode));
     }
     logRealtime('host.end-replayed', { withStats: record !== null, withRematch: offer !== null });
     sendRaw({ type: 'endGame', winnerSeatIndex: host.winnerSeatIndex() });
