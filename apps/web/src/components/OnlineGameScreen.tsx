@@ -217,9 +217,11 @@ function OnlineGameScreen({
   ) : null;
   // A move that never left, or a host that never answered: say why the board
   // just jumped back or is reconnecting, instead of leaving the player to
-  // believe they played.
+  // believe they played. Visual only: screen readers hear it from the status
+  // region below, mounted for the whole screen (a region mounted with its text
+  // is not announced).
   const connectionAlert = connectionNotice ? (
-    <Alert variant="destructive" className="bg-destructive/10 p-2" data-testid="connection-notice">
+    <Alert role={undefined} variant="destructive" className="bg-destructive/10 p-2" data-testid="connection-notice">
       <AlertTitle>{connectionNotice}</AlertTitle>
     </Alert>
   ) : null;
@@ -270,6 +272,9 @@ function OnlineGameScreen({
 
   return (
     <>
+      <p className="sr-only" role="status" data-testid="connection-announcement">
+        {connectionNotice ?? ''}
+      </p>
       <LobbyRemovedDialog reason={lobbyRemovalReason} onDismiss={onLeaveSession} />
       <LobbyDialog
         canStartGame={canStartGame}

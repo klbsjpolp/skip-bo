@@ -53,8 +53,19 @@ export const loadOnlineSession = (now: Date = new Date()): CreateRoomResponse | 
   }
 };
 
-export const clearOnlineSession = (): void => {
+/**
+ * Forget the stored session. With `onlyIf`, only when the stored seat is that
+ * one: another tab may since have stored a different room, which leaving this
+ * one must not take away.
+ */
+export const clearOnlineSession = (onlyIf?: Pick<CreateRoomResponse, 'roomCode' | 'seatToken'>): void => {
   try {
+    if (onlyIf) {
+      const stored = loadOnlineSession();
+      if (stored && (stored.roomCode !== onlyIf.roomCode || stored.seatToken !== onlyIf.seatToken)) {
+        return;
+      }
+    }
     localStorage.removeItem(STORAGE_KEY);
   } catch {
     /* ignore */

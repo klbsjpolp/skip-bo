@@ -4,6 +4,8 @@ import {
   createEchoWatchdog,
   RESUME_RECONNECT_THRESHOLD_MS,
   shouldReconnectOnResume,
+  snapshotIsNewer,
+  socketAnsweredProbe,
 } from '@/hooks/useOnlineSkipBoGame/connectionLiveness';
 
 describe('shouldReconnectOnResume', () => {
@@ -64,5 +66,24 @@ describe('createEchoWatchdog', () => {
     vi.advanceTimersByTime(5_000);
     expect(onTimeout).not.toHaveBeenCalled();
     vi.useRealTimers();
+  });
+});
+
+describe('socketAnsweredProbe', () => {
+  it('counts only what came in once the probe started', () => {
+    expect(socketAnsweredProbe(null, 1_000)).toBe(false);
+    expect(socketAnsweredProbe(999, 1_000)).toBe(false);
+    expect(socketAnsweredProbe(1_000, 1_000)).toBe(true);
+    expect(socketAnsweredProbe(2_500, 1_000)).toBe(true);
+  });
+});
+
+describe('snapshotIsNewer', () => {
+  it('prefers the game in memory unless the snapshot has seen more moves', () => {
+    expect(snapshotIsNewer(4, 5)).toBe(true);
+    expect(snapshotIsNewer(5, 5)).toBe(false);
+    expect(snapshotIsNewer(6, 5)).toBe(false);
+    // Snapshots from before the count existed.
+    expect(snapshotIsNewer(0, undefined)).toBe(false);
   });
 });

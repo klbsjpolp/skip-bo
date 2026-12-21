@@ -12,7 +12,9 @@ import {
   CONNECTION_NOTICE_DURATION_MS,
   CONNECTION_UNSTABLE_MESSAGE,
   MOVE_ECHO_TIMEOUT_MS,
+  RESUME_PROBE_MS,
   RESUME_RECONNECT_THRESHOLD_MS,
+  RESYNC_RETRY_MS,
 } from '@/hooks/useOnlineSkipBoGame/connectionLiveness';
 import type { GameStatsRecord } from '@/monitoring/gameStats';
 
@@ -1461,11 +1463,132 @@ describe('useOnlineSkipBoGame', () => {
         vi.advanceTimersByTime(RESUME_RECONNECT_THRESHOLD_MS + 1_000);
       });
       act(() => setVisibility('visible'));
+      // It listens first, and asks the host for its view meanwhile.
+      expect(MockWebSocket.instances).toHaveLength(1);
+      expect(parseSent(socket).at(-1)).toMatchObject({ type: 'relay', kind: 'event', payload: { resync: true } });
+
+      // Nothing comes back: the socket was dead.
+      act(() => {
+        vi.advanceTimersByTime(RESUME_PROBE_MS + 10);
+      });
       expect(MockWebSocket.instances).toHaveLength(2);
       expect(socket.readyState).toBe(MockWebSocket.CLOSED);
     } finally {
       Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' });
     }
+  });
+
+  it('keeps a socket that delivers what it buffered while the page was hidden', async () => {
+    const session = createSession();
+    const { baseState, playedState } = createFastPlayStates();
+    const { result } = renderHook(() => useOnlineSkipBoGame(session));
+    const socket = await connectGuestWithView(createOnlineView(baseState, 1));
+    const setVisibility = (state: DocumentVisibilityState) => {
+      Object.defineProperty(document, 'visibilityState', { configurable: true, value: state });
+      document.dispatchEvent(new Event('visibilitychange'));
+    };
+
+    try {
+      act(() => setVisibility('hidden'));
+      act(() => {
+        vi.advanceTimersByTime(RESUME_RECONNECT_THRESHOLD_MS + 1_000);
+      });
+      act(() => setVisibility('visible'));
+      // The view the host sent while the page was frozen comes in now.
+      await act(async () => {
+        socket.emitView(createOnlineView(playedState, 2));
+        vi.advanceTimersByTime(RESUME_PROBE_MS + 10);
+        await Promise.resolve();
+      });
+
+      expect(MockWebSocket.instances).toHaveLength(1);
+      expect(socket.readyState).toBe(MockWebSocket.OPEN);
+      expect(result.current.gameState.buildPiles[0]).toHaveLength(1);
+    } finally {
+      Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' });
+    }
+  });
+
+  it('asks the host again until a view comes, and is not connected before', async () => {
+    const session = createSession();
+    const { baseState } = createFastPlayStates();
+    const initialView = createOnlineView(baseState, 1);
+    const { result } = renderHook(() => useOnlineSkipBoGame(session));
+    await act(async () => {
+      vi.runOnlyPendingTimers();
+    });
+    const socket = MockWebSocket.instances[0];
+    const resyncCount = () =>
+      parseSent(socket).filter(
+        (m) => m.type === 'relay' && (m.payload as { resync?: boolean } | undefined)?.resync === true,
+      ).length;
+
+    await act(async () => {
+      socket.open();
+      socket.emitMessage({ type: 'presence', room: { ...initialView.room, status: 'ACTIVE' } });
+      await Promise.resolve();
+    });
+    expect(resyncCount()).toBe(1);
+    expect(result.current.connectionStatus).not.toBe('connected');
+
+    // The host is away: ask again.
+    act(() => {
+      vi.advanceTimersByTime(RESYNC_RETRY_MS + 10);
+    });
+    expect(resyncCount()).toBe(2);
+
+    await act(async () => {
+      socket.emitView(initialView);
+      await Promise.resolve();
+    });
+    expect(result.current.connectionStatus).toBe('connected');
+    act(() => {
+      vi.advanceTimersByTime(RESYNC_RETRY_MS * 3);
+    });
+    expect(resyncCount()).toBe(2);
+  });
+
+  it('drops an unconfirmed guest move from the board as soon as it reconnects', async () => {
+    const session = createSession();
+    const { baseState } = createFastPlayStates();
+    const { result } = renderHook(() => useOnlineSkipBoGame(session));
+    const socket = await connectGuestWithView(createOnlineView(baseState, 1));
+
+    act(() => {
+      result.current.selectCard('hand', 0);
+    });
+    await act(async () => {
+      await result.current.playCard(0);
+    });
+    expect(result.current.gameState.buildPiles[0]).toHaveLength(1);
+
+    await act(async () => {
+      socket.close(1006);
+      vi.runOnlyPendingTimers();
+      await Promise.resolve();
+    });
+
+    expect(MockWebSocket.instances.length).toBeGreaterThan(1);
+    expect(result.current.gameState.buildPiles[0]).toHaveLength(0);
+  });
+
+  it('says the seat was lost when the relay refuses the stored session', async () => {
+    const session = createSession();
+    const { result } = renderHook(() => useOnlineSkipBoGame(session));
+    await act(async () => {
+      vi.runOnlyPendingTimers();
+    });
+    const socket = MockWebSocket.instances[0];
+
+    await act(async () => {
+      socket.open();
+      socket.emitMessage({ type: 'actionRejected', code: 'not_authenticated', reason: 'Session invalide.' });
+      await Promise.resolve();
+    });
+
+    expect(result.current.lobbyRemovalReason).toBe('seat-lost');
+    expect(socket.readyState).toBe(MockWebSocket.CLOSED);
+    expect(MockWebSocket.instances).toHaveLength(1);
   });
 
   it('reconnects when the network comes back', async () => {
@@ -1701,6 +1824,49 @@ describe('useOnlineSkipBoGame', () => {
     expect(after.some((m) => m.type === 'setTurn')).toBe(true);
     expect(after.some((m) => m.type === 'snapshot')).toBe(true);
     expect(after.some((m) => m.type === 'relay' && m.kind === 'view')).toBe(true);
+  });
+
+  it('takes a stored snapshot that has seen more moves than the game in memory', async () => {
+    const session = createHostSession();
+    const { result } = renderHook(() => useOnlineSkipBoGame(session));
+
+    await act(async () => {
+      vi.runOnlyPendingTimers();
+    });
+
+    const socket = MockWebSocket.instances[0];
+    await act(async () => {
+      socket.open();
+      socket.emitMessage({ type: 'presence', room: waitingRoomSummary([0, 1], 1) });
+      socket.emitMessage({
+        type: 'gameStarted',
+        activeSeatIndices: [0, 1],
+        currentSeatIndex: 0,
+        gameConfig: { stockSize: 10 },
+      });
+      await Promise.resolve();
+    });
+    const firstSnapshot = parseSent(socket).find((m) => m.type === 'snapshot')!;
+    expect((firstSnapshot.payload as { moveCount?: number }).moveCount).toBe(0);
+
+    act(() => {
+      result.current.selectCard('hand', 0);
+    });
+    const latestSnapshot = parseSent(socket)
+      .filter((m) => m.type === 'snapshot')
+      .at(-1)!;
+    expect((latestSnapshot.payload as { moveCount?: number }).moveCount).toBe(1);
+
+    // Another tab of this seat played on from the first snapshot.
+    await act(async () => {
+      socket.emitMessage({
+        type: 'snapshotRestore',
+        payload: { ...(firstSnapshot.payload as object), moveCount: 5 },
+      });
+      await Promise.resolve();
+    });
+
+    expect(result.current.gameState.selectedCard).toBeNull();
   });
 
   it('sends periodic pings while connected', async () => {
@@ -2128,6 +2294,54 @@ describe('useOnlineSkipBoGame', () => {
       });
 
       expect(parseSent(socket).filter((m) => m.type === 'endGame')).toHaveLength(1);
+    });
+
+    it('sends the end of the game again when it reconnects into a room still open', async () => {
+      const { result, socket } = await renderFinishedHostGame();
+      act(() => {
+        result.current.broadcastGameStats(statsRecord);
+      });
+      await act(async () => {
+        vi.advanceTimersByTime(END_GAME_STATS_GRACE_MS + 50);
+      });
+      expect(parseSent(socket).filter((m) => m.type === 'endGame')).toHaveLength(1);
+      const before = socket.sent.length;
+
+      // The relay never got it: the room is still ACTIVE when the host returns.
+      await act(async () => {
+        socket.emitMessage({ type: 'snapshotRestore', payload: null });
+        await Promise.resolve();
+      });
+
+      const after = parseSent(socket).slice(before);
+      const statsIndex = after.findIndex(
+        (m) => m.type === 'relay' && (m.payload as { gameStats?: unknown } | undefined)?.gameStats !== undefined,
+      );
+      const endGameIndex = after.findIndex((m) => m.type === 'endGame');
+      expect(statsIndex).toBeGreaterThanOrEqual(0);
+      expect(endGameIndex).toBeGreaterThan(statsIndex);
+    });
+
+    it('sends the stats record again when it was lost to a closed socket', async () => {
+      const { result, socket } = await renderFinishedHostGame();
+      socket.readyState = MockWebSocket.CLOSED;
+      act(() => {
+        result.current.broadcastGameStats(statsRecord);
+      });
+      socket.readyState = MockWebSocket.OPEN;
+      // Not satisfied by a record that never left: endGame is still held.
+      expect(parseSent(socket).some((m) => m.type === 'endGame')).toBe(false);
+
+      await act(async () => {
+        socket.emitMessage({ type: 'snapshotRestore', payload: null });
+        await Promise.resolve();
+      });
+
+      const sent = parseSent(socket);
+      const statsIndex = sent.findIndex(
+        (m) => m.type === 'relay' && (m.payload as { gameStats?: unknown } | undefined)?.gameStats !== undefined,
+      );
+      expect(statsIndex).toBeGreaterThanOrEqual(0);
     });
 
     it('sends endGame exactly once even if the record arrives after the grace delay', async () => {

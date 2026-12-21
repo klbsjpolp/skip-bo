@@ -13,7 +13,7 @@ import { LocalGameBoard } from '@/components/LocalGameBoard';
 import { BoardKeyboardProvider } from '@/contexts/BoardKeyboardContext';
 import { isSafeToApplyLocalUpdate } from '@/lib/localUpdateGate';
 import { awaitRecoveryReload } from '@/lib/chunkLoadRecovery';
-import { logRealtime } from '@/monitoring/realtimeLog';
+import { logRealtime, roomRefOf } from '@/monitoring/realtimeLog';
 import { applyPendingUpdateBeforeOnlineStart } from '@/lib/onlineUpdateGate';
 import { canPlayCard } from '@skipbo/game-core';
 import { createOnlineRoom, joinOnlineRoom } from '@/online/api';
@@ -197,8 +197,8 @@ function LiveApp() {
   const [joinInvite, setJoinInvite] = useState<JoinInvite | null>(bootPlan.invite);
   useEffect(() => {
     if (bootPlan.resumeSession) {
-      const { roomCode, seatIndex } = bootPlan.resumeSession;
-      logRealtime('session.resumed', { roomCode, seatIndex, via: 'boot' });
+      const resumed = bootPlan.resumeSession;
+      logRealtime('session.resumed', { roomRef: roomRefOf(resumed), seatIndex: resumed.seatIndex, via: 'boot' });
     }
   }, [bootPlan]);
   // Set when the current online room was entered through « Revanche ».
@@ -272,7 +272,7 @@ function LiveApp() {
     }
 
     const session = await createOnlineRoom(stockSize);
-    logRealtime('room.created', { roomCode: session.roomCode, seatIndex: session.seatIndex });
+    logRealtime('room.created', { roomRef: roomRefOf(session), seatIndex: session.seatIndex });
     enterOnlineSession(session);
   };
 
@@ -293,7 +293,7 @@ function LiveApp() {
     const storedSession = resumableSessionFor(roomCode, loadOnlineSession());
     if (storedSession) {
       logRealtime('session.resumed', {
-        roomCode: storedSession.roomCode,
+        roomRef: roomRefOf(storedSession),
         seatIndex: storedSession.seatIndex,
         via: 'join',
       });
@@ -302,7 +302,7 @@ function LiveApp() {
     }
 
     const session = await joinOnlineRoom(roomCode);
-    logRealtime('room.joined', { roomCode: session.roomCode, seatIndex: session.seatIndex });
+    logRealtime('room.joined', { roomRef: roomRefOf(session), seatIndex: session.seatIndex });
     enterOnlineSession(session);
   };
 
@@ -338,7 +338,9 @@ function LiveApp() {
   }, [onlineSession]);
 
   const leaveOnlineSession = () => {
-    clearOnlineSession();
+    // Only the seat this tab is leaving: another tab may have stored its own.
+    const leftSession = onlineSession ?? pendingResumeSession;
+    clearOnlineSession(leftSession ?? undefined);
     setPendingResumeSession(null);
     setRematchContext(null);
     setOnlineSession(null);

@@ -111,6 +111,13 @@ describe('LobbyRemovedDialog', () => {
     expect(screen.getByText("L'hôte vous a retiré de la salle.")).toBeTruthy();
   });
 
+  test('says the seat could not be resumed when the relay refused it', () => {
+    render(<LobbyRemovedDialog reason="seat-lost" onDismiss={vi.fn()} />);
+
+    expect(screen.getByText('Partie introuvable')).toBeTruthy();
+    expect(screen.getByRole('button', { name: "Retour à l'accueil" })).toBeTruthy();
+  });
+
   test('calls onDismiss when the button is clicked', () => {
     const onDismiss = vi.fn();
 

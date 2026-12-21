@@ -55,7 +55,11 @@ import {
 import { useDebugActions } from '@/game/debugActions';
 import { preparePlayCardIntent, prepareDiscardCardIntent } from '@/game/moveIntents';
 import { startDiscardCardAnimation, startPlayCardAnimation } from '@/game/moveAnimations';
-import { type ConnectionStatus, type HostSnapshotPayload } from '@/hooks/useOnlineSkipBoGame/types';
+import {
+  type ConnectionStatus,
+  type HostSnapshotPayload,
+  type LobbyRemovalReason,
+} from '@/hooks/useOnlineSkipBoGame/types';
 import { useOnlineConnection } from '@/hooks/useOnlineSkipBoGame/useOnlineConnection';
 
 export { inferOpponentTransition, type OpponentTransition };
@@ -72,7 +76,7 @@ export function useOnlineSkipBoGame(session: CreateRoomResponse | null) {
   // delivered, or a host that never answered. Cleared after a few seconds.
   const [connectionNotice, setConnectionNotice] = useState<string | null>(null);
   const [turnPresentationOverride, setTurnPresentationOverride] = useState<TurnPresentationOverride | null>(null);
-  const [lobbyRemovalReason, setLobbyRemovalReason] = useState<'host-left' | 'kicked' | null>(null);
+  const [lobbyRemovalReason, setLobbyRemovalReason] = useState<LobbyRemovalReason | null>(null);
   // The host-computed, authoritative end-of-game stats record, relayed to every
   // guest so all seats display identical numbers (see `broadcastGameStats`).
   const [receivedGameStats, setReceivedGameStats] = useState<GameStatsRecord | null>(null);
@@ -90,6 +94,12 @@ export function useOnlineSkipBoGame(session: CreateRoomResponse | null) {
   const activeSeatIndicesRef = useRef<number[]>([]);
   const roomMetaRef = useRef<HostRoomMeta | null>(null);
   const lastBroadcastTurnRef = useRef<number | null>(null);
+  // Host only: moves applied to the game in hostRef, stored with each snapshot.
+  const hostMoveCountRef = useRef(0);
+  // Host only: the last stats record and rematch offer, sent again when a
+  // reconnect finds the room still open after a win (see replayGameEnd).
+  const lastGameStatsRef = useRef<GameStatsRecord | null>(null);
+  const rematchOfferRef = useRef<RematchOffer | null>(null);
   // Host only: the `endGame` message held back until the end-of-game stats have
   // been relayed (a finished room rejects relays). See endGameSignal.ts.
   const endGameSignalRef = useRef<EndGameSignal | null>(null);
@@ -142,6 +152,13 @@ export function useOnlineSkipBoGame(session: CreateRoomResponse | null) {
     reconnectAfterFailedSend('send-failed');
     return true;
   }, [isHost, reconnectAfterFailedSend]);
+
+  // A guest leaving before its echo must not log a timeout for a dead session.
+  useEffect(() => () => echoWatchdogRef.current?.clear(), []);
+
+  useEffect(() => {
+    rematchOfferRef.current = rematchOffer;
+  }, [rematchOffer]);
 
   useEffect(() => {
     if (connectionNotice === null) {
@@ -227,8 +244,12 @@ export function useOnlineSkipBoGame(session: CreateRoomResponse | null) {
   // `endGame` is only released once the record is on the wire.
   const broadcastGameStats = useCallback(
     (record: GameStatsRecord): void => {
-      sendRelay('event', { gameStats: record });
-      getEndGameSignal().satisfy('stats');
+      lastGameStatsRef.current = record;
+      // Only a record that left counts: one lost to a dead socket is sent
+      // again on reconnect (replayGameEnd) before `endGame` may go out.
+      if (sendRelay('event', { gameStats: record })) {
+        getEndGameSignal().satisfy('stats');
+      }
     },
     [getEndGameSignal, sendRelay],
   );
@@ -400,6 +421,7 @@ export function useOnlineSkipBoGame(session: CreateRoomResponse | null) {
     const snapshot: HostSnapshotPayload = {
       state: host.serializeSnapshot(),
       activeSeatIndices: activeSeatIndicesRef.current,
+      moveCount: hostMoveCountRef.current,
     };
     if (!sendRaw({ type: 'snapshot', payload: snapshot })) {
       // Nothing reached the server. The game stays in memory and is pushed
@@ -420,6 +442,31 @@ export function useOnlineSkipBoGame(session: CreateRoomResponse | null) {
     }
   }, [getEndGameSignal, getRematchProvisioner, reconnectAfterFailedSend, sendRaw, sendRelay, session]);
 
+  // Host only, reconnected into a still-open room with a game won in memory:
+  // the stats record, the rematch room or `endGame` may have gone into a dead
+  // socket. Send again whatever the room needs to close.
+  const replayGameEnd = useCallback((): void => {
+    const host = hostRef.current;
+    if (!host?.gameIsOver) {
+      return;
+    }
+    const signal = getEndGameSignal();
+    const record = lastGameStatsRef.current;
+    if (record && sendRelay('event', { gameStats: record })) {
+      signal.satisfy('stats');
+    }
+    if (!signal.isSent()) {
+      // Still held back: it goes out as usual once its requirements are met.
+      return;
+    }
+    const offer = rematchOfferRef.current;
+    if (offer) {
+      sendRelay('event', createRematchEvent(offer.roomCode));
+    }
+    logRealtime('host.end-replayed', { withStats: record !== null, withRematch: offer !== null });
+    sendRaw({ type: 'endGame', winnerSeatIndex: host.winnerSeatIndex() });
+  }, [getEndGameSignal, sendRaw, sendRelay]);
+
   const applyHostAction = useCallback(
     (action: GameAction): void => {
       const host = hostRef.current;
@@ -433,6 +480,7 @@ export function useOnlineSkipBoGame(session: CreateRoomResponse | null) {
         setLastError(result.error ?? null);
         return;
       }
+      hostMoveCountRef.current += 1;
 
       ingestView(host.viewForSeat(session.seatIndex, meta));
       pushAuthority();
@@ -479,6 +527,7 @@ export function useOnlineSkipBoGame(session: CreateRoomResponse | null) {
     activeSeatIndicesRef,
     lastBroadcastTurnRef,
     intentionalLeaveRef,
+    hostMoveCountRef,
     reconnectNowRef,
     setInteractionLocked,
     clearTurnPresentationTimeout,
@@ -486,6 +535,7 @@ export function useOnlineSkipBoGame(session: CreateRoomResponse | null) {
     ingestRelayedView,
     resetPendingViewEchoes,
     pushAuthority,
+    replayGameEnd,
     sendRaw,
     sendRelay,
     commitView,

@@ -94,3 +94,31 @@ export const CONNECTION_NOTICE_DURATION_MS = 6_000;
 export const CONNECTION_LOST_MESSAGE = 'Connexion perdue : coup annulé. Reconnexion en cours…';
 /** Shown when the host never answered a move. */
 export const CONNECTION_UNSTABLE_MESSAGE = 'Connexion instable : resynchronisation de la partie…';
+
+/**
+ * A page back from the background first listens before dropping its socket:
+ * whatever reached the socket while the page was frozen (the final view, the
+ * end-of-game statistics) is delivered then, and a socket that delivers
+ * anything is alive. A guest also asks the host for its view, so a live
+ * connection always answers within this delay while the host is online.
+ */
+export const RESUME_PROBE_MS = 3_000;
+
+/** Whether the socket proved alive since the probe started: something came in. */
+export const socketAnsweredProbe = (lastMessageAt: number | null, probeStartedAt: number): boolean =>
+  lastMessageAt !== null && lastMessageAt >= probeStartedAt;
+
+/**
+ * A reconnected guest asks the host for its view, and asks again at this pace
+ * until one comes: a host that is itself reconnecting misses the first request.
+ */
+export const RESYNC_RETRY_MS = MOVE_ECHO_TIMEOUT_MS;
+
+/**
+ * Whether a reconnecting host should take the stored snapshot over the game it
+ * holds in memory: only when the snapshot has seen more moves, i.e. another tab
+ * of the same seat played on meanwhile. On a tie the memory wins (it may hold
+ * moves the server never received).
+ */
+export const snapshotIsNewer = (memoryMoveCount: number, snapshotMoveCount: number | undefined): boolean =>
+  (snapshotMoveCount ?? 0) > memoryMoveCount;

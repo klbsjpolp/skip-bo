@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Input } from '@/components/ui/input';
 import { InviteLinkButton } from '@/components/InviteLinkButton';
 import { listLobbySeats } from '@/hooks/useOnlineSkipBoGame/lobbyState';
+import type { LobbyRemovalReason } from '@/hooks/useOnlineSkipBoGame/types';
 import { countReadySeats, describeRematchProgress, isWaitingForRematchHost } from '@/hooks/useOnlineSkipBoGame/rematch';
 import { MAX_PLAYER_NAME_LENGTH } from '@klbsjpolp/realtime-core';
 import type { LobbySeatInfo, LobbyReadyState } from '@klbsjpolp/realtime-core';
@@ -275,14 +276,18 @@ const REMOVAL_MESSAGES = {
     title: 'Vous avez été exclu',
     body: "L'hôte vous a retiré de la salle.",
   },
-} as const;
+  'seat-lost': {
+    title: 'Partie introuvable',
+    body: "Impossible de reprendre votre place : la salle n'existe plus ou votre place a été libérée.",
+  },
+} as const satisfies Record<LobbyRemovalReason, { title: string; body: string }>;
 
 export function LobbyRemovedDialog({
   onDismiss,
   reason,
 }: {
   onDismiss: () => void;
-  reason: 'host-left' | 'kicked' | null;
+  reason: LobbyRemovalReason | null;
 }) {
   const message = reason ? REMOVAL_MESSAGES[reason] : null;
 
