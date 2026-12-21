@@ -16,7 +16,7 @@ import {
   CLAIM_HEARTBEAT_MS,
   isClaimedElsewhere,
   releaseClaim,
-  SESSION_CLAIM_KEY,
+  sessionClaimKey,
 } from '@/state/sessionClaim';
 import { logRealtime, setRealtimeLogContext } from '@/monitoring/realtimeLog';
 import { clearOnlineSession } from '@/state/sessionPersistence';
@@ -244,7 +244,7 @@ export function useOnlineConnection(params: UseOnlineConnectionParams): void {
       }
     }, CLAIM_HEARTBEAT_MS);
     const handleStorage = (event: StorageEvent) => {
-      if (event.key === SESSION_CLAIM_KEY) {
+      if (event.key === sessionClaimKey(activeSession.seatToken)) {
         yieldIfClaimedElsewhere();
       }
     };
@@ -362,7 +362,7 @@ export function useOnlineConnection(params: UseOnlineConnectionParams): void {
       probeThenReconnect('network-online');
     };
     const handlePageShow = (event: PageTransitionEvent) => {
-      if (event.persisted && !yieldIfClaimedElsewhere()) {
+      if (event.persisted && !yieldIfClaimedElsewhere() && !intentionalLeaveRef.current) {
         claimSession(activeSession.seatToken);
         probeThenReconnect('bfcache-restore');
       }
@@ -612,6 +612,9 @@ export function useOnlineConnection(params: UseOnlineConnectionParams): void {
               const hostAway = isHostAway(message.room, localIsHost);
               if (!awaitingHostView || hostAway) {
                 setConnectionStatus('connected');
+              } else {
+                // The host is back but its view is not: not in the game yet.
+                setConnectionStatus('connecting');
               }
               roomMetaRef.current = toRoomMeta(message.room);
               setRoomSummary(message.room);

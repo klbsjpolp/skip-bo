@@ -1,15 +1,9 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
-import {
-  CLAIM_STALE_MS,
-  claimSession,
-  isClaimedElsewhere,
-  releaseClaim,
-  SESSION_CLAIM_KEY,
-} from '@/state/sessionClaim';
+import { CLAIM_STALE_MS, claimSession, isClaimedElsewhere, releaseClaim, sessionClaimKey } from '@/state/sessionClaim';
 
 const otherTabClaims = (seatToken: string, at = Date.now()) =>
-  window.localStorage.setItem(SESSION_CLAIM_KEY, JSON.stringify({ at, seatToken, tabId: 'other-tab' }));
+  window.localStorage.setItem(sessionClaimKey(seatToken), JSON.stringify({ at, seatToken, tabId: 'other-tab' }));
 
 afterEach(() => {
   window.localStorage.clear();
@@ -33,9 +27,9 @@ describe('sessionClaim', () => {
     const now = Date.now();
     otherTabClaims('seat', now);
     expect(isClaimedElsewhere('seat', now + CLAIM_STALE_MS)).toBe(false);
-    window.localStorage.setItem(SESSION_CLAIM_KEY, '{not json');
+    window.localStorage.setItem(sessionClaimKey('seat'), '{not json');
     expect(isClaimedElsewhere('seat')).toBe(false);
-    window.localStorage.setItem(SESSION_CLAIM_KEY, JSON.stringify({ seatToken: 'seat' }));
+    window.localStorage.setItem(sessionClaimKey('seat'), JSON.stringify({ seatToken: 'seat' }));
     expect(isClaimedElsewhere('seat')).toBe(false);
   });
 
@@ -46,8 +40,15 @@ describe('sessionClaim', () => {
 
     claimSession('seat');
     releaseClaim('other');
-    expect(window.localStorage.getItem(SESSION_CLAIM_KEY)).not.toBeNull();
+    expect(window.localStorage.getItem(sessionClaimKey('seat'))).not.toBeNull();
     releaseClaim('seat');
-    expect(window.localStorage.getItem(SESSION_CLAIM_KEY)).toBeNull();
+    expect(window.localStorage.getItem(sessionClaimKey('seat'))).toBeNull();
+  });
+
+  it('keeps one claim per seat', () => {
+    otherTabClaims('seat-a');
+    claimSession('seat-b');
+    expect(isClaimedElsewhere('seat-a')).toBe(true);
+    expect(isClaimedElsewhere('seat-b')).toBe(false);
   });
 });

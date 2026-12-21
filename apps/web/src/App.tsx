@@ -236,11 +236,14 @@ function LiveApp() {
     // at boot without asking, so keeping it would bring the next reload back
     // into the room the player just walked away from. Cleared before the update
     // branches below, whose reload would otherwise do exactly that.
-    if (onlineSession || pendingResumeSession) {
+    if (onlineSession) {
       // Tell the relay too: a seat only forgotten here stays reserved, and in
       // the lobby or mid-game the others would wait on it.
       releaseSeatAndLeave();
     }
+    // A seat only offered on the banner stays offered: no screen holds its
+    // socket to give it back, and forgetting it would leave it reserved with
+    // no way back in. The banner's own dismiss forgets it.
 
     // A required hard update was deferred while in local mode — apply it now and
     // abort the start (the reload boots into a fresh local game).
@@ -392,7 +395,10 @@ function LiveApp() {
   };
 
   const dismissPendingResumeSession = () => {
-    clearOnlineSession();
+    // Another tab playing this seat still needs it stored.
+    if (pendingResumeSession && !isClaimedElsewhere(pendingResumeSession.seatToken)) {
+      clearOnlineSession(pendingResumeSession);
+    }
     setPendingResumeSession(null);
   };
 

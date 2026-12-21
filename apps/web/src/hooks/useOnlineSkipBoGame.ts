@@ -464,8 +464,10 @@ export function useOnlineSkipBoGame(session: CreateRoomResponse | null) {
     // The rematch room first: satisfying the stats below can release
     // `endGame`, after which the relay accepts nothing more.
     const offer = rematchOfferRef.current;
-    if (offer) {
-      sendRelay('event', createRematchEvent(offer.roomCode));
+    if (offer && sendRelay('event', createRematchEvent(offer.roomCode)) && !offer.announced) {
+      // The guests now take it as announced; the host must too, or it would
+      // enter the rematch room without the auto-ready the guests expect.
+      setRematchOffer({ ...offer, announced: true });
     }
     // Read before the stats replay: satisfying them can flush a held-back
     // `endGame` right here, and that one must not be followed by a resend.
