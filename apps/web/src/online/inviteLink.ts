@@ -160,3 +160,15 @@ export const planInviteBoot = <Session extends { roomCode: string }>(
 
   return { invite, resumeSession: null, pendingResumeSession: storedSession };
 };
+
+/**
+ * Whether entering `next` abandons the seat held in `current`, which must
+ * then be given back to the relay. Not when it is the same seat (resumed by
+ * its code), nor for « Revanche », which leaves a finished room.
+ */
+export const shouldReleaseSeat = (
+  current: { roomCode: string; seatToken: string } | null,
+  next: { roomCode: string; seatToken: string },
+  viaRematch: boolean,
+): boolean =>
+  current !== null && !viaRematch && (current.roomCode !== next.roomCode || current.seatToken !== next.seatToken);

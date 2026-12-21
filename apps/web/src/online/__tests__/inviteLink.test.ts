@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import {
+  shouldReleaseSeat,
   buildInviteLink,
   canShareInvite,
   clearJoinParamFromLocation,
@@ -155,5 +156,20 @@ describe('planInviteBoot', () => {
   it('reports an invalid link even with a stored session', () => {
     const invite = { status: 'invalid', rawCode: 'KM' } as const;
     expect(planInviteBoot(invite, stored)).toEqual({ invite, resumeSession: null, pendingResumeSession: stored });
+  });
+});
+
+describe('shouldReleaseSeat', () => {
+  const seat = { roomCode: 'ABC', seatToken: 't1' };
+
+  it('releases the seat when moving to another room or seat', () => {
+    expect(shouldReleaseSeat(seat, { roomCode: 'XYZ', seatToken: 't2' }, false)).toBe(true);
+    expect(shouldReleaseSeat(seat, { roomCode: 'ABC', seatToken: 't2' }, false)).toBe(true);
+  });
+
+  it('keeps it when there is none, when it is the same seat, or for a rematch', () => {
+    expect(shouldReleaseSeat(null, seat, false)).toBe(false);
+    expect(shouldReleaseSeat(seat, { ...seat }, false)).toBe(false);
+    expect(shouldReleaseSeat(seat, { roomCode: 'XYZ', seatToken: 't2' }, true)).toBe(false);
   });
 });

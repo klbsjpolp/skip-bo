@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
 
 import type { CreateRoomResponse } from '@klbsjpolp/realtime-core';
 
@@ -30,6 +30,12 @@ export interface OnlineGameScreenProps extends SessionScreenProps {
   /** Moves the local player into the rematch room (« Revanche »). */
   onAcceptRematch: (acceptance: RematchAcceptance) => Promise<void>;
   onLeaveSession: () => void;
+  /**
+   * Filled with a function that gives this seat back to the relay, for the
+   * shell to call when the player walks away to another game. Without it the
+   * seat stays reserved, and nothing could ever resume it.
+   */
+  releaseSeatRef?: MutableRefObject<(() => void) | null>;
   /** Set when this room was entered through « Revanche »: auto-ready, auto-start. */
   rematch?: RematchContext | null;
   session: CreateRoomResponse;
@@ -53,6 +59,7 @@ function OnlineGameScreen({
   onStartOnlineGame,
   onUpdateNow,
   rematch = null,
+  releaseSeatRef,
   session,
   updateNotice,
 }: OnlineGameScreenProps) {
@@ -149,6 +156,14 @@ function OnlineGameScreen({
       applyUpdateWhenSafe();
     }
   }, [isUpdatePending, isSafeToApplyUpdate, applyUpdateWhenSafe]);
+
+  useEffect(() => {
+    if (!releaseSeatRef) return;
+    releaseSeatRef.current = leaveLobby;
+    return () => {
+      if (releaseSeatRef.current === leaveLobby) releaseSeatRef.current = null;
+    };
+  }, [leaveLobby, releaseSeatRef]);
 
   const handleLeave = () => {
     leaveLobby();

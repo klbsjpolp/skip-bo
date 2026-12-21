@@ -439,3 +439,18 @@ describe('OnlineGameScreen rematch', () => {
     expect(startGame).not.toHaveBeenCalled();
   });
 });
+
+describe('OnlineGameScreen seat release', () => {
+  it('hands the shell a way to give the seat back, and takes it away on unmount', () => {
+    const leaveLobby = vi.fn();
+    onlineHook.mockReturnValue({ ...baseHookReturn(), leaveLobby });
+    const releaseSeatRef: { current: (() => void) | null } = { current: null };
+    const { unmount } = render(<OnlineGameScreen {...screenProps} releaseSeatRef={releaseSeatRef} />);
+
+    releaseSeatRef.current?.();
+    expect(leaveLobby).toHaveBeenCalledTimes(1);
+
+    unmount();
+    expect(releaseSeatRef.current).toBeNull();
+  });
+});

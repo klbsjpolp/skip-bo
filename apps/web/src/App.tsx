@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 
 import type { CreateRoomResponse } from '@klbsjpolp/realtime-core';
 
@@ -22,6 +22,7 @@ import {
   parseJoinInvite,
   planInviteBoot,
   resumableSessionFor,
+  shouldReleaseSeat,
   type JoinInvite,
 } from '@/online/inviteLink';
 import type { RematchAcceptance, RematchContext } from '@/hooks/useOnlineSkipBoGame/rematch';
@@ -195,6 +196,8 @@ function LiveApp() {
     bootPlan.pendingResumeSession,
   );
   const [joinInvite, setJoinInvite] = useState<JoinInvite | null>(bootPlan.invite);
+  // Set by the mounted online screen: gives its seat back to the relay.
+  const releaseSeatRef = useRef<(() => void) | null>(null);
   useEffect(() => {
     if (bootPlan.resumeSession) {
       const resumed = bootPlan.resumeSession;
@@ -226,6 +229,9 @@ function LiveApp() {
     // into the room the player just walked away from. Cleared before the update
     // branches below, whose reload would otherwise do exactly that.
     if (onlineSession || pendingResumeSession) {
+      // Tell the relay too: a seat only forgotten here stays reserved, and in
+      // the lobby or mid-game the others would wait on it.
+      releaseSeatRef.current?.();
       leaveOnlineSession();
     }
 
@@ -248,7 +254,15 @@ function LiveApp() {
     setLocalSessionVersion((currentValue) => currentValue + 1);
   };
 
-  const enterOnlineSession = (session: CreateRoomResponse, rematch: RematchContext | null = null) => {
+  const enterOnlineSession = (
+    session: CreateRoomResponse,
+    { rematch = null, viaRematch = false }: { rematch?: RematchContext | null; viaRematch?: boolean } = {},
+  ) => {
+    // Moving to another room leaves this one for good; « Revanche » leaves a
+    // finished room, which holds nothing for the others to wait on.
+    if (shouldReleaseSeat(onlineSession, session, viaRematch)) {
+      releaseSeatRef.current?.();
+    }
     saveOnlineSession(session);
     setPendingResumeSession(null);
     setRematchContext(rematch);
@@ -316,7 +330,10 @@ function LiveApp() {
     }
 
     const rematchSession = session ?? (await joinOnlineRoom(roomCode));
-    enterOnlineSession(rematchSession, announced ? { expectedPlayerCount } : null);
+    enterOnlineSession(rematchSession, {
+      rematch: announced ? { expectedPlayerCount } : null,
+      viaRematch: true,
+    });
   };
 
   const joinFromInvite = async (roomCode: string) => {
@@ -414,6 +431,7 @@ function LiveApp() {
           onStartOnlineGame={startOnlineGame}
           onUpdateNow={updateNow}
           rematch={rematchContext}
+          releaseSeatRef={releaseSeatRef}
           session={onlineSession}
           updateNotice={hasUpdateNotice ? updateNotice : undefined}
         />
