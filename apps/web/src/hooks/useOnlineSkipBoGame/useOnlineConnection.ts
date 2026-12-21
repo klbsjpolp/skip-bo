@@ -16,7 +16,8 @@ import { clearOnlineSession } from '@/state/sessionPersistence';
 
 import {
   RESUME_PROBE_MS,
-  RESYNC_RETRY_MS,
+  isHostAway,
+  resyncRetryDelay,
   shouldReconnectOnResume,
   snapshotIsNewer,
   socketAnsweredProbe,
@@ -348,14 +349,19 @@ export function useOnlineConnection(params: UseOnlineConnectionParams): void {
       // set by the first ACTIVE presence, cleared only by a view.
       let resyncRequested = false;
       let awaitingHostView = false;
+      let hostWasAway = false;
       // Ask again until a view comes: the host may be reconnecting as well.
+      // Spaced out, and not at all while the relay says the host is away: its
+      // return (a presence) asks at once.
+      let resyncAttempt = 0;
       const requestResync = () => {
         clearResyncRetry();
         if (!isCurrentSocket(currentSocket)) {
           return;
         }
         sendRelay('event', { resync: true });
-        resyncRetryId = window.setTimeout(requestResync, RESYNC_RETRY_MS);
+        resyncRetryId = window.setTimeout(requestResync, resyncRetryDelay(resyncAttempt));
+        resyncAttempt += 1;
       };
 
       currentSocket.addEventListener('open', () => {
@@ -542,7 +548,11 @@ export function useOnlineConnection(params: UseOnlineConnectionParams): void {
               } else if (message.room.status !== 'ACTIVE') {
                 awaitingHostView = false;
               }
-              if (!awaitingHostView) {
+              // With the host away, no view can come, and this socket is not
+              // the one in trouble: the host's name says it is gone, and a
+              // move is refused until it is back.
+              const hostAway = isHostAway(message.room, localIsHost);
+              if (!awaitingHostView || hostAway) {
                 setConnectionStatus('connected');
               }
               roomMetaRef.current = toRoomMeta(message.room);
@@ -558,10 +568,16 @@ export function useOnlineConnection(params: UseOnlineConnectionParams): void {
               // Guest reconnecting into a running game: ask the host for our view.
               if (firstActivePresence) {
                 resyncRequested = true;
-                requestResync();
-              } else if (message.room.status !== 'ACTIVE') {
-                clearResyncRetry();
               }
+              if (message.room.status !== 'ACTIVE' || hostAway) {
+                clearResyncRetry();
+              } else if (awaitingHostView && (firstActivePresence || hostWasAway)) {
+                // Asked on the first presence, and again at once when the host
+                // comes back (its own view may already be on its way).
+                resyncAttempt = 0;
+                requestResync();
+              }
+              hostWasAway = hostAway;
               break;
             }
             case 'actionRejected': {

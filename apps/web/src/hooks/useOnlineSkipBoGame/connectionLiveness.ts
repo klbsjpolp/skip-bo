@@ -92,6 +92,8 @@ export const CONNECTION_NOTICE_DURATION_MS = 6_000;
 
 /** Shown to the player whose move could not be delivered. */
 export const CONNECTION_LOST_MESSAGE = 'Connexion perdue : coup annulé. Reconnexion en cours…';
+/** Shown to a guest who tries to move while the host is away. */
+export const HOST_AWAY_MESSAGE = "L'hôte est déconnecté : attendez son retour.";
 /** Shown when the host never answered a move. */
 export const CONNECTION_UNSTABLE_MESSAGE = 'Connexion instable : resynchronisation de la partie…';
 
@@ -126,3 +128,24 @@ export const RESYNC_RETRY_MS = MOVE_ECHO_TIMEOUT_MS;
  */
 export const snapshotIsNewer = (memoryMoveCount: number, snapshotMoveCount: number | undefined): boolean =>
   (snapshotMoveCount ?? 0) > memoryMoveCount;
+
+/** The longest a guest waits between two requests for the host's view. */
+export const RESYNC_RETRY_MAX_MS = 60_000;
+
+/**
+ * How long a guest waits before asking the host for its view again, after
+ * `attempt` unanswered requests: doubling from {@link RESYNC_RETRY_MS}, so a
+ * host that stays away is not asked every few seconds for minutes.
+ */
+export const resyncRetryDelay = (attempt: number): number =>
+  Math.min(RESYNC_RETRY_MS * 2 ** attempt, RESYNC_RETRY_MAX_MS);
+
+/**
+ * Whether a guest's room has its host away mid-game, by the relay's
+ * presence. The guest's own socket is fine then: nothing it sends reaches
+ * the game until the host is back.
+ */
+export const isHostAway = (
+  room: { status: string; connectedSeats: number[]; hostSeatIndex: number } | null | undefined,
+  localIsHost: boolean,
+): boolean => !localIsHost && room?.status === 'ACTIVE' && !room.connectedSeats.includes(room.hostSeatIndex);

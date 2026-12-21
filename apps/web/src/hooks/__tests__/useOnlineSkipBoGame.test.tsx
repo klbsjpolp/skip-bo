@@ -9,6 +9,7 @@ import { END_GAME_STATS_GRACE_MS, inferOpponentTransition, useOnlineSkipBoGame }
 import { WEBSOCKET_PING_INTERVAL_MS } from '@/config/timing';
 import {
   CONNECTION_LOST_MESSAGE,
+  HOST_AWAY_MESSAGE,
   CONNECTION_NOTICE_DURATION_MS,
   CONNECTION_UNSTABLE_MESSAGE,
   MOVE_ECHO_TIMEOUT_MS,
@@ -1579,6 +1580,65 @@ describe('useOnlineSkipBoGame', () => {
       vi.advanceTimersByTime(RESYNC_RETRY_MS * 3);
     });
     expect(resyncCount()).toBe(2);
+  });
+
+  it('stays connected while the host is away, refuses moves, and asks again when it is back', async () => {
+    const session = createSession();
+    const { baseState } = createFastPlayStates();
+    const initialView = createOnlineView(baseState, 1);
+    const { result } = renderHook(() => useOnlineSkipBoGame(session));
+    const socket = await connectGuestWithView(initialView);
+
+    // The host drops mid-game.
+    const hostAwayRoom = {
+      ...initialView.room,
+      connectedSeats: [1],
+      disconnectedSeats: [{ seatIndex: 0, disconnectedAt: new Date().toISOString() }],
+    };
+    await act(async () => {
+      socket.emitMessage({ type: 'presence', room: hostAwayRoom });
+      await Promise.resolve();
+    });
+    expect(result.current.connectionStatus).toBe('connected');
+
+    const movesBefore = getMoveMessages(socket).length;
+    act(() => {
+      result.current.selectCard('hand', 0);
+    });
+    expect(getMoveMessages(socket)).toHaveLength(movesBefore);
+    expect(result.current.connectionNotice).toBe(HOST_AWAY_MESSAGE);
+
+    // This guest's own socket now reconnects while the host is still away:
+    // connected at once, and no request for a view nobody can send.
+    const before = MockWebSocket.instances.length;
+    act(() => {
+      socket.close(1006);
+    });
+    await act(async () => {
+      vi.advanceTimersByTime(10_000);
+    });
+    const next = MockWebSocket.instances[before];
+    const nextResyncs = () =>
+      parseSent(next).filter(
+        (m) => m.type === 'relay' && (m.payload as { resync?: boolean } | undefined)?.resync === true,
+      ).length;
+    await act(async () => {
+      next.open();
+      next.emitMessage({ type: 'presence', room: hostAwayRoom });
+      await Promise.resolve();
+    });
+    expect(result.current.connectionStatus).toBe('connected');
+    act(() => {
+      vi.advanceTimersByTime(RESYNC_RETRY_MS * 4);
+    });
+    expect(nextResyncs()).toBe(0);
+
+    // The host is back: ask for the view at once.
+    await act(async () => {
+      next.emitMessage({ type: 'presence', room: { ...initialView.room, connectedSeats: [0, 1] } });
+      await Promise.resolve();
+    });
+    expect(nextResyncs()).toBe(1);
   });
 
   it('drops an unconfirmed guest move from the board as soon as it reconnects', async () => {

@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import {
+  isHostAway,
+  RESYNC_RETRY_MAX_MS,
+  RESYNC_RETRY_MS,
+  resyncRetryDelay,
   createEchoWatchdog,
   RESUME_RECONNECT_THRESHOLD_MS,
   shouldReconnectOnResume,
@@ -83,5 +87,28 @@ describe('snapshotIsNewer', () => {
     expect(snapshotIsNewer(6, 5)).toBe(false);
     // Snapshots from before the count existed.
     expect(snapshotIsNewer(0, undefined)).toBe(false);
+  });
+});
+
+describe('resyncRetryDelay', () => {
+  it('doubles from the first delay up to the cap', () => {
+    expect(resyncRetryDelay(0)).toBe(RESYNC_RETRY_MS);
+    expect(resyncRetryDelay(1)).toBe(RESYNC_RETRY_MS * 2);
+    expect(resyncRetryDelay(10)).toBe(RESYNC_RETRY_MAX_MS);
+  });
+});
+
+describe('isHostAway', () => {
+  const room = { status: 'ACTIVE', connectedSeats: [1, 2], hostSeatIndex: 0 };
+
+  it('is true for a guest whose running game has lost its host', () => {
+    expect(isHostAway(room, false)).toBe(true);
+  });
+
+  it('is false for the host, with the host connected, outside a running game, or with no room', () => {
+    expect(isHostAway(room, true)).toBe(false);
+    expect(isHostAway({ ...room, connectedSeats: [0, 1] }, false)).toBe(false);
+    expect(isHostAway({ ...room, status: 'WAITING' }, false)).toBe(false);
+    expect(isHostAway(null, false)).toBe(false);
   });
 });
