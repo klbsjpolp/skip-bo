@@ -1,10 +1,11 @@
-import { AlertTriangle, Check, Copy, Pencil, Swords, UserX } from 'lucide-react';
+import { AlertTriangle, Check, Copy, Pencil, Swords, UserX, WifiOff } from 'lucide-react';
 import { useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { InviteLinkButton } from '@/components/InviteLinkButton';
+import { listLobbySeats } from '@/hooks/useOnlineSkipBoGame/lobbyState';
 import { countReadySeats, describeRematchProgress, isWaitingForRematchHost } from '@/hooks/useOnlineSkipBoGame/rematch';
 import { MAX_PLAYER_NAME_LENGTH } from '@klbsjpolp/realtime-core';
 import type { LobbySeatInfo, LobbyReadyState } from '@klbsjpolp/realtime-core';
@@ -33,11 +34,13 @@ interface LobbyDialogProps {
 }
 
 function SeatRow({
+  connected,
   isHost,
   lobbyInfo,
   onKick,
   seatIndex,
 }: {
+  connected: boolean;
   isHost: boolean;
   lobbyInfo: LobbySeatInfo | undefined;
   onKick: (seatIndex: number) => void;
@@ -46,22 +49,29 @@ function SeatRow({
   const readyState = lobbyInfo?.readyState ?? 'never-ready';
   const displayName = lobbyInfo?.displayName;
   const nameLabel = displayName ?? 'Joueur anonyme';
-  const isReady = readyState === 'ready';
+  const isReady = connected && readyState === 'ready';
+  const stateLabel = !connected ? 'Déconnecté' : isReady ? 'Prêt' : 'Pas encore prêt';
 
   return (
-    <div className="flex items-center gap-3 rounded-lg border p-3">
+    <div className={cn('flex items-center gap-3 rounded-lg border p-3', !connected && 'border-dashed')}>
       <div
         className={cn(
           'flex size-8 shrink-0 items-center justify-center rounded-full',
           isReady ? 'bg-success text-success-foreground' : 'bg-muted text-muted-foreground',
         )}
       >
-        {isReady ? <Check className="size-4" /> : <Pencil className="size-4" />}
+        {!connected ? (
+          <WifiOff className="size-4" />
+        ) : isReady ? (
+          <Check className="size-4" />
+        ) : (
+          <Pencil className="size-4" />
+        )}
       </div>
       <div className="min-w-0 flex-1 flex flex-col">
         <span className="truncate text-sm font-medium">{nameLabel}</span>
         <span className="text-xs text-muted-foreground" data-testid={`lobby-seat-${seatIndex}-state`}>
-          {isReady ? 'Prêt' : 'Pas encore prêt'}
+          {stateLabel}
         </span>
       </div>
       {isHost && (
@@ -131,7 +141,7 @@ export function LobbyDialog({
     onReady(trimmed || (undefined as unknown as string));
   };
 
-  const seats = Array.from({ length: seatCapacity }, (_, i) => i);
+  const otherSeats = listLobbySeats(seatCapacity, mySeatIndex, connectedSeats, lobbySeats);
 
   return (
     <Dialog open={open} onOpenChange={() => undefined}>
@@ -228,17 +238,16 @@ export function LobbyDialog({
 
         {/* Player list */}
         <div className="flex flex-col gap-2">
-          {seats
-            .filter((seatIndex) => seatIndex !== mySeatIndex && connectedSeats.includes(seatIndex))
-            .map((seatIndex) => (
-              <SeatRow
-                key={seatIndex}
-                isHost={isHost}
-                lobbyInfo={lobbySeats.find((s) => s.seatIndex === seatIndex)}
-                onKick={kickSeat}
-                seatIndex={seatIndex}
-              />
-            ))}
+          {otherSeats.map(({ seatIndex, connected }) => (
+            <SeatRow
+              key={seatIndex}
+              connected={connected}
+              isHost={isHost}
+              lobbyInfo={lobbySeats.find((s) => s.seatIndex === seatIndex)}
+              onKick={kickSeat}
+              seatIndex={seatIndex}
+            />
+          ))}
         </div>
 
         {/* Footer actions */}
