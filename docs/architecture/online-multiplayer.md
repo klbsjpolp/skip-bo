@@ -48,8 +48,20 @@ decision is recorded in [decision-log.md](decision-log.md).
 - Presence broadcasts track which reserved seats have authenticated WebSocket connections.
 - On `startGame` the server shuffles the connected seats into `activeSeatIndices`, sets the first turn, and broadcasts `gameStarted`. The host then builds the game and pushes the first views.
 - Turn order follows the locked active-seat list; the host advances it with `setTurn`.
-- The host disconnecting during `ACTIVE` pauses the game under the disconnect grace; on return it rebuilds from its `snapshotRestore` blob and re-pushes views. A guest reconnecting requests a resync from the host.
+- Joining reserves the seat for good: the relay counts reserved seats against the capacity, connected or not. The lobby (`listLobbySeats`) therefore lists a reserved seat that is not connected as « Déconnecté », with the host's kick button — hiding it let a seat that never connected fill the room unseen.
+- The host disconnecting during `ACTIVE` pauses the game under the disconnect grace. On return, a host that only reconnected keeps the game it holds in memory — at least as recent as the stored snapshot, which misses whatever was played while its socket was silently dead — and pushes it out again, turn included; a host whose page reloaded rebuilds from its `snapshotRestore` blob. Either way it re-pushes views. A guest reconnecting requests a resync from the host.
 - **`endGame` closes the relay.** The server flips the room to `FINISHED` and rejects every subsequent relay (409), so anything the host still owes the guests must be on the wire first. The host therefore holds `endGame` back until it has relayed the end-of-game statistics record (`END_GAME_STATS_GRACE_MS` is the fallback that sends it anyway, so the room always reaches `FINISHED`).
+
+## Resuming And Connection Loss
+
+Players are on phones, often on cellular or sharing one phone's connection. The relay answers no ping, so the client watches for the replies a live connection must produce (`hooks/useOnlineSkipBoGame/connectionLiveness.ts`):
+
+- **The stored session is resumed at boot without asking** (`planInviteBoot`): a reload (iOS dropping a backgrounded tab, a chunk-load recovery, an update applied mid-game) never means the player chose to leave, and « Nouvelle partie » stays one tap away. Only an invite link to another room leaves it on the resume banner, next to the invite dialog. Joining a room this device already sits in — typing its code again — re-enters the stored seat (`resumableSessionFor`) instead of reserving a second one.
+- **A socket can die without a `close` event** (a frozen page, a dropped NAT mapping) and still read `OPEN`. The client pings every 25 s to keep carrier NATs open, and drops the socket and reconnects at once when the page comes back after 5 s or more hidden, when the network comes back (`online`), on a bfcache restore, and when a guest move's echo has not come back within 8 s (the echo watchdog).
+- **A move never stays on screen without having left.** A guest move on a socket that is not open is refused before its optimistic step (and undone if the socket closed in between), with « Connexion perdue : coup annulé » and an immediate reconnect; a move whose echo never comes triggers the reconnect and the host's resync replaces the optimistic view. The status strip says « Reconnexion… » while the local seat is reconnecting mid-game.
+- Every join, resume, socket open/close/reconnect, lost move and echo timeout is logged to Sentry as `realtime.*` (`monitoring/realtimeLog.ts`), with the room code and seat — never a player name.
+
+The decision is recorded as D-011 in [decision-log.md](decision-log.md).
 
 ## Invite Links
 
