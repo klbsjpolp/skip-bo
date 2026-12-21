@@ -1,5 +1,6 @@
 import type { GameState, MoveResult, Player } from '@skipbo/game-core';
 
+import { SeatDisconnectBadge } from '@/components/SeatDisconnectBadge';
 import { VictoryEffects } from '@/components/VictoryEffects';
 import { DiscardPiles } from '@/components/player-area/DiscardPiles';
 import { HandSection } from '@/components/player-area/HandSection';
@@ -19,6 +20,8 @@ export interface PlayerAreaProps {
   playCard: (buildPileIndex: number) => Promise<MoveResult>;
   discardCard: (discardPileIndex: number) => Promise<MoveResult>;
   clearSelection: () => void;
+  /** When this seat's connection dropped (online only). */
+  disconnectedAt?: string;
 }
 
 export function PlayerArea({
@@ -31,6 +34,7 @@ export function PlayerArea({
   playCard,
   discardCard,
   clearSelection,
+  disconnectedAt,
 }: PlayerAreaProps) {
   // Seat role and player kind are different questions, and reading one off the
   // other is what announced a human opponent as the AI player. Position says
@@ -51,7 +55,12 @@ export function PlayerArea({
       <div className="bg-layer" />
       {isWinner && <VictoryEffects />}
       <div className="content-layer flex items-center gap-1 lg:gap-4 h-full flex-wrap">
-        {player.name && <h2 className="vertical-text border-l border-primary">{player.name}</h2>}
+        {(player.name || disconnectedAt) && (
+          <h2 className="vertical-text border-l border-primary">
+            {player.name}
+            {disconnectedAt ? <SeatDisconnectBadge disconnectedAt={disconnectedAt} /> : null}
+          </h2>
+        )}
         <StockPile
           player={player}
           playerIndex={playerIndex}

@@ -79,7 +79,6 @@ function OnlineGameScreen({
     lobbySeats,
     myReadyState,
     playCard,
-    playersBySeatIndex,
     receivedGameStats,
     rematchOffer,
     roomCode,
@@ -266,6 +265,7 @@ function OnlineGameScreen({
           discardCard={discardCard}
           clearSelection={clearSelection}
           canPlayCard={canPlayCard}
+          disconnectedSeats={roomStatus === 'ACTIVE' ? disconnectedSeats : undefined}
         />
       </BoardKeyboardProvider>
     );
@@ -321,10 +321,9 @@ function OnlineGameScreen({
             canStartGame={canStartGame}
             connectedSeats={connectedSeats}
             connectionStatus={connectionStatus}
-            disconnectedSeats={disconnectedSeats}
+            hasDisconnectedSeats={disconnectedSeats.length > 0}
             isHost={isLocalHost}
             onStartGame={startGame}
-            playersBySeatIndex={playersBySeatIndex}
             roomCode={roomCode}
             roomStatus={roomStatus}
             seatCapacity={seatCapacity}

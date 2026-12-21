@@ -96,4 +96,47 @@ describe('OnlineGameBoard', () => {
     expect(container.querySelectorAll('.player-area[data-player-index="2"] .hand-area .back')).toHaveLength(5);
     expect(container.querySelectorAll('.player-area[data-player-index="3"] .hand-area .back')).toHaveLength(5);
   });
+
+  test("shows a disconnected seat's countdown beside its name, by seat index", () => {
+    const state = createOnlineState();
+    // The view is viewer-relative: board player 2 sits in seat 3.
+    state.players = state.players.map((player, index) => ({ ...player, seatIndex: (index + 1) % 4 }));
+    const { container } = render(
+      <OnlineGameBoard
+        gameState={state}
+        selectCard={vi.fn()}
+        playCard={vi.fn(async () => ({ success: true, message: 'ok' }))}
+        discardCard={vi.fn(async () => ({ success: true, message: 'ok' }))}
+        clearSelection={vi.fn()}
+        canPlayCard={() => false}
+        disconnectedSeats={[{ seatIndex: 3, disconnectedAt: new Date().toISOString() }]}
+      />,
+    );
+
+    const badges = screen.getAllByTestId('seat-disconnect-badge');
+    expect(badges).toHaveLength(1);
+    const header = container.querySelector('.player-area[data-player-index="2"] [data-testid="seat-summary-name"]');
+    expect(header?.contains(badges[0])).toBe(true);
+    expect(badges[0].getAttribute('aria-label')).toBe('Déconnecté, quitte la partie dans 5:00');
+  });
+
+  test('shows the badge in the heads-up name too', () => {
+    const state = createTwoPlayerOnlineState();
+    state.players[1].name = 'Bob';
+    const { container } = render(
+      <OnlineGameBoard
+        gameState={state}
+        selectCard={vi.fn()}
+        playCard={vi.fn(async () => ({ success: true, message: 'ok' }))}
+        discardCard={vi.fn(async () => ({ success: true, message: 'ok' }))}
+        clearSelection={vi.fn()}
+        canPlayCard={() => false}
+        disconnectedSeats={[{ seatIndex: 1, disconnectedAt: new Date().toISOString() }]}
+      />,
+    );
+
+    const name = container.querySelector('[data-testid="opponent-player-area"] h2');
+    expect(name?.textContent).toContain('Bob');
+    expect(name?.querySelector('[data-testid="seat-disconnect-badge"]')).toBeTruthy();
+  });
 });

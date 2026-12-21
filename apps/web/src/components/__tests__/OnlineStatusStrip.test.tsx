@@ -65,7 +65,7 @@ describe('OnlineStatusStrip', () => {
       <OnlineStatusStrip
         connectedSeats={[0]}
         connectionStatus="connected"
-        disconnectedSeats={[{ seatIndex: 1, disconnectedAt: new Date().toISOString() }]}
+        hasDisconnectedSeats
         roomCode="ABC"
         roomStatus="FINISHED"
         seatCapacity={2}
@@ -81,7 +81,7 @@ describe('OnlineStatusStrip', () => {
       <OnlineStatusStrip
         connectedSeats={[0]}
         connectionStatus="connected"
-        disconnectedSeats={[{ seatIndex: 1, disconnectedAt: new Date().toISOString() }]}
+        hasDisconnectedSeats
         roomCode="ABC"
         roomStatus="ACTIVE"
         seatCapacity={2}
