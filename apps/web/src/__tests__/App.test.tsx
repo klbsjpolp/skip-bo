@@ -507,7 +507,7 @@ describe('App invite links', () => {
     storedSession = { ...session, roomCode: 'KMP' };
     window.localStorage.setItem(
       'skipbo_online_session_claim',
-      JSON.stringify({ at: Date.now(), seatToken: storedSession.seatToken, tabId: 'other-tab' }),
+      JSON.stringify({ at: Date.now(), seatToken: session.seatToken, tabId: 'other-tab' }),
     );
     try {
       render(<App />);
