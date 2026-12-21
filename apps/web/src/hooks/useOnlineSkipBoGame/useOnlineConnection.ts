@@ -11,8 +11,10 @@ import { parseRematchEvent, SkipboHost, type ClientGameView, type HostRoomMeta }
 import type { GameAction } from '@skipbo/game-core';
 import type { GameStatsRecord } from '@/monitoring/gameStats';
 import { RECONNECT_DELAYS_MS, WEBSOCKET_PING_INTERVAL_MS } from '@/config/timing';
+import { logRealtime, setRealtimeLogContext } from '@/monitoring/realtimeLog';
 import { clearOnlineSession } from '@/state/sessionPersistence';
 
+import { shouldReconnectOnResume } from './connectionLiveness';
 import type { RematchOffer } from './rematch';
 import { toRoomMeta, type ConnectionStatus, type HostSnapshotPayload } from './types';
 
@@ -33,6 +35,12 @@ export interface UseOnlineConnectionParams {
   activeSeatIndicesRef: RefObject<number[]>;
   lastBroadcastTurnRef: RefObject<number | null>;
   intentionalLeaveRef: RefObject<boolean>;
+  /**
+   * Set by this hook while a session is live: drops the current socket, dead or
+   * not, and reconnects at once. The owning hook calls it when a send fails or
+   * a move's echo never comes.
+   */
+  reconnectNowRef: RefObject<((reason: string) => void) | null>;
   // Collaborators owned by the host hook.
   setInteractionLocked: (locked: boolean) => void;
   clearTurnPresentationTimeout: () => void;
@@ -87,6 +95,7 @@ export function useOnlineConnection(params: UseOnlineConnectionParams): void {
       activeSeatIndicesRef,
       lastBroadcastTurnRef,
       intentionalLeaveRef,
+      reconnectNowRef,
       setInteractionLocked,
       clearTurnPresentationTimeout,
       ingestView,
@@ -120,6 +129,7 @@ export function useOnlineConnection(params: UseOnlineConnectionParams): void {
     };
 
     if (!session) {
+      reconnectNowRef.current = null;
       setInteractionLocked(false);
       resetPendingViewEchoes();
       clearReconnectTimeout();
@@ -151,6 +161,12 @@ export function useOnlineConnection(params: UseOnlineConnectionParams): void {
     let socket: WebSocket | null = null;
     let isCancelled = false;
     let reconnectAttempt = 0;
+    let hiddenAt: number | null = document.visibilityState === 'hidden' ? Date.now() : null;
+    setRealtimeLogContext({
+      roomCode: activeSession.roomCode,
+      seatIndex: activeSession.seatIndex,
+      isHost: localIsHost,
+    });
     const isCurrentSocket = (candidate: WebSocket): boolean => websocketRef.current === candidate;
     const startPingLoop = (currentSocket: WebSocket) => {
       clearPingInterval();
@@ -169,6 +185,7 @@ export function useOnlineConnection(params: UseOnlineConnectionParams): void {
 
       const delay = RECONNECT_DELAYS_MS[Math.min(reconnectAttempt, RECONNECT_DELAYS_MS.length - 1)];
       reconnectAttempt += 1;
+      logRealtime('socket.reconnect', { reason: 'closed', attempt: reconnectAttempt, delayMs: delay });
       setConnectionStatus('connecting');
       clearPingInterval();
       reconnectTimeoutRef.current = window.setTimeout(() => {
@@ -176,6 +193,55 @@ export function useOnlineConnection(params: UseOnlineConnectionParams): void {
         connect();
       }, delay);
     };
+
+    // Drop the current socket — it may look OPEN and be dead — and reconnect at
+    // once. The dropped socket stops being current first, so its late `close`
+    // is ignored instead of scheduling a second reconnect.
+    const reconnectNow = (reason: string) => {
+      if (isCancelled || intentionalLeaveRef.current) {
+        return;
+      }
+
+      logRealtime('socket.reconnect', { reason, attempt: 0 }, 'warn');
+      const staleSocket = websocketRef.current;
+      websocketRef.current = null;
+      clearReconnectTimeout();
+      clearPingInterval();
+      setInteractionLocked(false);
+      setConnectionStatus('connecting');
+      if (staleSocket && staleSocket.readyState !== WebSocket.CLOSED) {
+        staleSocket.close();
+      }
+      connect();
+    };
+    reconnectNowRef.current = reconnectNow;
+
+    // iOS freezes a hidden page; its socket rarely survives a trip to another
+    // app (switching the hotspot on, answering a message). Reconnecting on the
+    // way back costs a second; trusting a dead socket cost whole turns.
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        hiddenAt ??= Date.now();
+        return;
+      }
+
+      const wasHiddenAt = hiddenAt;
+      hiddenAt = null;
+      if (shouldReconnectOnResume(wasHiddenAt, Date.now())) {
+        reconnectNow('resume');
+      }
+    };
+    const handleOnline = () => {
+      reconnectNow('network-online');
+    };
+    const handlePageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) {
+        reconnectNow('bfcache-restore');
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('pageshow', handlePageShow);
 
     const connect = () => {
       if (isCancelled) {
@@ -198,6 +264,7 @@ export function useOnlineConnection(params: UseOnlineConnectionParams): void {
         }
 
         reconnectAttempt = 0;
+        logRealtime('socket.open');
         currentSocket.send(
           JSON.stringify({
             type: 'auth',
@@ -263,7 +330,19 @@ export function useOnlineConnection(params: UseOnlineConnectionParams): void {
               break;
             }
             case 'snapshotRestore': {
-              if (localIsHost && message.payload) {
+              // The host only reconnected: the game in memory is at least as
+              // recent as the stored snapshot — which misses whatever was played
+              // while the socket was silently dead. Keep it, and push it out
+              // again (turn included) so the server and the guests catch up.
+              if (localIsHost && hostRef.current) {
+                logRealtime('host.state-kept');
+                lastBroadcastTurnRef.current = null;
+                const meta = roomMetaRef.current;
+                if (meta) {
+                  ingestView(hostRef.current.viewForSeat(activeSession.seatIndex, meta));
+                }
+                pushAuthority();
+              } else if (localIsHost && message.payload) {
                 const payload = message.payload as HostSnapshotPayload;
                 activeSeatIndicesRef.current = payload.activeSeatIndices;
                 const host = SkipboHost.fromSnapshot(payload.state, payload.activeSeatIndices, import.meta.env.DEV);
@@ -396,10 +475,12 @@ export function useOnlineConnection(params: UseOnlineConnectionParams): void {
         }
       });
 
-      currentSocket.addEventListener('close', () => {
+      currentSocket.addEventListener('close', (event: CloseEvent) => {
         if (!isCurrentSocket(currentSocket)) {
           return;
         }
+
+        logRealtime('socket.close', { code: event.code, wasClean: event.wasClean });
 
         websocketRef.current = null;
         setInteractionLocked(false);
@@ -426,6 +507,11 @@ export function useOnlineConnection(params: UseOnlineConnectionParams): void {
 
     return () => {
       isCancelled = true;
+      reconnectNowRef.current = null;
+      setRealtimeLogContext(null);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('pageshow', handlePageShow);
       window.clearTimeout(connectTimeoutId);
       clearReconnectTimeout();
       clearPingInterval();

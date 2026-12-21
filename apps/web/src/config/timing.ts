@@ -1,6 +1,9 @@
 // Heartbeat ping the client sends to the realtime API. AWS API Gateway closes
-// idle WebSocket connections after ~10 minutes; 4 minutes keeps us well below.
-export const WEBSOCKET_PING_INTERVAL_MS = 4 * 60 * 1000;
+// idle WebSocket connections after ~10 minutes, but that is not the binding
+// limit on a phone: carrier NATs — and a phone sharing its connection — drop an
+// idle mapping in well under a minute, killing the socket without a `close`
+// event. A ping every 25 s keeps the mapping alive through a long turn.
+export const WEBSOCKET_PING_INTERVAL_MS = 25 * 1000;
 
 // Backoff schedule for reconnect attempts on the realtime WebSocket. After the
 // last entry we stop retrying automatically and surface a disconnected status.

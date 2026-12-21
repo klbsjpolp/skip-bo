@@ -61,6 +61,7 @@ function OnlineGameScreen({
     canStartGame,
     clearSelection,
     connectedSeats,
+    connectionNotice,
     connectionStatus,
     debugFillBuildPile,
     debugFillHandSkipBo,
@@ -214,14 +215,24 @@ function OnlineGameScreen({
       <AlertTitle>{rematchError}</AlertTitle>
     </Alert>
   ) : null;
+  // A move that never left, or a host that never answered: say why the board
+  // just jumped back or is reconnecting, instead of leaving the player to
+  // believe they played.
+  const connectionAlert = connectionNotice ? (
+    <Alert variant="destructive" className="bg-destructive/10 p-2" data-testid="connection-notice">
+      <AlertTitle>{connectionNotice}</AlertTitle>
+    </Alert>
+  ) : null;
+  const noticeCount = [connectionAlert, rematchNotice, updateNotice].filter((notice) => notice != null).length;
   const screenNotice =
-    rematchNotice && updateNotice ? (
+    noticeCount > 1 ? (
       <div className="flex flex-col gap-3">
+        {connectionAlert}
         {rematchNotice}
         {updateNotice}
       </div>
     ) : (
-      (rematchNotice ?? updateNotice)
+      (connectionAlert ?? rematchNotice ?? updateNotice)
     );
 
   const gameBoard =

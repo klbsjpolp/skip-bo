@@ -40,6 +40,26 @@ describe('OnlineStatusStrip', () => {
     expect(screen.queryByTestId('online-seat-count')).toBeNull();
   });
 
+  test('says that our own connection dropped during a game', () => {
+    const { rerender } = render(
+      <OnlineStatusStrip connectedSeats={[0, 1]} connectionStatus="connecting" roomCode="ABC" roomStatus="ACTIVE" />,
+    );
+
+    expect(screen.getByTestId('online-reconnecting-label').textContent).toBe('Reconnexion…');
+    expect(screen.getByLabelText('Connexion perdue, reconnexion en cours')).toBeTruthy();
+
+    rerender(
+      <OnlineStatusStrip connectedSeats={[0, 1]} connectionStatus="connected" roomCode="ABC" roomStatus="ACTIVE" />,
+    );
+    expect(screen.queryByTestId('online-reconnecting-label')).toBeNull();
+  });
+
+  test('does not call the first connection to a waiting room a reconnection', () => {
+    render(<OnlineStatusStrip connectedSeats={[]} connectionStatus="connecting" roomCode="ABC" roomStatus="WAITING" />);
+
+    expect(screen.queryByTestId('online-reconnecting-label')).toBeNull();
+  });
+
   test('hides disconnect warnings when the room is finished', () => {
     render(
       <OnlineStatusStrip

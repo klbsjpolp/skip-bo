@@ -34,6 +34,14 @@ import {
 import { deriveLobbyState } from '@/hooks/useOnlineSkipBoGame/lobbyState';
 import { createViewEchoTracker } from '@/hooks/useOnlineSkipBoGame/viewEchoes';
 import {
+  CONNECTION_LOST_MESSAGE,
+  CONNECTION_NOTICE_DURATION_MS,
+  CONNECTION_UNSTABLE_MESSAGE,
+  createEchoWatchdog,
+  type EchoWatchdog,
+} from '@/hooks/useOnlineSkipBoGame/connectionLiveness';
+import { logRealtime } from '@/monitoring/realtimeLog';
+import {
   createEndGameSignal,
   END_GAME_STATS_GRACE_MS,
   type EndGameSignal,
@@ -60,6 +68,9 @@ export function useOnlineSkipBoGame(session: CreateRoomResponse | null) {
   const [roomSummary, setRoomSummary] = useState<RoomSummary | null>(null);
   const [connectionStatus, setConnectionStatus] = useState<ConnectionStatus>('disconnected');
   const [lastError, setLastError] = useState<string | null>(null);
+  // Why the board just jumped back or froze: a move that could not be
+  // delivered, or a host that never answered. Cleared after a few seconds.
+  const [connectionNotice, setConnectionNotice] = useState<string | null>(null);
   const [turnPresentationOverride, setTurnPresentationOverride] = useState<TurnPresentationOverride | null>(null);
   const [lobbyRemovalReason, setLobbyRemovalReason] = useState<'host-left' | 'kicked' | null>(null);
   // The host-computed, authoritative end-of-game stats record, relayed to every
@@ -92,9 +103,53 @@ export function useOnlineSkipBoGame(session: CreateRoomResponse | null) {
   // Guest only: tracks the authoritative view echoes the host still owes us for
   // moves already applied optimistically. See viewEchoes.ts for the rules.
   const viewEchoesRef = useRef(createViewEchoTracker());
+  // Set by useOnlineConnection while a session is live. See connectionLiveness.ts.
+  const reconnectNowRef = useRef<((reason: string) => void) | null>(null);
+  const echoWatchdogRef = useRef<EchoWatchdog | null>(null);
   const { driver } = useCardAnimation();
 
   const isHost = session != null && session.seatIndex === session.hostSeatIndex;
+
+  // Guest only: a move whose echo never comes means a dead connection, ours or
+  // the host's. Reconnecting asks the host for a fresh view, which replaces the
+  // optimistic one — so a move that never arrived visibly comes back.
+  const getEchoWatchdog = useCallback((): EchoWatchdog => {
+    echoWatchdogRef.current ??= createEchoWatchdog(() => {
+      logRealtime('move.echo-timeout', { pendingEchoes: viewEchoesRef.current.pending() }, 'warn');
+      setConnectionNotice(CONNECTION_UNSTABLE_MESSAGE);
+      reconnectNowRef.current?.('echo-timeout');
+    });
+    return echoWatchdogRef.current;
+  }, []);
+
+  // Reconnect at once after a failed send, unless a connection is already
+  // being opened (a burst of failed sends must not churn sockets).
+  const reconnectAfterFailedSend = useCallback((reason: string): void => {
+    if (websocketRef.current?.readyState === WebSocket.CONNECTING) {
+      return;
+    }
+    reconnectNowRef.current?.(reason);
+  }, []);
+
+  // A guest move needs a live socket before anything is shown: the optimistic
+  // play would otherwise stay on screen with nothing sent.
+  const refuseMoveWhileOffline = useCallback((): boolean => {
+    if (isHost || websocketRef.current?.readyState === WebSocket.OPEN) {
+      return false;
+    }
+    logRealtime('move.send-failed', { when: 'before-send' }, 'warn');
+    setConnectionNotice(CONNECTION_LOST_MESSAGE);
+    reconnectAfterFailedSend('send-failed');
+    return true;
+  }, [isHost, reconnectAfterFailedSend]);
+
+  useEffect(() => {
+    if (connectionNotice === null) {
+      return;
+    }
+    const timeoutId = window.setTimeout(() => setConnectionNotice(null), CONNECTION_NOTICE_DURATION_MS);
+    return () => window.clearTimeout(timeoutId);
+  }, [connectionNotice]);
 
   const setInteractionLocked = useCallback((locked: boolean) => {
     interactionLockRef.current = locked;
@@ -294,7 +349,9 @@ export function useOnlineSkipBoGame(session: CreateRoomResponse | null) {
   // viewEchoes.ts); everything else flows into ingestView unchanged.
   const ingestRelayedView = useCallback(
     (incomingView: ClientGameView): void => {
-      if (!viewEchoesRef.current.shouldRender()) {
+      const shouldRender = viewEchoesRef.current.shouldRender();
+      echoWatchdogRef.current?.settle(viewEchoesRef.current.pending() > 0);
+      if (!shouldRender) {
         // Stale echo: a newer view reflecting our latest move is on its way.
         // Record it as the authoritative fallback (actionRejected recovery)
         // without rendering it.
@@ -309,6 +366,7 @@ export function useOnlineSkipBoGame(session: CreateRoomResponse | null) {
 
   const resetPendingViewEchoes = useCallback((): void => {
     viewEchoesRef.current.reset();
+    echoWatchdogRef.current?.clear();
   }, []);
 
   // ---------------------------------------------------------------------------
@@ -343,7 +401,11 @@ export function useOnlineSkipBoGame(session: CreateRoomResponse | null) {
       state: host.serializeSnapshot(),
       activeSeatIndices: activeSeatIndicesRef.current,
     };
-    sendRaw({ type: 'snapshot', payload: snapshot });
+    if (!sendRaw({ type: 'snapshot', payload: snapshot })) {
+      // Nothing reached the server. The game stays in memory and is pushed
+      // again in full once the socket is back (see `snapshotRestore`).
+      reconnectAfterFailedSend('host-push-failed');
+    }
 
     if (host.gameIsOver) {
       // Hold `endGame` back until the stats record has been relayed: the server
@@ -356,7 +418,7 @@ export function useOnlineSkipBoGame(session: CreateRoomResponse | null) {
       // The rematch invitation is the other thing `endGame` waits for.
       void getRematchProvisioner().start();
     }
-  }, [getEndGameSignal, getRematchProvisioner, sendRaw, sendRelay, session]);
+  }, [getEndGameSignal, getRematchProvisioner, reconnectAfterFailedSend, sendRaw, sendRelay, session]);
 
   const applyHostAction = useCallback(
     (action: GameAction): void => {
@@ -391,9 +453,17 @@ export function useOnlineSkipBoGame(session: CreateRoomResponse | null) {
         // The host will echo exactly one view for this move; count it so
         // ingestRelayedView can skip echoes that predate later local moves.
         viewEchoesRef.current.expectEcho();
+        getEchoWatchdog().arm();
+      } else {
+        // The socket closed between the check and the send: undo the
+        // optimistic step rather than leave a move on screen that never left.
+        logRealtime('move.send-failed', { when: 'send', action: action.type }, 'warn');
+        commitView(authoritativeViewRef.current ?? viewRef.current);
+        setConnectionNotice(CONNECTION_LOST_MESSAGE);
+        reconnectAfterFailedSend('send-failed');
       }
     },
-    [applyHostAction, isHost, sendRelay],
+    [applyHostAction, commitView, getEchoWatchdog, isHost, reconnectAfterFailedSend, sendRelay],
   );
 
   // Owns the WebSocket lifecycle (connect / ping / reconnect) and routes server
@@ -409,6 +479,7 @@ export function useOnlineSkipBoGame(session: CreateRoomResponse | null) {
     activeSeatIndicesRef,
     lastBroadcastTurnRef,
     intentionalLeaveRef,
+    reconnectNowRef,
     setInteractionLocked,
     clearTurnPresentationTimeout,
     ingestView,
@@ -471,7 +542,7 @@ export function useOnlineSkipBoGame(session: CreateRoomResponse | null) {
       }
 
       const card = resolveSelectableCard(player, source, index, discardPileIndex);
-      if (!card) {
+      if (!card || refuseMoveWhileOffline()) {
         return;
       }
 
@@ -487,7 +558,7 @@ export function useOnlineSkipBoGame(session: CreateRoomResponse | null) {
 
       sendAction({ type: 'SELECT_CARD', source, index, discardPileIndex });
     },
-    [connectionStatus, gameState, isInteractionBlocked, sendAction, updateView],
+    [connectionStatus, gameState, isInteractionBlocked, refuseMoveWhileOffline, sendAction, updateView],
   );
 
   const clearSelection = useCallback(() => {
@@ -519,6 +590,10 @@ export function useOnlineSkipBoGame(session: CreateRoomResponse | null) {
         return { success: false, message: intent.error };
       }
 
+      if (refuseMoveWhileOffline()) {
+        return { success: false, message: CONNECTION_LOST_MESSAGE };
+      }
+
       setInteractionLocked(true);
 
       const { playAnimationDuration, completionAnimationDuration } = startPlayCardAnimation(
@@ -545,7 +620,7 @@ export function useOnlineSkipBoGame(session: CreateRoomResponse | null) {
       setInteractionLocked(false);
       return { success: true, message: 'Carte jouée' };
     },
-    [commitView, driver, isInteractionBlocked, sendAction, setInteractionLocked],
+    [commitView, driver, isInteractionBlocked, refuseMoveWhileOffline, sendAction, setInteractionLocked],
   );
 
   const discardCard = useCallback(
@@ -569,6 +644,11 @@ export function useOnlineSkipBoGame(session: CreateRoomResponse | null) {
           return;
         }
 
+        if (refuseMoveWhileOffline()) {
+          resolve({ success: false, message: CONNECTION_LOST_MESSAGE });
+          return;
+        }
+
         setInteractionLocked(true);
 
         const discardAnimationDuration = startDiscardCardAnimation(currentState, discardPile, driver);
@@ -584,7 +664,7 @@ export function useOnlineSkipBoGame(session: CreateRoomResponse | null) {
         setInteractionLocked(false);
         resolve({ success: true, message: 'Carte défaussée' });
       }),
-    [commitView, driver, isInteractionBlocked, sendAction, setInteractionLocked],
+    [commitView, driver, isInteractionBlocked, refuseMoveWhileOffline, sendAction, setInteractionLocked],
   );
 
   const sendSetReady = useCallback(
@@ -629,6 +709,7 @@ export function useOnlineSkipBoGame(session: CreateRoomResponse | null) {
     canStartGame,
     clearSelection,
     connectedSeats,
+    connectionNotice,
     connectionStatus,
     debugFillBuildPile,
     debugFillHandSkipBo,
