@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [3.9.0](https://github.com/klbsjpolp/skip-bo/compare/v3.8.5...v3.9.0) (2026-12-24)
+
+### Features
+
+* **web:** add human opponents to local games ([f8bb298](https://github.com/klbsjpolp/skip-bo/commit/f8bb29884a6b28362bfe3ca5a7633f0171d541b9))
+
 ## [3.8.5](https://github.com/klbsjpolp/skip-bo/compare/v3.8.4...v3.8.5) (2026-12-21)
 
 ## [3.8.4](https://github.com/klbsjpolp/skip-bo/compare/v3.8.3...v3.8.4) (2026-12-21)
