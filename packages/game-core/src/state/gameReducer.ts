@@ -68,7 +68,7 @@ export const gameReducer = produce((draft: GameState, action: GameAction) => {
         isSkipBo: false,
       }));
 
-      const humanPlayer = draft.players[0];
+      const humanPlayer = draft.players[draft.currentPlayerIndex];
       if (humanPlayer.hand.length > 0) {
         humanPlayer.hand[0] = {
           value: draft.config.CARD_VALUES_MAX,
@@ -93,7 +93,7 @@ export const gameReducer = produce((draft: GameState, action: GameAction) => {
     }
 
     case 'DEBUG_CLEAR_STOCK_PILE': {
-      const player = draft.players[0];
+      const player = draft.players[draft.currentPlayerIndex];
       player.stockPile = [{ value: 0, isSkipBo: true }];
       draft.selectedCard = null;
       draft.message = { code: 'DEBUG_STOCK_PILE_CLEARED' };

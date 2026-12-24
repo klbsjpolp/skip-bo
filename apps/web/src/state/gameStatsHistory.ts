@@ -107,7 +107,7 @@ export const normalizeGameStatsRecord = (value: unknown): GameStatsRecord | null
     winnerIsAI: winner ? winner.isAI : null,
     players,
     viewerIndex,
-    ...(mode === 'local' ? resolveLocalDifficulty(value.aiDifficulty) : {}),
+    ...(mode === 'local' && players.some((player) => player.isAI) ? resolveLocalDifficulty(value.aiDifficulty) : {}),
   };
 };
 

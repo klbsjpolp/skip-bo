@@ -64,3 +64,17 @@ describe('DEBUG_SET_AI_HAND action', () => {
     expect(next.selectedCard).toBeNull();
   });
 });
+
+describe('debug actions on a seat other than the first', () => {
+  it('act on the player whose turn it is', () => {
+    const state = initialGameState({ humanCount: 2 });
+    state.currentPlayerIndex = 1;
+    const firstPlayer = structuredClone(state.players[0]);
+
+    const filled = gameReducer(state, { type: 'DEBUG_FILL_BUILD_PILE', buildPile: 0 });
+    expect(filled.players[1].hand[0]).toEqual({ value: 12, isSkipBo: false });
+    const cleared = gameReducer(filled, { type: 'DEBUG_CLEAR_STOCK_PILE' });
+    expect(cleared.players[1].stockPile).toEqual([{ value: 0, isSkipBo: true }]);
+    expect(cleared.players[0]).toEqual(firstPlayer);
+  });
+});

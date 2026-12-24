@@ -9,7 +9,9 @@
 
 ## Durable Invariants
 
-- In local AI mode, `players[0]` is the human player and every other seat (`players[1]` to `players[3]`, 1 to 3 AIs) is an AI player.
+- In a local game the human seats come first (`players[0]`, then any human opponent) and the AI seats follow, for 2 to 4 seats in all.
+- With several humans on one device (pass-and-play), the machine's state keeps its seat order and the board draws a view rotated around the human using the device (`apps/web/src/game/passAndPlay.ts`), so the local seat is still index `0` of what is rendered. Animations are given seats in that rotated order.
+- In pass-and-play, a human's hand stays face down until they reveal it, and is face down again as soon as their turn ends. The start-of-turn draw waits for the reveal, and nobody may act between a discard and the next reveal.
 - The UI renders the remote seats first (the AI area heads-up, one compact seat summary per remote seat on tables of 3 or 4, in turn order from the local seat) and the local area last, so DOM order does not match state order. Animations find a seat by `.player-area[data-player-index]`, never by position.
 - On tables of 3 or 4, a turn that ends on another AI seat starts that seat's turn with its own draw (the local machine re-enters its draw state when `currentPlayerIndex` changes during a bot turn).
 - Hands are fixed-length arrays. Empty slots are represented by `null`, and removing a hand card means writing `null` rather than splicing the array.

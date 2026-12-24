@@ -119,9 +119,9 @@ test.describe('Game history dialog', () => {
       });
 
       // Local-only filters.
-      await dialog.getByTestId('game-history-filter-mode').getByRole('button', { name: 'Local vs IA' }).click();
+      await dialog.getByTestId('game-history-filter-mode').getByRole('button', { name: 'Local' }).click();
       await expect(rows).toHaveCount(2);
-      await dialog.getByTestId('game-history-filter-opponents').getByRole('button', { name: '3 IA' }).click();
+      await dialog.getByTestId('game-history-filter-opponents').getByRole('button', { name: '3 adversaires' }).click();
       await expect(rows).toHaveCount(1);
 
       // Per-game detail and back.

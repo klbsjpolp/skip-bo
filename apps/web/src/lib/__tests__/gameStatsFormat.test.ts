@@ -6,7 +6,6 @@ import {
   formatClock,
   formatGameDate,
   formatMode,
-  formatModeLong,
   formatOpponentCount,
   formatOpponents,
   formatOptionalClock,
@@ -44,20 +43,34 @@ describe('gameStatsFormat', () => {
   it('names modes and opponents', () => {
     expect(formatMode('local')).toBe('Local');
     expect(formatMode('online')).toBe('En ligne');
-    expect(formatModeLong('local')).toBe('Local vs IA');
-    expect(formatModeLong('online')).toBe('En ligne');
     expect(formatOpponentCount(1)).toBe('1 adversaire');
     expect(formatOpponentCount(3)).toBe('3 adversaires');
 
-    expect(formatOpponents({ mode: 'local', opponentCount: 2, opponentNames: [], aiDifficulty: 'easy' })).toBe(
-      '2 IA · Facile',
-    );
-    expect(formatOpponents({ mode: 'local', opponentCount: 1, opponentNames: [], aiDifficulty: null })).toBe('1 IA');
     expect(
-      formatOpponents({ mode: 'online', opponentCount: 2, opponentNames: ['Bob', 'Carol'], aiDifficulty: null }),
+      formatOpponents({ mode: 'local', humanCount: 1, opponentCount: 2, opponentNames: [], aiDifficulty: 'easy' }),
+    ).toBe('2 IA · Facile');
+    expect(
+      formatOpponents({ mode: 'local', humanCount: 1, opponentCount: 1, opponentNames: [], aiDifficulty: null }),
+    ).toBe('1 IA');
+    expect(
+      formatOpponents({
+        mode: 'online',
+        humanCount: 3,
+        opponentCount: 2,
+        opponentNames: ['Bob', 'Carol'],
+        aiDifficulty: null,
+      }),
     ).toBe('Bob, Carol');
-    expect(formatOpponents({ mode: 'online', opponentCount: 2, opponentNames: [], aiDifficulty: null })).toBe(
-      '2 adversaires',
+    expect(
+      formatOpponents({ mode: 'online', humanCount: 3, opponentCount: 2, opponentNames: [], aiDifficulty: null }),
+    ).toBe('2 adversaires');
+  });
+
+  it('names every player of a local game shared by several humans', () => {
+    const shared = { mode: 'local' as const, humanCount: 2, opponentCount: 2 };
+    const opponentNames = ['Joueur 1', 'Joueur 2', 'IA'];
+    expect(formatOpponents({ ...shared, opponentNames, aiDifficulty: 'hard' })).toBe(
+      'Joueur 1, Joueur 2, IA · Difficile',
     );
   });
 

@@ -17,12 +17,13 @@ const snap = (
   players: players.map(([name, isAI, leftoverStock]) => ({ name, isAI, leftoverStock })),
 });
 
-const makeTracker = (onComplete: (record: GameStatsRecord) => void) =>
+const makeTracker = (onComplete: (record: GameStatsRecord) => void, options: { aiDifficulty?: 'normal' } = {}) =>
   createGameStatsTracker({
     appVersion: 'v9.9.9',
     mode: 'local',
     onComplete,
     generateId: () => 'fixed-id',
+    ...options,
   });
 
 describe('createGameStatsTracker', () => {
@@ -443,11 +444,33 @@ describe('viewer, seats, and AI difficulty', () => {
   };
 
   it('records the viewer as player 0, the seats, and the AI difficulty', () => {
-    const record = finish({ aiDifficulty: 'normal' });
+    const onComplete = vi.fn();
+    const tracker = makeTracker(onComplete, { aiDifficulty: 'normal' });
+    tracker.observe(
+      snap(false, 0, null, [
+        ['Alice', false, 10],
+        ['IA', true, 10],
+      ]),
+      0,
+    );
+    tracker.observe(
+      snap(true, 0, 0, [
+        ['Alice', false, 0],
+        ['IA', true, 4],
+      ]),
+      10,
+    );
+    const record = onComplete.mock.calls[0][0] as GameStatsRecord;
     expect(record.schemaVersion).toBe(2);
     expect(record.viewerIndex).toBe(0);
     expect(record.aiDifficulty).toBe('normal');
-    expect(record.players.map((player) => player.seatIndex)).toEqual([0, 3]);
+    expect(finish({ mode: 'online' }).players.map((player) => player.seatIndex)).toEqual([0, 3]);
+  });
+
+  it('credits no viewer, and no difficulty, when humans alone share the device', () => {
+    const record = finish({ aiDifficulty: 'normal' });
+    expect(record.viewerIndex).toBeNull();
+    expect(record).not.toHaveProperty('aiDifficulty');
   });
 
   it('omits the difficulty and seat fields when none are given', () => {

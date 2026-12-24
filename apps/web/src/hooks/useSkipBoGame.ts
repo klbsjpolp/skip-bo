@@ -1,22 +1,29 @@
-import React, { useCallback, useRef } from 'react';
+import React, { useCallback, useMemo, useRef } from 'react';
 import { useMachine } from '@xstate/react';
 import { canPlayCard, readDrawnCards, type Card, type GameState, type MoveResult } from '@skipbo/game-core';
 import { gameMachine } from '@/state/gameMachine';
 import { useDebugActions } from '@/game/debugActions';
 import { preparePlayCardIntent, prepareDiscardCardIntent } from '@/game/moveIntents';
+import { isPassAndPlay, rotateToSeat, type HandCover } from '@/game/passAndPlay';
 import { startDiscardCardAnimation, startPlayCardAnimation } from '@/game/moveAnimations';
 import { getAiHandOverride } from '@/lib/debugOverrides';
 import { useCardAnimation } from '@/contexts/useCardAnimation.ts';
+import { getSeatName } from '@/game/seatLayout';
+import { LOCAL_PLAYER_INDEX } from '@/game/pileIntents';
 import { loadLocalGameSettings } from '@/state/localGameSettings';
 
 export interface UseSkipBoGameOptions {
   /**
    * Seats to deal, human included. Overrides the stored local game settings —
    * the online lobby's inert backdrop board stays heads-up whatever the player
-   * last picked for local games.
+   * last picked for local games, with a single human.
    */
   playerCount?: number;
 }
+
+/** The state as the board draws it: the seat using the device comes first. */
+const readBoard = ({ G, viewerSeatIndex }: { G: GameState; viewerSeatIndex: number }): GameState =>
+  rotateToSeat(G, viewerSeatIndex);
 
 export function useSkipBoGame({ playerCount }: UseSkipBoGameOptions = {}) {
   const { driver } = useCardAnimation();
@@ -26,11 +33,19 @@ export function useSkipBoGame({ playerCount }: UseSkipBoGameOptions = {}) {
   // Local game settings are read here too, once per mount: every new local
   // game remounts the screen (App's `localSessionVersion`).
   const [machineInput] = React.useState(() => {
-    const { opponentCount, aiDifficulty } = loadLocalGameSettings();
-    return { driver, debugAiHand: getAiHandOverride(), playerCount: playerCount ?? opponentCount + 1, aiDifficulty };
+    const { opponentCount, humanOpponentCount, aiDifficulty } = loadLocalGameSettings();
+    const seats =
+      playerCount === undefined
+        ? { playerCount: 1 + humanOpponentCount + opponentCount, humanCount: 1 + humanOpponentCount }
+        : { playerCount, humanCount: 1 };
+    return { driver, debugAiHand: getAiHandOverride(), ...seats, aiDifficulty };
   });
   const [snapshot, dispatch, actorRef] = useMachine(gameMachine, { input: machineInput });
-  const state = snapshot.context.G;
+  const { G, viewerSeatIndex, isAwaitingReveal } = snapshot.context;
+  // Everything below works on the board's view of the game, never on the
+  // machine's seat order: selections and moves carry no seat, and animations
+  // look seats up by where the board draws them.
+  const state = useMemo(() => readBoard({ G, viewerSeatIndex }), [G, viewerSeatIndex]);
   const stateRef = useRef<GameState>(state);
   const interactionLockRef = useRef(false);
 
@@ -70,7 +85,7 @@ export function useSkipBoGame({ playerCount }: UseSkipBoGameOptions = {}) {
       // same synchronous turn (e.g. drag-drop: selectCard then immediately
       // playCard from pointerup) read the updated selectedCard instead of the
       // stale snapshot that React hasn't committed yet.
-      stateRef.current = actorRef.getSnapshot().context.G;
+      stateRef.current = readBoard(actorRef.getSnapshot().context);
     },
     [dispatch, isInteractionBlocked, actorRef],
   );
@@ -132,7 +147,7 @@ export function useSkipBoGame({ playerCount }: UseSkipBoGameOptions = {}) {
       // The reducer dealt the refill (shuffling the Retrait in if it had to), so
       // animate the cards it actually dealt rather than predicting them (D-008).
       const refillCards = readDrawnCards(
-        actorRef.getSnapshot().context.G.players[currentState.currentPlayerIndex].hand,
+        readBoard(actorRef.getSnapshot().context).players[currentState.currentPlayerIndex].hand,
         refillHandIndices,
       );
       if (refillCards.length > 0) {
@@ -199,8 +214,24 @@ export function useSkipBoGame({ playerCount }: UseSkipBoGameOptions = {}) {
 
   const getLatestGameState = useCallback(() => stateRef.current, []);
 
+  const revealHand = useCallback(() => dispatch({ type: 'REVEAL_HAND' }), [dispatch]);
+
+  // Several humans, one screen: the hand at the bottom shows only while its
+  // player is taking their turn and has asked to see it.
+  const handCover = useMemo<HandCover | undefined>(() => {
+    const isTheirTurn = state.currentPlayerIndex === LOCAL_PLAYER_INDEX;
+    if (!isPassAndPlay(state) || state.gameIsOver || (isTheirTurn && !isAwaitingReveal)) return undefined;
+    return {
+      playerName: getSeatName(state.players, LOCAL_PLAYER_INDEX),
+      onReveal: isTheirTurn ? revealHand : null,
+    };
+  }, [state, isAwaitingReveal, revealHand]);
+
   return {
     gameState: state,
+    /** The same game in its fixed seat order, for whoever follows seats over time (the stats). */
+    seatOrderedGameState: G,
+    handCover,
     initializeGame,
     debugFillBuildPile,
     debugFillHandSkipBo,

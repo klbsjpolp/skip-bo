@@ -20,7 +20,7 @@ Skip-Bo is a `pnpm` monorepo with two main concerns:
 - a React web app for local play and online play
 - shared gameplay and multiplayer packages
 
-The default experience is local play against the built-in AI. The same web app can also create or join private online rooms for two to four human players, backed by the realtime API.
+The default experience is local play against the built-in AI, other humans sharing the device, or both. The same web app can also create or join private online rooms for two to four human players, backed by the realtime API.
 
 ## Quick Start
 

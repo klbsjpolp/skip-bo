@@ -38,7 +38,7 @@ describe('NewGame', () => {
       expect(
         within(settingsSection as HTMLElement).getByRole('combobox', { name: 'Taille de pile de départ' }),
       ).toBeTruthy();
-      expect(within(dialog).getByRole('heading', { name: 'Local vs IA' })).toBeTruthy();
+      expect(within(dialog).getByRole('heading', { name: 'Partie locale' })).toBeTruthy();
 
       fireEvent.click(within(dialog).getByRole('button', { name: 'Créer' }));
 
@@ -111,6 +111,34 @@ describe('NewGame', () => {
 
     expect(JSON.parse(localStorage.getItem(LOCAL_GAME_SETTINGS_STORAGE_KEY) ?? '{}')).toMatchObject({
       opponentCount: 2,
+    });
+    localStorage.clear();
+  });
+
+  test('offers AI and human opponents, keeping a table that can be dealt', async () => {
+    localStorage.clear();
+    render(
+      <NewGame
+        onJoinOnlineGame={vi.fn(async () => undefined)}
+        onStartLocalGame={vi.fn()}
+        onStartOnlineGame={vi.fn(async () => undefined)}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Nouvelle partie' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'Nouvelle partie' }));
+    const pick = (label: string, count: string) =>
+      fireEvent.click(within(dialog.getByRole('group', { name: label })).getByRole('button', { name: count }));
+
+    pick('Adversaires humains', '3');
+    expect(dialog.getByTestId('new-game-opponent-count-0').getAttribute('aria-pressed')).toBe('true');
+    expect(dialog.getByTestId('new-game-ai-difficulty').hasAttribute('disabled')).toBe(true);
+    expect(dialog.getByText(/chaque main reste cachée/)).toBeTruthy();
+
+    pick('Adversaires IA', '2');
+    fireEvent.click(dialog.getByRole('button', { name: 'Jouer local' }));
+    expect(JSON.parse(localStorage.getItem(LOCAL_GAME_SETTINGS_STORAGE_KEY) ?? '{}')).toMatchObject({
+      opponentCount: 2,
+      humanOpponentCount: 1,
     });
     localStorage.clear();
   });

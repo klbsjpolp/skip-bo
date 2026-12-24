@@ -1,11 +1,14 @@
 import type { Card as CardType, GameState, MoveResult, Player } from '@skipbo/game-core';
+import { Eye } from 'lucide-react';
 import type { MouseEventHandler } from 'react';
 
 import { Card } from '@/components/Card';
 import { KeyHint } from '@/components/KeyHint';
+import { Button } from '@/components/ui/button';
 import { useCardAnimation } from '@/contexts/useCardAnimation.ts';
 import { useIsDragSource } from '@/contexts/useDrag';
 import { HAND_KEYS } from '@/game/keyboardActions';
+import type { HandCover } from '@/game/passAndPlay';
 import { applyBoardIntent, resolvePileIntent, LOCAL_PLAYER_INDEX } from '@/game/pileIntents';
 import { useDraggableCard } from '@/hooks/useDraggableCard';
 import { cn } from '@/lib/utils';
@@ -22,6 +25,8 @@ export interface HandSectionProps {
   clearSelection: () => void;
   /** Whether the vertical "Main" label is shown (a compact seat summary omits it). */
   showLabel?: boolean;
+  /** Set while the hand must lie face down (local pass-and-play). */
+  handCover?: HandCover;
 }
 
 export function HandSection({
@@ -34,6 +39,7 @@ export function HandSection({
   discardCard,
   clearSelection,
   showLabel = true,
+  handCover,
 }: HandSectionProps) {
   const { isCardBeingAnimated } = useCardAnimation();
   // The local seat, which is the only one whose cards are face-up and
@@ -41,6 +47,7 @@ export function HandSection({
   // the view marked every remote seat as AI-controlled to make exactly this
   // check work; position is what it always meant.
   const isLocalSeat = playerIndex === LOCAL_PLAYER_INDEX;
+  const isFaceUp = isLocalSeat && !handCover;
   const handOverlaps = player.hand.length > 4;
 
   const handCardOnClick: MouseEventHandler = (e) => {
@@ -59,7 +66,7 @@ export function HandSection({
   };
 
   return (
-    <div className="flex items-center gap-2">
+    <div className={cn('flex items-center gap-2', handCover && 'relative')}>
       {showLabel ? <h2 className="vertical-text">Main</h2> : null}
       <div className={cn('hand-area', handOverlaps && 'overlap-hand')}>
         {player.hand.map((card, index) => (
@@ -88,7 +95,7 @@ export function HandSection({
                     : undefined
                 }
               />
-            ) : isLocalSeat && isCurrentPlayer && card ? (
+            ) : isFaceUp && isCurrentPlayer && card ? (
               <DraggableHandCard
                 card={card}
                 index={index}
@@ -104,14 +111,14 @@ export function HandSection({
               <Card
                 hint={`Hand card ${index + 1}`}
                 card={card}
-                isRevealed={isLocalSeat}
-                onClick={handCardOnClick}
+                isRevealed={isFaceUp}
+                onClick={handCover ? undefined : handCardOnClick}
                 isSelected={
                   gameState.selectedCard?.source === 'hand' &&
                   gameState.selectedCard.index === index &&
                   gameState.currentPlayerIndex === playerIndex
                 }
-                canBeGrabbed={isLocalSeat && isCurrentPlayer}
+                canBeGrabbed={isFaceUp && isCurrentPlayer}
                 overlapIndex={handOverlaps ? index : undefined}
               />
             )}
@@ -119,6 +126,27 @@ export function HandSection({
           </div>
         ))}
       </div>
+      {/* Over the whole hand, so tapping the face-down cards turns them up. */}
+      {handCover?.onReveal ? (
+        <button
+          type="button"
+          className="group absolute inset-0 z-20 flex cursor-pointer items-center justify-center outline-none"
+          onClick={handCover.onReveal}
+          aria-label={`${handCover.playerName} : révéler ma main`}
+          data-testid="reveal-hand"
+        >
+          <Button
+            asChild
+            size="sm"
+            className="gap-1.5 shadow-lg group-focus-visible:ring-[3px] group-focus-visible:ring-ring"
+          >
+            <span>
+              <Eye aria-hidden="true" className="size-4" />
+              Révéler ma main
+            </span>
+          </Button>
+        </button>
+      ) : null}
     </div>
   );
 }

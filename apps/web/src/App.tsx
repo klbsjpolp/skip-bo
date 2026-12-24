@@ -113,12 +113,19 @@ function LocalGameScreen({
     discardCard,
     gameState,
     getLatestGameState,
+    handCover,
     playCard,
+    seatOrderedGameState,
     selectCard,
   } = useLocalSkipBoGame();
-  const moveHint = useMoveHint({ gameState, selectCard, getLatestGameState });
+  const moveHint = useMoveHint({
+    gameState,
+    selectCard,
+    getLatestGameState,
+    isHandHidden: handCover !== undefined,
+  });
 
-  const statsSnapshot = useMemo(() => buildGameStatsSnapshot(gameState), [gameState]);
+  const statsSnapshot = useMemo(() => buildGameStatsSnapshot(seatOrderedGameState), [seatOrderedGameState]);
   const { lastRecord: statsRecord } = useGameStatsRecorder(statsSnapshot, {
     mode: 'local',
     isCentralReporter: true,
@@ -152,6 +159,7 @@ function LocalGameScreen({
         discardCard={discardCard}
         clearSelection={clearSelection}
         canPlayCard={canPlayCard}
+        handCover={handCover}
       />
     </BoardKeyboardProvider>
   );

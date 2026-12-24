@@ -36,21 +36,21 @@ export const formatPercent = (ratio: number | null): string =>
 export const formatAverage = (value: number | null): string =>
   value === null ? EMPTY_VALUE : averageFormat.format(value);
 
-/** Short mode label, as in the victory-screen summary. */
+/** Mode label, on every statistics screen. */
 export const formatMode = (mode: GameStatsMode): string => (mode === 'online' ? 'En ligne' : 'Local');
-
-/** Mode label as the New Game dialog names it. */
-export const formatModeLong = (mode: GameStatsMode): string => (mode === 'online' ? 'En ligne' : 'Local vs IA');
 
 export const formatOpponentCount = (count: number): string => `${count} adversaire${count > 1 ? 's' : ''}`;
 
-/** "2 IA · Difficile" for a local game, the other players' names online. */
+/**
+ * "2 IA · Difficile" for a local game, every player's name when several humans
+ * shared the device ("Joueur 1, Joueur 2, IA · Difficile"), the other players' names online.
+ */
 export const formatOpponents = (
-  entry: Pick<GameHistoryEntry, 'mode' | 'opponentCount' | 'opponentNames' | 'aiDifficulty'>,
+  entry: Pick<GameHistoryEntry, 'mode' | 'opponentCount' | 'opponentNames' | 'humanCount' | 'aiDifficulty'>,
 ): string => {
   if (entry.mode === 'local') {
-    const ai = `${entry.opponentCount} IA`;
-    return entry.aiDifficulty ? `${ai} · ${AI_DIFFICULTY_LABELS[entry.aiDifficulty]}` : ai;
+    const opponents = entry.humanCount > 1 ? entry.opponentNames.join(', ') : `${entry.opponentCount} IA`;
+    return entry.aiDifficulty ? `${opponents} · ${AI_DIFFICULTY_LABELS[entry.aiDifficulty]}` : opponents;
   }
   return entry.opponentNames.length > 0 ? entry.opponentNames.join(', ') : formatOpponentCount(entry.opponentCount);
 };
