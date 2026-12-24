@@ -108,7 +108,7 @@ describe('GameHistoryDialog', () => {
     expect(rows.map((row) => row.getAttribute('data-outcome'))).toEqual(['loss', 'win', 'loss', 'win']);
     expect(rows[0].textContent).toContain('En ligne · Alice');
     expect(rows[0].textContent).toContain('6 cartes restantes');
-    expect(rows[2].textContent).toContain('Local vs IA · 2 IA · Facile');
+    expect(rows[2].textContent).toContain('Local · 2 IA · Facile');
   });
 
   it('filters by mode, then by opponents and difficulty for local games', () => {
@@ -125,12 +125,12 @@ describe('GameHistoryDialog', () => {
     fireEvent.click(within(screen.getByTestId('game-history-filter-mode')).getByRole('button', { name: 'En ligne' }));
     expect(screen.getAllByTestId('game-history-entry')).toHaveLength(1);
 
-    fireEvent.click(
-      within(screen.getByTestId('game-history-filter-mode')).getByRole('button', { name: 'Local vs IA' }),
-    );
+    fireEvent.click(within(screen.getByTestId('game-history-filter-mode')).getByRole('button', { name: 'Local' }));
     expect(screen.getAllByTestId('game-history-entry')).toHaveLength(2);
 
-    fireEvent.click(within(screen.getByTestId('game-history-filter-opponents')).getByRole('button', { name: '2 IA' }));
+    fireEvent.click(
+      within(screen.getByTestId('game-history-filter-opponents')).getByRole('button', { name: '2 adversaires' }),
+    );
     expect(screen.getAllByTestId('game-history-entry')).toHaveLength(1);
 
     // 2 opponents at Difficile: nothing matches.

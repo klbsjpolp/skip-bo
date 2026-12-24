@@ -21,6 +21,8 @@ export interface UseMoveHintOptions {
    * assumed to have been.
    */
   getLatestGameState?: () => GameState;
+  /** The hand lies face down (pass-and-play): a hint would give a card away. */
+  isHandHidden?: boolean;
 }
 
 export interface MoveHintControls {
@@ -38,12 +40,17 @@ export interface MoveHintControls {
  * the suggested card through the ordinary selection path and lights its
  * destination; it never plays or discards — the player still does.
  */
-export function useMoveHint({ gameState, selectCard, getLatestGameState }: UseMoveHintOptions): MoveHintControls {
+export function useMoveHint({
+  gameState,
+  selectCard,
+  getLatestGameState,
+  isHandHidden = false,
+}: UseMoveHintOptions): MoveHintControls {
   const { activeAnimations } = useCardAnimation();
   const [hint, setHint] = useState<MoveHint | null>(null);
   const [hintCount, setHintCount] = useState(0);
 
-  const canRequestHint = canRequestMoveHint(gameState, activeAnimations.length === 0);
+  const canRequestHint = !isHandHidden && canRequestMoveHint(gameState, activeAnimations.length === 0);
   const activeHint = hint && isMoveHintCurrent(hint, gameState) ? hint : null;
   const attributeValue = activeHint ? getMoveHintAttributeValue(activeHint.target) : null;
 

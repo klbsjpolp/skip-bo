@@ -149,7 +149,7 @@ seat order unless `shuffleSeats: true` — so tests know the host plays first.
 
 ## Tables Of 3 Or 4 Seats
 
-`LocalGameBoard` (1 to 3 AIs) and `OnlineGameBoard` (2 to 4 players) keep the
+`LocalGameBoard` (1 to 3 opponents, AIs or humans) and `OnlineGameBoard` (2 to 4 players) keep the
 heads-up `GameBoard` for two seats and switch to `MultiSeatBoard` beyond. Seat
 order and names (`IA 1`, `IA 2`, `IA 3` locally; the view's names online) are
 pure helpers in `src/game/seatLayout.ts`; status text that
@@ -166,6 +166,21 @@ speaks of "the AI" names the seat through `renderBoardMessage`.
 - On phones the local seat is sticky at the bottom.
 - Fixtures: `ready-human-3p`, `ai-turn-4p`, `victory-ai-4p`; E2E:
   `tests/ui/multi-seat.spec.ts`.
+
+## Pass And Play
+
+A local game can seat human opponents (`humanOpponentCount` in
+`state/localGameSettings.ts`; at most 3 opponents in all). `game/passAndPlay.ts`
+owns what differs from a lone human's game:
+
+- The machine keeps seat order and tracks `viewerSeatIndex`; `useSkipBoGame`
+  returns the state **rotated** to that seat, so components still find the local
+  player at index 0. Stats read `seatOrderedGameState` instead.
+- `humanTurn.handoff` waits for the `REVEAL_HAND` event, then the turn draws. A
+  lone human skips it.
+- `handCover` (hook → board → `PlayerArea` → `HandSection`) turns the hand face
+  down, makes the area inert and shows « Révéler ma main ».
+- E2E: `tests/ui/pass-and-play.spec.ts`.
 
 ## Pile Presses
 

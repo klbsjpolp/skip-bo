@@ -5,6 +5,7 @@ import { VictoryEffects } from '@/components/VictoryEffects';
 import { DiscardPiles } from '@/components/player-area/DiscardPiles';
 import { HandSection } from '@/components/player-area/HandSection';
 import { StockPile } from '@/components/player-area/StockPile';
+import type { HandCover } from '@/game/passAndPlay';
 import { LOCAL_PLAYER_INDEX } from '@/game/pileIntents';
 import { cn } from '@/lib/utils';
 
@@ -22,6 +23,8 @@ export interface PlayerAreaProps {
   clearSelection: () => void;
   /** When this seat's connection dropped (online only). */
   disconnectedAt?: string;
+  /** Set while this hand must lie face down (local pass-and-play, local seat only). */
+  handCover?: HandCover;
 }
 
 export function PlayerArea({
@@ -35,6 +38,7 @@ export function PlayerArea({
   discardCard,
   clearSelection,
   disconnectedAt,
+  handCover,
 }: PlayerAreaProps) {
   // Seat role and player kind are different questions, and reading one off the
   // other is what announced a human opponent as the AI player. Position says
@@ -42,6 +46,9 @@ export function PlayerArea({
   // online is never.
   const isLocalSeat = playerIndex === LOCAL_PLAYER_INDEX;
   const ariaLabel = isLocalSeat ? 'Votre zone' : player.isAI ? 'Zone du joueur IA' : "Zone de l'adversaire";
+
+  // Nothing in the area can be picked up until its player has turned the hand up.
+  const canAct = isCurrentPlayer && !handCover;
 
   return (
     <div
@@ -64,7 +71,7 @@ export function PlayerArea({
         <StockPile
           player={player}
           playerIndex={playerIndex}
-          isCurrentPlayer={isCurrentPlayer}
+          isCurrentPlayer={canAct}
           gameState={gameState}
           selectCard={selectCard}
           playCard={playCard}
@@ -72,9 +79,10 @@ export function PlayerArea({
           clearSelection={clearSelection}
         />
         <HandSection
+          handCover={handCover}
           player={player}
           playerIndex={playerIndex}
-          isCurrentPlayer={isCurrentPlayer}
+          isCurrentPlayer={canAct}
           gameState={gameState}
           selectCard={selectCard}
           playCard={playCard}
@@ -85,7 +93,7 @@ export function PlayerArea({
         <DiscardPiles
           player={player}
           playerIndex={playerIndex}
-          isCurrentPlayer={isCurrentPlayer}
+          isCurrentPlayer={canAct}
           gameState={gameState}
           playCard={playCard}
           discardCard={discardCard}

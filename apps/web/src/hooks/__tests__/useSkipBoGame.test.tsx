@@ -31,9 +31,9 @@ const {
     current: null as GameState | null,
   };
   const actorRef = {
-    getSnapshot: () => ({ context: { G: workingState.current } }),
+    getSnapshot: () => ({ context: { G: workingState.current, viewerSeatIndex: 0, isAwaitingReveal: false } }),
   };
-  const useMachineMock = vi.fn(() => [{ context: { G: workingState.current } }, send, actorRef] as const);
+  const useMachineMock = vi.fn(() => [actorRef.getSnapshot(), send, actorRef] as const);
 
   return {
     activeAnimationsState,
@@ -515,8 +515,14 @@ describe('useSkipBoGame seat count', () => {
     expect(machineInput()).toMatchObject({ playerCount: 4, aiDifficulty: 'easy' });
   });
 
+  it('seats the human opponents before the AIs', () => {
+    localStorage.setItem('skipbo_local_game_settings', JSON.stringify({ opponentCount: 1, humanOpponentCount: 2 }));
+    renderHook(() => useSkipBoGame());
+    expect(machineInput()).toMatchObject({ playerCount: 4, humanCount: 3 });
+  });
+
   it('lets a caller pin the seat count', () => {
     renderHook(() => useSkipBoGame({ playerCount: 2 }));
-    expect(machineInput()).toMatchObject({ playerCount: 2, aiDifficulty: 'easy' });
+    expect(machineInput()).toMatchObject({ playerCount: 2, humanCount: 1, aiDifficulty: 'easy' });
   });
 });

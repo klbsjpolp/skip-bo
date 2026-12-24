@@ -1,5 +1,6 @@
 import type { GameMessage, GameState } from '@skipbo/game-core';
 
+import { isPassAndPlay } from '@/game/passAndPlay';
 import { getSeatName, isMultiSeatTable } from '@/game/seatLayout';
 
 /**
@@ -70,12 +71,14 @@ export const renderGameMessage = (message: GameMessage): string => {
  * The status line a board shows for a game state. Heads-up, it is exactly
  * {@link renderGameMessage}: "l'IA" is unambiguous. With several AI seats the
  * messages that speak of "the AI" name the seat instead ("Tour de IA 2"), so
- * the player can tell whose turn it is. Online views already name every seat
+ * the player can tell whose turn it is. With several humans on one device,
+ * nobody is « vous »: every seat is named, heads-up included. Online views already name every seat
  * in their own viewer-relative codes, which pass through unchanged.
  */
 export const renderBoardMessage = (gameState: GameState): string => {
   const { message, players } = gameState;
-  if (!isMultiSeatTable(players.length)) {
+  const isShared = isPassAndPlay(gameState);
+  if (!isMultiSeatTable(players.length) && !isShared) {
     return renderGameMessage(message);
   }
 
@@ -89,12 +92,13 @@ export const renderBoardMessage = (gameState: GameState): string => {
     // A discard hands the turn to the next seat, so the previous player sits
     // right before the current one.
     const previousIndex = (gameState.currentPlayerIndex - 1 + players.length) % players.length;
-    const previous = message.previousPlayerIsAI ? `${turnOf(previousIndex)} terminé` : 'Votre tour est terminé';
-    const next = message.nextPlayerIsAI ? turnOf(gameState.currentPlayerIndex) : "C'est votre tour";
+    const previous =
+      isShared || message.previousPlayerIsAI ? `${turnOf(previousIndex)} terminé` : 'Votre tour est terminé';
+    const next = isShared || message.nextPlayerIsAI ? turnOf(gameState.currentPlayerIndex) : "C'est votre tour";
     return `${previous}. ${next}`;
   }
 
-  if (message.code === 'GAME_WON' && message.winnerIsAI && gameState.winnerIndex !== null) {
+  if (message.code === 'GAME_WON' && (isShared || message.winnerIsAI) && gameState.winnerIndex !== null) {
     return `La partie est gagnée par ${getSeatName(players, gameState.winnerIndex)} !`;
   }
 

@@ -78,7 +78,8 @@ export interface GameStatsRecord {
   /**
    * Index in `players` of the player who used this device, or `null` when it
    * cannot be told (a v1 online record: a guest stored the host's record
-   * verbatim, so index 0 was the host, not the guest). v2+.
+   * verbatim, so index 0 was the host, not the guest; or a local game shared
+   * by several humans). v2+.
    */
   viewerIndex?: number | null;
   /** AI difficulty of a local game (v2+, local only). */
@@ -252,10 +253,11 @@ export function createGameStatsTracker(options: GameStatsTrackerOptions): GameSt
       winnerName: winner ? winner.name : null,
       winnerIsAI: winner ? winner.isAI : null,
       players,
-      // The tracker always observes the viewer's own state: the local human
-      // is player 0, and an online view is recentred on the viewing seat.
-      viewerIndex: 0,
-      ...(options.aiDifficulty ? { aiDifficulty: options.aiDifficulty } : {}),
+      // The tracker observes the viewer's own state: the local human is player
+      // 0, and an online view is recentred on the viewing seat. Several humans
+      // sharing the device have no single viewer to credit a win or a loss to.
+      viewerIndex: options.mode === 'local' && players.filter((player) => !player.isAI).length > 1 ? null : 0,
+      ...(options.aiDifficulty && players.some((player) => player.isAI) ? { aiDifficulty: options.aiDifficulty } : {}),
     };
 
     open = null;

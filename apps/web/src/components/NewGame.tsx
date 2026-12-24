@@ -14,7 +14,9 @@ import {
   OPPONENT_COUNTS,
   loadLocalGameSettings,
   saveLocalGameSettings,
+  setOpponentCount,
   type LocalGameSettings,
+  type OpponentCount,
 } from '@/state/localGameSettings';
 
 interface NewGameProps {
@@ -36,7 +38,7 @@ interface ModeOption {
 const MODE_OPTIONS: ModeOption[] = [
   {
     key: 'local',
-    title: 'Local vs IA',
+    title: 'Partie locale',
     shortLabel: 'Local',
     description: 'Une nouvelle partie hors ligne, immédiatement sur cet appareil.',
     icon: Plus,
@@ -56,6 +58,40 @@ const MODE_OPTIONS: ModeOption[] = [
     icon: Plug,
   },
 ];
+
+interface OpponentCountPickerProps {
+  label: string;
+  /** Test id of the group; each choice appends its count. */
+  testId: string;
+  value: OpponentCount;
+  onChange: (count: OpponentCount) => void;
+}
+
+function OpponentCountPicker({ label, testId, value, onChange }: OpponentCountPickerProps) {
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <span className="text-sm" id={`${testId}-label`}>
+        {label}
+      </span>
+      <div className="flex gap-1" role="group" aria-labelledby={`${testId}-label`} data-testid={testId}>
+        {OPPONENT_COUNTS.map((count) => (
+          <Button
+            key={count}
+            type="button"
+            size="sm"
+            variant={value === count ? 'default' : 'outline'}
+            className="w-10"
+            aria-pressed={value === count}
+            data-testid={`${testId}-${count}`}
+            onClick={() => onChange(count)}
+          >
+            {count}
+          </Button>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 function NewGame({ onJoinOnlineGame, onStartLocalGame, onStartOnlineGame }: NewGameProps) {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -213,36 +249,23 @@ function NewGame({ onJoinOnlineGame, onStartLocalGame, onStartOnlineGame }: NewG
               </div>
               {selectedMode === 'local' ? (
                 <div className="mt-2 grid gap-2">
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="text-sm" id="new-game-opponents-label">
-                      Adversaires
-                    </span>
-                    <div
-                      className="flex gap-1"
-                      role="group"
-                      aria-labelledby="new-game-opponents-label"
-                      data-testid="new-game-opponent-count"
-                    >
-                      {OPPONENT_COUNTS.map((count) => (
-                        <Button
-                          key={count}
-                          type="button"
-                          size="sm"
-                          variant={localSettings.opponentCount === count ? 'default' : 'outline'}
-                          className="w-10"
-                          aria-pressed={localSettings.opponentCount === count}
-                          data-testid={`new-game-opponent-count-${count}`}
-                          onClick={() => updateLocalSettings({ opponentCount: count })}
-                        >
-                          {count}
-                        </Button>
-                      ))}
-                    </div>
-                  </div>
+                  <OpponentCountPicker
+                    label="Adversaires IA"
+                    testId="new-game-opponent-count"
+                    value={localSettings.opponentCount}
+                    onChange={(count) => setLocalSettings(setOpponentCount(localSettings, 'opponentCount', count))}
+                  />
+                  <OpponentCountPicker
+                    label="Adversaires humains"
+                    testId="new-game-human-opponent-count"
+                    value={localSettings.humanOpponentCount}
+                    onChange={(count) => setLocalSettings(setOpponentCount(localSettings, 'humanOpponentCount', count))}
+                  />
                   <div className="flex items-center justify-between gap-3">
                     <span className="text-sm">Difficulté</span>
                     <Select
                       value={localSettings.aiDifficulty}
+                      disabled={localSettings.opponentCount === 0}
                       onValueChange={(value) => updateLocalSettings({ aiDifficulty: value as AiDifficulty })}
                     >
                       <SelectTrigger
@@ -277,7 +300,9 @@ function NewGame({ onJoinOnlineGame, onStartLocalGame, onStartOnlineGame }: NewG
                   id={selectedMode === 'join-online' ? 'new-game-room-code-hint' : undefined}
                   className="mt-1 text-muted-sm text-pretty"
                 >
-                  {selectedModeOption.description}
+                  {selectedMode === 'local' && localSettings.humanOpponentCount > 0
+                    ? 'Passez-vous l’appareil à chaque tour : chaque main reste cachée jusqu’à ce que son joueur la révèle.'
+                    : selectedModeOption.description}
                 </p>
               </div>
             </div>

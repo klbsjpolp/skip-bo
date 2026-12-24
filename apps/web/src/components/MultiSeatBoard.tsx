@@ -10,8 +10,8 @@ import { getRemoteSeatIndices } from '@/game/seatLayout';
 import { cn } from '@/lib/utils';
 
 /**
- * The board for a table of 3 or 4 seats, shared by the local shell (human vs
- * 2 or 3 AIs) and the online shell (3 or 4 players). Heads-up tables keep
+ * The board for a table of 3 or 4 seats, shared by the local shell (2 or
+ * 3 opponents, AI or human) and the online shell (3 or 4 players). Heads-up tables keep
  * `GameBoard`; each shell picks.
  *
  * Every remote seat is a compact public summary (`SeatSummary`), in turn
@@ -27,6 +27,7 @@ export function MultiSeatBoard({
   clearSelection,
   canPlayCard,
   disconnectedSeats,
+  handCover,
 }: GameBoardProps) {
   const localPlayer = gameState.players[LOCAL_PLAYER_INDEX];
   const isLocalTurn = gameState.currentPlayerIndex === LOCAL_PLAYER_INDEX;
@@ -63,6 +64,7 @@ export function MultiSeatBoard({
           playerIndex={LOCAL_PLAYER_INDEX}
           isCurrentPlayer={isLocalTurn}
           isWinner={gameState.winnerIndex === LOCAL_PLAYER_INDEX}
+          handCover={handCover}
           gameState={gameState}
           {...callbacks}
         />

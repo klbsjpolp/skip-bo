@@ -13,6 +13,7 @@ import {
 } from '@skipbo/game-core';
 import { computeBestMove } from '@/ai/computeBestMove';
 import { DEFAULT_AI_DIFFICULTY, type AiDifficulty } from '@/ai/aiDifficulty';
+import { createSeatDriver, isPassAndPlay, nameLocalSeats } from '@/game/passAndPlay';
 import { animationGate } from '@/services/animationGate';
 import { noopAnimationDriver, type AnimationDriver } from '@/services/animationDriver';
 
@@ -21,7 +22,10 @@ import { noopAnimationDriver, type AnimationDriver } from '@/services/animationD
  * animation hint. `animationDuration` is a web-layer concern and rides on the
  * event, never on the `GameAction` itself (game-core stays presentation-free).
  */
-export type LocalGameEvent = GameAction & { animationDuration?: number };
+export type LocalGameEvent =
+  | (GameAction & { animationDuration?: number })
+  /** The next human has the device in hand: show their cards. Pass-and-play only, no rule involved. */
+  | { type: 'REVEAL_HAND' };
 
 /**
  * Machine input: the presentation driver (the machine's actors animate only
@@ -34,6 +38,8 @@ export interface GameMachineInput {
   debugAiHand?: Card[] | null;
   /** Seats at the table, human included (2 to 4). Defaults to 2. */
   playerCount?: number;
+  /** Humans sharing the device, seated first (default 1); the other seats are AIs. */
+  humanCount?: number;
   /** Difficulty every AI seat plays at. Defaults to the AI's default profile. */
   aiDifficulty?: AiDifficulty;
 }
@@ -70,17 +76,26 @@ export const gameMachine = createMachine(
          * seat's hand still short.
          */
         turnPlayerIndex: number;
+        /**
+         * The human seat the board is drawn for: the last human to have been
+         * handed the turn. Always 0 with a single human.
+         */
+        viewerSeatIndex: number;
+        /** Pass-and-play: the viewer has not turned their hand up yet this turn. */
+        isAwaitingReveal: boolean;
       };
       events: LocalGameEvent;
       input: GameMachineInput | undefined;
     },
     context: ({ input }: { input: GameMachineInput | undefined }) => ({
-      G: initialGameState({ playerCount: input?.playerCount }),
+      G: nameLocalSeats(initialGameState({ playerCount: input?.playerCount, humanCount: input?.humanCount })),
       animationDuration: 0,
       driver: input?.driver ?? noopAnimationDriver,
       debugAiHand: input?.debugAiHand ?? null,
       aiDifficulty: input?.aiDifficulty ?? DEFAULT_AI_DIFFICULTY,
       turnPlayerIndex: 0,
+      viewerSeatIndex: 0,
+      isAwaitingReveal: false,
     }),
     on: {
       DEBUG_WIN: {
@@ -95,12 +110,29 @@ export const gameMachine = createMachine(
       },
 
       humanTurn: {
-        initial: 'drawing',
+        initial: 'handoff',
         states: {
+          // With several humans on the device, the board turns to the next one
+          // and waits, hand face down, until they ask to see it. The turn's
+          // draw comes after, so no drawn card shows before then either.
+          handoff: {
+            entry: 'handOffDevice',
+            always: { target: 'drawing', guard: 'isSingleHuman' },
+            on: {
+              REVEAL_HAND: {
+                actions: 'revealHand',
+                target: 'drawing',
+              },
+            },
+          },
           drawing: {
             invoke: {
               src: 'drawService',
-              input: ({ context }) => ({ G: context.G, driver: context.driver, debugAiHand: context.debugAiHand }),
+              input: ({ context }) => ({
+                G: context.G,
+                driver: createSeatDriver(context.driver, context.viewerSeatIndex, context.G.players.length),
+                debugAiHand: context.debugAiHand,
+              }),
               onDone: {
                 actions: 'applyDrawAndStoreAnimation',
                 target: 'drawAnimating',
@@ -123,6 +155,8 @@ export const gameMachine = createMachine(
             always: [
               { target: '#skipbo.finished', guard: 'hasWinner' },
               { target: '#skipbo.botTurn', guard: 'isAITurn' },
+              // The turn passed to another human.
+              { target: 'handoff', guard: 'isNewTurn' },
             ],
             on: {
               INIT: {
@@ -149,7 +183,7 @@ export const gameMachine = createMachine(
               },
               END_TURN: {
                 actions: 'apply',
-                target: '#skipbo.botTurn',
+                target: '#skipbo.setup',
               },
               DEBUG_FILL_BUILD_PILE: {
                 actions: 'apply',
@@ -172,6 +206,7 @@ export const gameMachine = createMachine(
                 // turn to the AI; route into botTurn so it plays that card and wins.
                 actions: 'apply',
                 target: '#skipbo.botTurn',
+                guard: 'hasAISeat',
               },
               RESET: {
                 actions: 'apply',
@@ -225,7 +260,11 @@ export const gameMachine = createMachine(
           drawing: {
             invoke: {
               src: 'drawService',
-              input: ({ context }) => ({ G: context.G, driver: context.driver, debugAiHand: context.debugAiHand }),
+              input: ({ context }) => ({
+                G: context.G,
+                driver: createSeatDriver(context.driver, context.viewerSeatIndex, context.G.players.length),
+                debugAiHand: context.debugAiHand,
+              }),
               onDone: {
                 actions: 'applyDrawAndStoreAnimation',
                 target: 'drawAnimating',
@@ -254,7 +293,11 @@ export const gameMachine = createMachine(
           thinking: {
             invoke: {
               src: 'botService',
-              input: ({ context }) => ({ G: context.G, driver: context.driver, aiDifficulty: context.aiDifficulty }),
+              input: ({ context }) => ({
+                G: context.G,
+                driver: createSeatDriver(context.driver, context.viewerSeatIndex, context.G.players.length),
+                aiDifficulty: context.aiDifficulty,
+              }),
               onDone: {
                 actions: 'applyBotAndStoreAnimation',
                 target: 'animating',
@@ -305,7 +348,7 @@ export const gameMachine = createMachine(
     actions: {
       apply: assign({
         G: ({ context, event }) => {
-          if (event && typeof event === 'object' && 'type' in event) {
+          if (event && typeof event === 'object' && 'type' in event && event.type !== 'REVEAL_HAND') {
             return gameReducer(context.G, event);
           }
           return context.G;
@@ -319,12 +362,12 @@ export const gameMachine = createMachine(
       }),
       applyAndStoreAnimation: assign({
         G: ({ context, event }) => {
-          if (event && typeof event === 'object' && 'type' in event) {
+          if (event && typeof event === 'object' && 'type' in event && event.type !== 'REVEAL_HAND') {
             return gameReducer(context.G, event);
           }
           return context.G;
         },
-        animationDuration: ({ event }) => event.animationDuration ?? 0,
+        animationDuration: ({ event }) => ('animationDuration' in event ? (event.animationDuration ?? 0) : 0),
       }),
       applyDrawAndStoreAnimation: assign({
         // Same as the bot actor: the draw actor returns the state it animated.
@@ -332,9 +375,20 @@ export const gameMachine = createMachine(
         animationDuration: ({ event }) => (isActorOutput(event) ? event.output.animationDuration : 0),
         turnPlayerIndex: ({ context }) => context.G.currentPlayerIndex,
       }),
+      handOffDevice: assign({
+        viewerSeatIndex: ({ context }) => context.G.currentPlayerIndex,
+        isAwaitingReveal: ({ context }) => isPassAndPlay(context.G),
+      }),
+      revealHand: assign({ isAwaitingReveal: false }),
     },
     guards: {
-      isHumanAction: ({ context }) => !context.G.players[context.G.currentPlayerIndex].isAI,
+      // A discard passes the turn before its animation lands: until the next
+      // human's turn really starts, nobody may act.
+      isHumanAction: ({ context }) =>
+        !context.G.players[context.G.currentPlayerIndex].isAI &&
+        context.G.currentPlayerIndex === context.turnPlayerIndex,
+      isSingleHuman: ({ context }) => !isPassAndPlay(context.G),
+      hasAISeat: ({ context }) => context.G.players.some((player) => player.isAI),
       isAITurn: ({ context }) => context.G.players[context.G.currentPlayerIndex].isAI && !context.G.gameIsOver,
       isHumanTurn: ({ context }) => !context.G.players[context.G.currentPlayerIndex].isAI || context.G.gameIsOver,
       hasWinner: ({ context }) => context.G.gameIsOver,

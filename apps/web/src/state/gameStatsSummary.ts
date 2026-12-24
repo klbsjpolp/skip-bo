@@ -4,7 +4,7 @@ import type { GameStatsMode, GameStatsPlayer, GameStatsRecord } from '@/monitori
 /**
  * Pure aggregation over the per-device game history (see `gameStatsHistory`)
  * for the statistics & history screen. Everything here is computed from the
- * viewer's point of view: a record whose viewer is unknown (a v1 online record)
+ * viewer's point of view: a record whose viewer is unknown (a v1 online record, or a local game shared by several humans)
  * still counts as a game played, but never as a win or a loss.
  */
 
@@ -50,6 +50,7 @@ export interface GameHistoryEntry {
   durationMs: number;
   opponentCount: number;
   opponentNames: string[];
+  humanCount: number;
   aiDifficulty: AiDifficulty | null;
   /** The viewer's stock cards left at the end, or null when unknown. */
   cardsLeft: number | null;
@@ -153,6 +154,7 @@ export const toGameHistoryEntry = (record: GameStatsRecord): GameHistoryEntry =>
     durationMs: record.durationMs,
     opponentCount: getOpponentCount(record),
     opponentNames: opponents.map((player) => player.name),
+    humanCount: record.players.filter((player) => !player.isAI).length,
     aiDifficulty: record.aiDifficulty ?? null,
     cardsLeft: viewer ? viewer.leftoverStock : null,
     winnerName: record.winnerName,

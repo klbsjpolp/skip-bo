@@ -7,6 +7,8 @@ export const DEFAULT_STOCK_SIZE = 30;
 
 interface InitialGameStateOptions {
   playerCount?: number;
+  /** Human seats, dealt first (1 to `playerCount`, default 1); every other seat is an AI. */
+  humanCount?: number;
   stockSize?: number;
 }
 
@@ -113,8 +115,9 @@ export const initialGameState = (options: InitialGameStateOptions = {}): GameSta
   const config = getGameConfig(options);
   const deck = createDeck(config);
   const playerCount = parsePlayerCount(options.playerCount) ?? 2;
+  const humanCount = Math.min(Math.max(options.humanCount ?? 1, 1), playerCount);
   const players = Array.from({ length: playerCount }, (_, index) => ({
-    isAI: index !== 0,
+    isAI: index >= humanCount,
     stockPile: [] as Card[],
     hand: [] as (Card | null)[],
     discardPiles: Array.from({ length: config.DISCARD_PILES_COUNT }, () => [] as Card[]),

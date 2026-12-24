@@ -28,4 +28,12 @@ describe('initialGameState', () => {
     expect(state.players[2].stockPile).toHaveLength(20);
     expect(state.players[3].hand).toHaveLength(5);
   });
+
+  it('seats the humans first and never leaves the table without one', () => {
+    const kinds = (humanCount: number) => initialGameState({ playerCount: 3, humanCount }).players.map((p) => p.isAI);
+
+    expect(kinds(2)).toEqual([false, false, true]);
+    expect(kinds(0)).toEqual([false, true, true]);
+    expect(kinds(9)).toEqual([false, false, false]);
+  });
 });

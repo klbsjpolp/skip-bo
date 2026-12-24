@@ -16,7 +16,8 @@ import {
   formatAverage,
   formatClock,
   formatGameDate,
-  formatModeLong,
+  formatMode,
+  formatOpponentCount,
   formatOpponents,
   formatOptionalClock,
   formatOutcome,
@@ -39,7 +40,7 @@ import {
 
 const MODE_FILTERS: { value: GameHistoryFilter['mode']; label: string }[] = [
   { value: 'all', label: 'Toutes' },
-  { value: 'local', label: 'Local vs IA' },
+  { value: 'local', label: 'Local' },
   { value: 'online', label: 'En ligne' },
 ];
 
@@ -114,7 +115,7 @@ function HistoryRow({ entry, onOpen }: { entry: GameHistoryEntry; onOpen: () => 
         <span className="flex min-w-0 grow flex-col">
           <span className="truncate font-medium">{formatGameDate(entry.endedAt)}</span>
           <span className="truncate text-xs opacity-80">
-            {formatModeLong(entry.mode)} · {formatOpponents(entry)}
+            {formatMode(entry.mode)} · {formatOpponents(entry)}
           </span>
         </span>
         <span className="flex shrink-0 flex-col items-end tabular-nums">
@@ -202,7 +203,7 @@ export function GameHistoryDialog() {
                 <DialogTitle>Partie du {formatGameDate(selectedRecord.endedAt)}</DialogTitle>
               </div>
               <DialogDescription>
-                {formatModeLong(selectedRecord.mode)} · {formatOpponents(toGameHistoryEntry(selectedRecord))}
+                {formatMode(selectedRecord.mode)} · {formatOpponents(toGameHistoryEntry(selectedRecord))}
               </DialogDescription>
             </DialogHeader>
             <div className="flex flex-col gap-3" data-testid="game-history-detail">
@@ -247,7 +248,10 @@ export function GameHistoryDialog() {
                       testId="game-history-filter-opponents"
                       options={[
                         { value: 'all', label: 'Tous adversaires' },
-                        ...localOptions.opponentCounts.map((count) => ({ value: count, label: `${count} IA` })),
+                        ...localOptions.opponentCounts.map((count) => ({
+                          value: count,
+                          label: formatOpponentCount(count),
+                        })),
                       ]}
                       selected={filter.opponentCount}
                       onSelect={(opponentCount) => setFilter({ ...filter, opponentCount })}

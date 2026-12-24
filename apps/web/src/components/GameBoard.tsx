@@ -4,6 +4,7 @@ import { GameStatusMessage } from '@/components/GameStatusMessage';
 import { renderBoardMessage } from '@/game/gameMessages';
 import { PlayerArea } from '@/components/PlayerArea';
 import { CenterArea } from '@/components/CenterArea';
+import type { HandCover } from '@/game/passAndPlay';
 import { findSeatDisconnect } from '@/game/seatDisconnect';
 import { cn } from '@/lib/utils';
 
@@ -16,6 +17,8 @@ export interface GameBoardProps {
   canPlayCard: (card: CardType, buildPileIndex: number, gameState: GameState) => boolean;
   /** Online seats whose connection dropped, shown beside their names. */
   disconnectedSeats?: DisconnectedSeatInfo[];
+  /** Set while the local hand must lie face down (local pass-and-play). */
+  handCover?: HandCover;
 }
 
 export function GameBoard({
@@ -26,6 +29,7 @@ export function GameBoard({
   clearSelection,
   canPlayCard,
   disconnectedSeats,
+  handCover,
 }: GameBoardProps) {
   const aiPlayer = gameState.players[1];
   const humanPlayer = gameState.players[0];
@@ -60,6 +64,7 @@ export function GameBoard({
         playerIndex={0}
         isCurrentPlayer={isPlayerTurn}
         isWinner={gameState.winnerIndex === 0}
+        handCover={handCover}
         gameState={gameState}
         selectCard={selectCard}
         playCard={playCard}
