@@ -15,7 +15,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "immer": "^11.2.14"
+    "immer": "^11.2.26"
   },
   "devDependencies": {
     "@vitest/coverage-v8": "catalog:",
