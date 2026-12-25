@@ -12,10 +12,12 @@ on:
 
 jobs:
   claude-review:
-    # Skip draft PRs and Dependabot's automated bumps.
+    # Skip draft PRs, Dependabot's automated bumps, and pushes made by our own
+    # workflows (update-visual-baselines.yml): the action refuses bot actors.
     if: |
       github.event.pull_request.draft == false &&
-      github.event.pull_request.user.login != 'dependabot[bot]'
+      github.event.pull_request.user.login != 'dependabot[bot]' &&
+      github.actor != 'github-actions[bot]'
     # Optional: Filter by PR author
     # if: |
     #   github.event.pull_request.user.login == 'external-contributor' ||
