@@ -94,7 +94,7 @@ export function AppShell({
             {statsRecord ? <GameStatsDialog record={statsRecord} /> : null}
           </div>
         )}
-        <div className="mt-4 flex items-center gap-3 justify-between">
+        <div className="mt-4 flex flex-wrap items-center gap-3 justify-between">
           {isMultiSeatTable(playerCount) ? <OpponentSizeToggle /> : null}
           {debugStrip}
           <div className="grow"></div>
