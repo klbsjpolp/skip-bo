@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [3.10.0](https://github.com/klbsjpolp/skip-bo/compare/v3.9.2...v3.10.0) (2026-12-25)
+
+### Features
+
+* **themes:** rename Azulejos to Azul in the theme menu ([696f59d](https://github.com/klbsjpolp/skip-bo/commit/696f59d8e00416cc42645356056fd6a0a8032fca))
+
 ## [3.9.2](https://github.com/klbsjpolp/skip-bo/compare/v3.9.1...v3.9.2) (2026-12-25)
 
 ## [3.9.1](https://github.com/klbsjpolp/skip-bo/compare/v3.9.0...v3.9.1) (2026-12-25)
