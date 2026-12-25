@@ -5,7 +5,9 @@ import { Button } from '@/components/ui/button';
 import { GameHistoryDialog } from '@/components/GameHistoryDialog';
 import { GameStatsDialog } from '@/components/GameStatsDialog';
 import NewGame from '@/components/NewGame';
+import { OpponentSizeToggle } from '@/components/OpponentSizeToggle';
 import { APP_VERSION } from '@/lib/appVersion';
+import { isMultiSeatTable } from '@/game/seatLayout';
 import { useThemeUsageGameGate } from '@/hooks/useThemeUsageReporter';
 import type { GameStatsRecord } from '@/monitoring/gameStats';
 import type { UiFixtureName } from '@/testing/uiFixtures';
@@ -22,6 +24,8 @@ export interface AppShellProps {
   onStartLocalGame: () => void;
   onStartOnlineGame: (stockSize?: number) => Promise<void>;
   onUpdateNow?: () => void;
+  /** Seats at the table on screen; 3 or more offer the opponents' size. */
+  playerCount: number;
   /** Label of the end-of-game replay button; online rematches say « Revanche ». */
   replayLabel?: string;
   /** Stats for the just-finished game; surfaces a button on the victory screen. */
@@ -47,6 +51,7 @@ export function AppShell({
   onStartLocalGame,
   onStartOnlineGame,
   onUpdateNow,
+  playerCount,
   replayLabel = 'Rejouer',
   statsRecord,
   statusStrip,
@@ -90,6 +95,7 @@ export function AppShell({
           </div>
         )}
         <div className="mt-4 flex items-center gap-3 justify-between">
+          {isMultiSeatTable(playerCount) ? <OpponentSizeToggle /> : null}
           {debugStrip}
           <div className="grow"></div>
           {isUpdatePending && onUpdateNow ? (

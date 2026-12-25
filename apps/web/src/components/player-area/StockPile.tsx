@@ -21,11 +21,6 @@ export interface StockPileProps {
   playCard: (buildPileIndex: number) => Promise<MoveResult>;
   discardCard: (discardPileIndex: number) => Promise<MoveResult>;
   clearSelection: () => void;
-  /**
-   * Whether the pile carries its own "Talon (n)" label. A compact seat summary
-   * shows the count in its readable header instead of a zoomed-down label.
-   */
-  showCountLabel?: boolean;
 }
 
 const isHiddenMultiplayerCard = (card: CardType | null | undefined): card is CardType =>
@@ -49,7 +44,6 @@ export function StockPile({
   playCard,
   discardCard,
   clearSelection,
-  showCountLabel = true,
 }: StockPileProps) {
   const { isCardBeingAnimated } = useCardAnimation();
   // The local seat, which is the only one whose cards are face-up and
@@ -71,7 +65,7 @@ export function StockPile({
 
   return (
     <div className="flex items-center relative gap-2" style={{ '--card-rotate': '0deg' } as CSSProperties}>
-      {showCountLabel ? <CountLabel label="Talon" count={player.stockPile.length} maxDigits={2} /> : null}
+      <CountLabel label="Talon" count={player.stockPile.length} maxDigits={2} />
       {player.stockPile.length > 0 ? (
         <div className="relative h-card w-card stock-pile">
           {/* Placeholder slot behind the stock top card so the slot stays

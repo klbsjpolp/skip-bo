@@ -61,7 +61,7 @@ Only private information should collapse:
    - keep waiting/start authority on the server
 3. Online board layout
    - status: landed
-   - compact public seat summaries for all players (`SeatSummary`: stock top card and count, the top of all four discard piles, hand backs and count)
+   - compact public seat summaries for all players (`SeatSummary`: stock top card and count, the top and count of all four discard piles, hand backs)
    - sticky local public piles on mobile (`.multi-seat-board .local-seat`)
    - fold only the local hand (phones, while another seat plays; never on the local turn)
 4. Online animations

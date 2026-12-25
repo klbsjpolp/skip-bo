@@ -8,6 +8,7 @@ import { LOCAL_PLAYER_INDEX } from '@/game/pileIntents';
 import { findSeatDisconnect } from '@/game/seatDisconnect';
 import { getRemoteSeatIndices } from '@/game/seatLayout';
 import { cn } from '@/lib/utils';
+import { useOpponentSize } from '@/state/opponentSize';
 
 /**
  * The board for a table of 3 or 4 seats, shared by the local shell (2 or
@@ -16,7 +17,8 @@ import { cn } from '@/lib/utils';
  *
  * Every remote seat is a compact public summary (`SeatSummary`), in turn
  * order from the local seat, above the shared center table; the local seat
- * keeps the full player area. On a phone the local seat sticks to the bottom
+ * keeps the full player area. The player chooses whether the summaries are drawn
+ * small or at full card size (`state/opponentSize.ts`). On a phone the local seat sticks to the bottom
  * of the screen when the page scrolls.
  */
 export function MultiSeatBoard({
@@ -29,6 +31,7 @@ export function MultiSeatBoard({
   disconnectedSeats,
   handCover,
 }: GameBoardProps) {
+  const opponentSize = useOpponentSize();
   const localPlayer = gameState.players[LOCAL_PLAYER_INDEX];
   const isLocalTurn = gameState.currentPlayerIndex === LOCAL_PLAYER_INDEX;
   const callbacks = { selectCard, playCard, discardCard, clearSelection };
@@ -41,6 +44,7 @@ export function MultiSeatBoard({
       )}
       data-testid="game-board"
       data-seat-count={gameState.players.length}
+      data-opponent-size={opponentSize}
     >
       <div className="remote-seats" data-testid="remote-seats">
         {getRemoteSeatIndices(gameState.players.length).map((playerIndex) => (

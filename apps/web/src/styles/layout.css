@@ -152,16 +152,23 @@
 
   /* Tables of 3 or 4 seats (components/MultiSeatBoard.tsx). Heads-up boards
      never get these classes, so their layout and baselines are untouched. */
+  /* Equal columns, as many as fit a seat's row of small cards: a seat alone on
+     the last row keeps the size of the others. */
   .remote-seats {
-    @apply flex flex-wrap justify-center gap-x-3 lg:gap-x-5;
+    @apply grid gap-x-3 lg:gap-x-5;
+    --seat-min-width: 20rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--seat-min-width)), 1fr));
+
+    @variant lg {
+      --seat-min-width: 25rem;
+    }
   }
 
   /* A remote seat's compact public summary (components/SeatSummary.tsx). It
      is a `.player-area`, so every theme's seat surface, turn ring and winner
      treatment apply to it as they do to the heads-up opponent. */
   .player-area.seat-summary {
-    @apply p-2 lg:p-3 w-full sm:w-auto;
-    flex: 1 1 auto;
+    @apply p-2 lg:p-3 min-w-0;
   }
 
   .seat-summary-content {
@@ -193,10 +200,6 @@
     }
   }
 
-  .seat-summary-counts {
-    @apply flex shrink-0 gap-2 text-xs lg:text-sm tabular-nums text-title;
-  }
-
   /* The seat's piles: the ordinary pile components drawn small. `zoom` (not a
      transform) so the block takes the room it is drawn in; the card flights
      read `--seat-card-zoom` (utils/cardPositions.ts `getCardZoom`) to leave
@@ -216,6 +219,58 @@
     .discard-piles {
       @apply w-auto mt-0;
     }
+
+    /* The two counts are drawn at 11px whatever the zoom, which they undo for
+       themselves: iPad and iPhone browsers draw zoomed text at the wrong size
+       (see the face-up cards at the end of this file). */
+    .vertical-text,
+    .discard-pile-count {
+      zoom: calc(1 / var(--seat-card-zoom));
+    }
+
+    /* The stock's own count label. On one line it would be longer than the
+       small card, making the seat taller or running into its name, so it
+       breaks between the word and the count; `min-width` holds both lines. The
+       text is sized here, not on the `h2`, which several themes size
+       themselves. */
+    .vertical-text {
+      min-width: 22px;
+    }
+
+    .count-label {
+      @apply text-center text-[11px] leading-none tracking-normal;
+      inline-size: min-content;
+    }
+
+    /* A discard pile's card count, above the pile: it sits in the free end of
+       the header row, so it takes no height of its own. */
+    .discard-pile-count {
+      @apply absolute inset-x-0 text-center text-[11px] font-bold leading-none tabular-nums text-title pointer-events-none;
+      bottom: calc(100% + 3px);
+    }
+  }
+
+  /* Large opponents (`state/opponentSize.ts`): the same summary at full card
+     size, one per row. The discard piles go under the rest on a phone, as in the
+     local area. */
+  .multi-seat-board[data-opponent-size='large'] {
+    .remote-seats {
+      @apply grid-cols-1;
+    }
+
+    .seat-summary-cards {
+      @apply flex-wrap gap-y-6;
+      --seat-card-zoom: 1;
+    }
+
+    .count-label,
+    .discard-pile-count {
+      @apply text-sm leading-none;
+    }
+
+    .seat-summary-cards .vertical-text {
+      min-width: 28px;
+    }
   }
 
   /* The local seat on a table of 3 or 4. On a phone its public piles stay in
@@ -223,4 +278,20 @@
   .multi-seat-board .local-seat {
     @apply max-sm:sticky max-sm:bottom-0 max-sm:z-30;
   }
+}
+
+/* The face-up cards of a compact seat are drawn full size and scaled down by a
+   transform, undoing the block's `zoom` for them. iPad and iPhone browsers get
+   zoomed text wrong: with `text-size-adjust: 100%` (Tailwind's preflight) they
+   ignore the zoom and draw it full size over the small card, and WebKit
+   anywhere keeps it above 9px. So no text may sit under a zoom other than 1
+   here; `tests/ui/multi-seat.spec.ts` checks it. The pile boxes keep the zoomed
+   size and the cards sit at their top left, so layout and flights see the same
+   geometry. The hand only shows backs, which carry no text.
+   Unlayered to win over the `card` utility's `transform-origin`, `!important`
+   for the themes that set their own (Metro). */
+.seat-summary-cards :is(.stock-pile, .discard-pile-stack) > .card {
+  zoom: calc(1 / var(--seat-card-zoom));
+  scale: var(--seat-card-zoom);
+  transform-origin: top left !important;
 }

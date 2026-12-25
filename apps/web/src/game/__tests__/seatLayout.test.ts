@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { initialGameState, type GameState, type Player } from '@skipbo/game-core';
 
-import { countHandCards, getRemoteSeatIndices, getSeatName, getSeatState, isMultiSeatTable } from '@/game/seatLayout';
+import { getRemoteSeatIndices, getSeatName, getSeatState, isMultiSeatTable } from '@/game/seatLayout';
 
 const player = (overrides: Partial<Player> = {}): Player => ({
   isAI: true,
@@ -65,14 +65,6 @@ describe('getSeatName', () => {
 
   it('treats a missing seat as the human fallback rather than throwing', () => {
     expect(getSeatName([], 2)).toBe('Vous');
-  });
-});
-
-describe('countHandCards', () => {
-  it('counts the cards, not the null holes', () => {
-    const card = { value: 3, isSkipBo: false };
-    expect(countHandCards(player({ hand: [card, null, card, null, card] }))).toBe(3);
-    expect(countHandCards(player())).toBe(0);
   });
 });
 

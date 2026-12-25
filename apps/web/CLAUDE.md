@@ -161,6 +161,12 @@ speaks of "the AI" names the seat through `renderBoardMessage`.
   `.hand-area` and `.discard-piles`, so the animation services route to it
   unchanged; they read the zoom (`getCardZoom`) for slot geometry and give the
   flight `startScale` / `endScale`. Keep the zoom one custom property.
+- No text may sit under that `zoom`: iPad and iPhone browsers draw it at the
+  wrong size and Chromium does not show it. Face-up cards and counts undo the
+  zoom, and the cards are scaled by a transform instead (end of `layout.css`).
+- The opponents' size (`small` / `large`) is a device preference
+  (`state/opponentSize.ts`), switched under the board by `OpponentSizeToggle`.
+  `large` is the same summary at zoom 1, one seat per row.
 - Draws are not portaled into a seat summary's hand (it is zoomed); see the
   `portalTarget` selector in `AnimatedCard`.
 - On phones the local seat is sticky at the bottom.

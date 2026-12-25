@@ -23,6 +23,11 @@ export interface DiscardPilesProps {
   clearSelection: () => void;
   /** Whether the vertical "Défausses" label is shown (a compact seat summary omits it). */
   showLabel?: boolean;
+  /**
+   * Whether each pile carries its card count above it. A compact seat summary
+   * needs it: its piles show their top card only, not a readable stack.
+   */
+  showCounts?: boolean;
 }
 
 export function DiscardPiles({
@@ -35,6 +40,7 @@ export function DiscardPiles({
   discardCard,
   clearSelection,
   showLabel = true,
+  showCounts = false,
 }: DiscardPilesProps) {
   return (
     <div className="flex items-center gap-2" style={{ '--card-rotate': '0deg' } as CSSProperties}>
@@ -52,6 +58,7 @@ export function DiscardPiles({
             playCard={playCard}
             discardCard={discardCard}
             clearSelection={clearSelection}
+            showCount={showCounts}
           />
         ))}
       </div>
@@ -69,6 +76,7 @@ interface DiscardPileProps {
   clearSelection: () => void;
   pile: CardType[];
   pileIndex: number;
+  showCount: boolean;
 }
 
 function DiscardPile({
@@ -81,6 +89,7 @@ function DiscardPile({
   playCard,
   discardCard,
   clearSelection,
+  showCount,
 }: DiscardPileProps) {
   const { activeAnimations, isCardBeingAnimated } = useCardAnimation();
   const { session: dragSession } = useDrag();
@@ -114,6 +123,9 @@ function DiscardPile({
   // "Vide" placeholder should stay shown rather than flip to hidden and
   // back, which would otherwise mount a second empty-card on top of it.
   const soleCardMasked = computedPiles.length === 1 && computedPiles[0].isAnimated;
+
+  // A card still in flight is not on the pile yet, so it is not counted.
+  const visibleCount = computedPiles.filter(({ isAnimated }) => !isAnimated).length;
 
   const canInteract = isLocalSeat && isCurrentPlayer;
 
@@ -203,6 +215,7 @@ function DiscardPile({
         );
       })}
       <KeyHint code={DISCARD_KEYS[pileIndex]} playerIndex={playerIndex} />
+      {showCount && visibleCount > 0 ? <span className="discard-pile-count">{visibleCount}</span> : null}
     </div>
   );
 }

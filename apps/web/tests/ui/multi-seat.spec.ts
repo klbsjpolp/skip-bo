@@ -53,6 +53,75 @@ test.describe('Tables of 3 and 4 seats', () => {
     });
   }
 
+  // iPad and iPhone browsers draw text under a CSS `zoom` at the wrong size, and
+  // Chromium does not show it: so check that none is, and that the cards scaled
+  // down by a transform instead still fill their pile's box. Metro sets its own
+  // card `transform-origin`.
+  for (const theme of ['theme-neon', 'theme-metro'] as const) {
+    test(`@desktop compact seats keep their text out of the zoom in ${theme}`, async ({ page }) => {
+      await gotoFixture(page, 'ai-turn-4p', theme);
+
+      const { zoomedTexts, misplacedCards, cardCount } = await page.evaluate(() => {
+        const zoomOf = (element: Element) => (element as Element & { currentCSSZoom: number }).currentCSSZoom;
+        const texts = [...document.querySelectorAll('.seat-summary *')].filter((element) =>
+          [...element.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim()),
+        );
+        const cards = [...document.querySelectorAll('.seat-summary :is(.stock-pile, .discard-pile-stack) > .card')];
+        return {
+          zoomedTexts: texts
+            .filter((element) => Math.abs(zoomOf(element) - 1) > 0.01)
+            .map((element) => element.textContent),
+          misplacedCards: cards.filter((card) => {
+            const box = card.getBoundingClientRect();
+            const pile = card.parentElement!.getBoundingClientRect();
+            return (['left', 'top', 'right', 'bottom'] as const).some((side) => Math.abs(box[side] - pile[side]) > 1.5);
+          }).length,
+          cardCount: cards.length,
+        };
+      });
+      expect(cardCount).toBeGreaterThan(0);
+      expect(zoomedTexts).toEqual([]);
+      expect(misplacedCards).toBe(0);
+    });
+  }
+
+  test('@desktop the seats keep one size when they wrap to a second row', async ({ page }) => {
+    // An iPad in landscape: two columns, the third seat alone on its row.
+    await page.setViewportSize({ width: 1180, height: 820 });
+    await gotoFixture(page, 'ai-turn-4p', 'theme-azulejos');
+
+    const boxes = await page
+      .getByTestId('seat-summary')
+      .evaluateAll((seats) => seats.map((seat) => seat.getBoundingClientRect().toJSON() as DOMRect));
+    expect(boxes[1].top).toBeCloseTo(boxes[0].top, 0);
+    expect(boxes[2].top).toBeGreaterThan(boxes[0].top);
+    for (const box of boxes) {
+      expect(box.width).toBeCloseTo(boxes[0].width, 0);
+      expect(box.height).toBeCloseTo(boxes[0].height, 0);
+    }
+  });
+
+  for (const viewport of ['@desktop', '@mobile'] as const) {
+    test(`${viewport} the opponents can be drawn at full card size, and stay so after a reload`, async ({ page }) => {
+      await gotoFixture(page, 'ai-turn-4p', 'theme-azulejos');
+
+      const cardWidth = (scope: string) =>
+        page
+          .locator(`${scope} .stock-pile`)
+          .first()
+          .evaluate((pile) => pile.getBoundingClientRect().width);
+      const localWidth = await cardWidth('[data-testid="local-player-area"]');
+      expect(await cardWidth('[data-testid="seat-summary"]')).toBeLessThan(localWidth * 0.7);
+
+      await page.getByTestId('opponent-size-toggle').click();
+      expect(await cardWidth('[data-testid="seat-summary"]')).toBeCloseTo(localWidth, 0);
+      await expectNoHorizontalOverflow(page);
+
+      await page.reload();
+      await expect(page.getByTestId('game-board')).toHaveAttribute('data-opponent-size', 'large');
+    });
+  }
+
   test('@mobile ready-human-3p fits a portrait phone', async ({ page }) => {
     await gotoFixture(page, 'ready-human-3p', 'theme-retro');
 
