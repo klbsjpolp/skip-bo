@@ -10,7 +10,7 @@
 ## Identity
 
 - **Category:** Tactile & Crafted
-- **Label / icon:** "Azulejos" / `Grid2x2`
+- **Label / icon:** "Azul" / `Grid2x2` (the key, CSS class and file names stay `azulejos`)
 - **Role:** Portuguese glazed tiles in the Lisbon blue-and-white tradition. The table is a wall of painted tiles; every card is a single glazed tile, its value group told by the pigment it is painted in.
 - **History:** it was the notebook « Papier » theme (`theme-paper`) until its redesign. A saved `theme-paper` choice is rewritten to `theme-azulejos` at load (`src/lib/themeMigration.ts`); Sentry's `theme.active` history before the rename is under `theme-paper`.
 

@@ -83,7 +83,7 @@ export const themes = [
   // stay valid capabilities even while no theme currently uses them.
   { value: 'theme-noel' as const, label: 'Noël', icon: 'Gift', status: 'NEW' as ThemeStatus },
   { value: 'theme-rummy' as const, label: 'Rummy', icon: 'Star', status: null },
-  { value: 'theme-azulejos' as const, label: 'Azulejos', icon: 'Grid2x2', status: 'NEW' },
+  { value: 'theme-azulejos' as const, label: 'Azul', icon: 'Grid2x2', status: 'NEW' },
   { value: 'theme-midnight' as const, label: 'Minuit', icon: 'Moon', status: 'UPDATED' },
   { value: 'theme-origami' as const, label: 'Origami', icon: 'Bird', status: 'UPDATED' },
   { value: 'theme-memphis' as const, label: 'Memphis', icon: 'Shapes', status: 'NEW' },
