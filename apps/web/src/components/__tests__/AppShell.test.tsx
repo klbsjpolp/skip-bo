@@ -50,3 +50,14 @@ describe('AppShell update button', () => {
     expect(button.disabled).toBe(true);
   });
 });
+
+describe('AppShell opponent size', () => {
+  test('offers the switch only at a table of 3 or 4', () => {
+    const { unmount } = renderAppShell({ playerCount: 2 });
+    expect(screen.queryByTestId('opponent-size-toggle')).toBeNull();
+    unmount();
+
+    renderAppShell({ playerCount: 3 });
+    expect(screen.getByTestId('opponent-size-toggle')).toBeTruthy();
+  });
+});

@@ -130,4 +130,23 @@ describe('OpponentSizeToggle', () => {
     expect(board.dataset.opponentSize).toBe('small');
     expect(localStorage.getItem(OPPONENT_SIZE_STORAGE_KEY)).toBe('small');
   });
+
+  test('still switches when the browser blocks storage', () => {
+    const blocked = () => {
+      throw new Error('storage blocked');
+    };
+    const getItem = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(blocked);
+    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(blocked);
+    try {
+      render(<OpponentSizeToggle />);
+      const toggle = screen.getByTestId('opponent-size-toggle');
+      expect(toggle.textContent).toBe('Agrandir les adversaires');
+
+      fireEvent.click(toggle);
+      expect(toggle.textContent).toBe('Réduire les adversaires');
+    } finally {
+      getItem.mockRestore();
+      setItem.mockRestore();
+    }
+  });
 });
