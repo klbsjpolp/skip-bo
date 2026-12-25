@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [3.11.0](https://github.com/klbsjpolp/skip-bo/compare/v3.10.0...v3.11.0) (2026-12-25)
+
+### Features
+
+* **web:** rework opponent seats on tables of 3 or 4 ([cf188de](https://github.com/klbsjpolp/skip-bo/commit/cf188de6bec47258f3b5898ae0e0cd3df11be9e1))
+
+### Bug Fixes
+
+* **web:** wrap the row under the board on 320px screens ([07b761a](https://github.com/klbsjpolp/skip-bo/commit/07b761a2b2f49ada32232359c419bbc1ded071c3))
+
 ## [3.10.0](https://github.com/klbsjpolp/skip-bo/compare/v3.9.2...v3.10.0) (2026-12-25)
 
 ### Features
