@@ -71,4 +71,31 @@ test.describe('New game dialog', () => {
 
     await expect(page.getByTestId('new-game-error')).toBeVisible();
   });
+
+  for (const tag of ['@desktop', '@mobile']) {
+    test(`${tag} choosing human opponents does not shift the layout`, async ({ page }) => {
+      await gotoApp(page);
+      await openDialog(page);
+
+      const dialog = page.getByTestId('new-game-dialog');
+      const start = page.getByTestId('new-game-start-local');
+      // offsetHeight/offsetTop ignore the opening zoom animation.
+      const layout = async () => ({
+        dialogHeight: await dialog.evaluate((element: HTMLElement) => element.offsetHeight),
+        startTop: await start.evaluate((element: HTMLElement) => element.offsetTop),
+      });
+
+      await page.getByTestId('new-game-human-opponent-count-0').click();
+      await expect(page.getByText(/hors ligne/)).toBeVisible();
+      await expect(page.getByText(/chaque main reste cachée/)).toBeHidden();
+      const before = await layout();
+
+      for (const count of [1, 2, 3]) {
+        await page.getByTestId(`new-game-human-opponent-count-${count}`).click();
+        await expect(page.getByText(/chaque main reste cachée/)).toBeVisible();
+        await expect(page.getByText(/hors ligne/)).toBeHidden();
+        expect(await layout()).toEqual(before);
+      }
+    });
+  }
 });

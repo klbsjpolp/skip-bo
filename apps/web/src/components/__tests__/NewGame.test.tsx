@@ -129,10 +129,11 @@ describe('NewGame', () => {
     const pick = (label: string, count: string) =>
       fireEvent.click(within(dialog.getByRole('group', { name: label })).getByRole('button', { name: count }));
 
+    expect(dialog.getByText(/chaque main reste cachée/).getAttribute('aria-hidden')).toBe('true');
     pick('Adversaires humains', '3');
     expect(dialog.getByTestId('new-game-opponent-count-0').getAttribute('aria-pressed')).toBe('true');
     expect(dialog.getByTestId('new-game-ai-difficulty').hasAttribute('disabled')).toBe(true);
-    expect(dialog.getByText(/chaque main reste cachée/)).toBeTruthy();
+    expect(dialog.getByText(/chaque main reste cachée/).getAttribute('aria-hidden')).toBe('false');
 
     pick('Adversaires IA', '2');
     fireEvent.click(dialog.getByRole('button', { name: 'Jouer local' }));

@@ -59,6 +59,9 @@ const MODE_OPTIONS: ModeOption[] = [
   },
 ];
 
+const PASS_AND_PLAY_DESCRIPTION =
+  'Passez-vous l’appareil à chaque tour : chaque main reste cachée jusqu’à ce que son joueur la révèle.';
+
 interface OpponentCountPickerProps {
   label: string;
   /** Test id of the group; each choice appends its count. */
@@ -300,9 +303,28 @@ function NewGame({ onJoinOnlineGame, onStartLocalGame, onStartOnlineGame }: NewG
                   id={selectedMode === 'join-online' ? 'new-game-room-code-hint' : undefined}
                   className="mt-1 text-muted-sm text-pretty"
                 >
-                  {selectedMode === 'local' && localSettings.humanOpponentCount > 0
-                    ? 'Passez-vous l’appareil à chaque tour : chaque main reste cachée jusqu’à ce que son joueur la révèle.'
-                    : selectedModeOption.description}
+                  {selectedMode === 'local' ? (
+                    // Both texts share one grid cell, so the dialog keeps the height
+                    // of the longer one whichever is shown.
+                    <span className="grid">
+                      {[selectedModeOption.description, PASS_AND_PLAY_DESCRIPTION].map((description) => {
+                        const isShown =
+                          (description === PASS_AND_PLAY_DESCRIPTION) === localSettings.humanOpponentCount > 0;
+
+                        return (
+                          <span
+                            key={description}
+                            className={isShown ? '[grid-area:1/1]' : 'invisible [grid-area:1/1]'}
+                            aria-hidden={!isShown}
+                          >
+                            {description}
+                          </span>
+                        );
+                      })}
+                    </span>
+                  ) : (
+                    selectedModeOption.description
+                  )}
                 </p>
               </div>
             </div>
