@@ -323,6 +323,7 @@ function OnlineGameScreen({
         gameBoard={gameBoard}
         isApplyingUpdate={isApplyingUpdate}
         isGameOver={gameState.gameIsOver}
+        playerCount={gameState.players.length}
         isUpdatePending={isUpdatePending}
         onJoinOnlineGame={onJoinOnlineGame}
         onReplay={handleReplay}

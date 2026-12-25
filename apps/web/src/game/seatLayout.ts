@@ -34,9 +34,6 @@ export const getSeatName = (players: readonly Player[], index: number): string =
   return aiCount > 1 ? `IA ${index}` : 'IA';
 };
 
-/** Cards a player holds; hands are fixed-length arrays with `null` holes. */
-export const countHandCards = (player: Player): number => player.hand.filter((card) => card !== null).length;
-
 export type SeatState = 'winner' | 'active' | 'idle';
 
 /** The state a seat's area announces (`data-player-state`), winner first. */

@@ -5,7 +5,7 @@ import { VictoryEffects } from '@/components/VictoryEffects';
 import { DiscardPiles } from '@/components/player-area/DiscardPiles';
 import { HandSection } from '@/components/player-area/HandSection';
 import { StockPile } from '@/components/player-area/StockPile';
-import { countHandCards, getSeatName, getSeatState } from '@/game/seatLayout';
+import { getSeatName, getSeatState } from '@/game/seatLayout';
 import { cn } from '@/lib/utils';
 
 export interface SeatSummaryProps {
@@ -21,10 +21,11 @@ export interface SeatSummaryProps {
 
 /**
  * Compact public summary of a remote seat, for tables of 3 or 4 (local AI
- * seats and online players alike): a readable header — name, turn marker,
- * stock and hand counts — over the seat's piles drawn small. Everything public
- * stays visible (stock top card, the top of all four discard piles, the hand's
- * backs); nothing is folded away.
+ * seats and online players alike): a readable header — name, turn marker —
+ * over the seat's piles drawn small. Everything public stays visible (stock top
+ * card and count, the top and count of all four discard piles, the hand's
+ * backs); nothing is folded away. The stock count is the pile's own label, kept at a readable
+ * size despite the zoom; the hand has no count, its backs show it.
  *
  * The piles are the ordinary pile components, drawn at the zoom the
  * `.seat-summary-cards` block declares (`styles/layout.css`). They keep the
@@ -78,15 +79,11 @@ export function SeatSummary({
             <span className="truncate">{name}</span>
             {disconnectedAt ? <SeatDisconnectBadge disconnectedAt={disconnectedAt} /> : null}
           </h2>
-          <p className="seat-summary-counts">
-            <span data-testid="seat-summary-stock-count">Talon {player.stockPile.length}</span>
-            <span>Main {countHandCards(player)}</span>
-          </p>
         </div>
         <div className="seat-summary-cards">
-          <StockPile {...pileProps} showCountLabel={false} />
+          <StockPile {...pileProps} />
           <HandSection {...pileProps} showLabel={false} />
-          <DiscardPiles {...pileProps} showLabel={false} />
+          <DiscardPiles {...pileProps} showLabel={false} showCounts />
         </div>
       </div>
     </section>

@@ -78,6 +78,7 @@ function FixtureApp({ fixtureName }: { fixtureName: UiFixtureName }) {
       fixtureName={fixtureName}
       gameBoard={gameBoard}
       isGameOver={gameState.gameIsOver}
+      playerCount={gameState.players.length}
       onJoinOnlineGame={() => Promise.resolve()}
       onReplay={() => undefined}
       onStartLocalGame={() => undefined}
@@ -179,6 +180,7 @@ function LocalGameScreen({
       gameBoard={gameBoard}
       isApplyingUpdate={isApplyingUpdate}
       isGameOver={gameState.gameIsOver}
+      playerCount={gameState.players.length}
       isUpdatePending={isUpdatePending}
       onJoinOnlineGame={onJoinOnlineGame}
       onReplay={onReplay}

@@ -8,6 +8,7 @@ const renderAppShell = (overrides: Partial<AppShellProps> = {}) =>
     <AppShell
       gameBoard={<div data-testid="board" />}
       isGameOver={false}
+      playerCount={2}
       onJoinOnlineGame={() => Promise.resolve()}
       onReplay={() => undefined}
       onStartLocalGame={() => undefined}

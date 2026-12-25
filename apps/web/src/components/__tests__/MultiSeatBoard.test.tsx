@@ -1,9 +1,11 @@
-import { render, screen } from '@testing-library/react';
-import { describe, expect, test, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 
 import { canPlayCard, type GameState } from '@skipbo/game-core';
 
 import { LocalGameBoard } from '@/components/LocalGameBoard';
+import { OpponentSizeToggle } from '@/components/OpponentSizeToggle';
+import { OPPONENT_SIZE_STORAGE_KEY, setOpponentSize } from '@/state/opponentSize';
 import { getUiFixture } from '@/testing/uiFixtures';
 
 vi.mock('@/contexts/useCardAnimation', () => ({
@@ -57,11 +59,28 @@ describe('LocalGameBoard on tables of 3 and 4', () => {
       expect(seat.querySelector('.hand-area')).toBeTruthy();
     }
     expect(seats[0].querySelectorAll('.hand-area .back')).toHaveLength(5);
-    expect(screen.getAllByTestId('seat-summary-stock-count').map((count) => count.textContent)).toEqual([
-      'Talon 5',
-      'Talon 4',
-      'Talon 7',
+    // The stock count sits on the pile, and the hand has no count.
+    expect(seats.map((seat) => seat.querySelector('.count-label')?.textContent)).toEqual([
+      'Talon (5)',
+      'Talon (4)',
+      'Talon (7)',
     ]);
+    // Each non-empty discard pile says how many cards lie under its top card.
+    expect(
+      seats.map((seat) =>
+        [...seat.querySelectorAll('.discard-pile-stack')].map(
+          (pile) => pile.querySelector('.discard-pile-count')?.textContent ?? null,
+        ),
+      ),
+    ).toEqual(
+      getUiFixture('ai-turn-4p')
+        .players.slice(1)
+        .map((player) => player.discardPiles.map((pile) => (pile.length > 0 ? String(pile.length) : null))),
+    );
+    expect(screen.getByTestId('local-player-area').querySelector('.discard-pile-count')).toBeNull();
+    for (const seat of seats) {
+      expect(seat.textContent).not.toContain('Main');
+    }
   });
 
   test('marks whose turn it is and names that seat in the status line', () => {
@@ -86,5 +105,29 @@ describe('LocalGameBoard on tables of 3 and 4', () => {
     renderBoard(getUiFixture('ready-human-3p'));
 
     expect(screen.getAllByTestId('seat-summary')).toHaveLength(2);
+  });
+});
+
+describe('OpponentSizeToggle', () => {
+  afterEach(() => {
+    setOpponentSize('small');
+    localStorage.removeItem(OPPONENT_SIZE_STORAGE_KEY);
+  });
+
+  test('switches the board at once and remembers the choice', () => {
+    renderBoard(getUiFixture('ai-turn-4p'));
+    render(<OpponentSizeToggle />);
+    const board = screen.getByTestId('game-board');
+    const toggle = screen.getByTestId('opponent-size-toggle');
+    expect(board.dataset.opponentSize).toBe('small');
+
+    fireEvent.click(toggle);
+    expect(board.dataset.opponentSize).toBe('large');
+    expect(toggle.textContent).toBe('Réduire les adversaires');
+    expect(localStorage.getItem(OPPONENT_SIZE_STORAGE_KEY)).toBe('large');
+
+    fireEvent.click(toggle);
+    expect(board.dataset.opponentSize).toBe('small');
+    expect(localStorage.getItem(OPPONENT_SIZE_STORAGE_KEY)).toBe('small');
   });
 });
