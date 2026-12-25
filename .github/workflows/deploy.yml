@@ -67,7 +67,9 @@ jobs:
 
       - name: Push release commit and tag
         shell: bash
-        run: git push --follow-tags origin HEAD:main
+        # Atomic: when main moved during the release, the tag is refused with the
+        # commit. Left behind, it would make every later release fail.
+        run: git push --atomic --follow-tags origin HEAD:main
 
       - name: Capture release metadata
         id: release_meta
