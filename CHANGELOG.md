@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [3.9.1](https://github.com/klbsjpolp/skip-bo/compare/v3.9.0...v3.9.1) (2026-12-25)
+
+### Bug Fixes
+
+* **web:** avoid layout shift when adding human opponents ([a175099](https://github.com/klbsjpolp/skip-bo/commit/a175099c62f4fc1f431ef1a472a36a0395334afa))
+
 ## [3.9.0](https://github.com/klbsjpolp/skip-bo/compare/v3.8.5...v3.9.0) (2026-12-24)
 
 ### Features
