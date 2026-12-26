@@ -206,13 +206,18 @@
      and land at this size, so the two must stay one declaration. A discard
      pile shows its top card only: its cards stack in place (`--stack-diff`). */
   .seat-summary-cards {
-    @apply flex items-center justify-center gap-2 lg:gap-4;
+    @apply flex w-full items-center gap-2 lg:gap-4;
     --seat-card-zoom: 0.55;
     --stack-diff: 0px;
     zoom: var(--seat-card-zoom);
 
     @variant lg {
       --seat-card-zoom: 0.45;
+    }
+
+    /* The narrowest phones, where the row would run past the seat. */
+    @media (width < 22.5rem) {
+      --seat-card-zoom: 0.48;
     }
 
     /* The heads-up rule wraps the discard piles onto their own row on phones. */
@@ -250,27 +255,30 @@
     }
   }
 
-  /* Large opponents (`state/opponentSize.ts`): the same summary at full card
-     size, one per row. The discard piles go under the rest on a phone, as in the
-     local area. */
-  .multi-seat-board[data-opponent-size='large'] {
-    .remote-seats {
-      @apply grid-cols-1;
-    }
+  /* Large opponents (`state/opponentSize.ts`) are full player areas, one per
+     row (components/PlayerArea.tsx). */
+  .multi-seat-board[data-opponent-size='large'] .remote-seats {
+    @apply grid-cols-1;
 
-    .seat-summary-cards {
-      @apply flex-wrap gap-y-6;
-      --seat-card-zoom: 1;
-    }
+    /* Discard piles cascade out of the bottom of the area. The next seat would
+       cover them, so past what the usual margin holds the margin grows. */
+    .player-area {
+      --area-gap: calc(var(--spacing) * 3);
+      margin-bottom: max(
+        var(--area-gap),
+        (var(--tallest-discard) - 1) * var(--stack-diff) - var(--area-gap) + var(--spacing) * 2
+      );
 
-    .count-label,
-    .discard-pile-count {
-      @apply text-sm leading-none;
+      @variant lg {
+        --area-gap: calc(var(--spacing) * 5);
+      }
     }
+  }
 
-    .seat-summary-cards .vertical-text {
-      min-width: 28px;
-    }
+  /* On a phone the discard piles wrap under the hand. A seat's name fills the
+     first row and would push the growing gap down with them, off to the right. */
+  .multi-seat-board .player-area:not(.seat-summary) .content-layer > .grow {
+    @apply max-sm:hidden;
   }
 
   /* The local seat on a table of 3 or 4. On a phone its public piles stay in

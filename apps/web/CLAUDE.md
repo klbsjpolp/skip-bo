@@ -155,7 +155,7 @@ order and names (`IA 1`, `IA 2`, `IA 3` locally; the view's names online) are
 pure helpers in `src/game/seatLayout.ts`; status text that
 speaks of "the AI" names the seat through `renderBoardMessage`.
 
-- Each remote seat is a `SeatSummary`: a `.player-area.seat-summary` with the
+- Small opponents (the default): each remote seat is a `SeatSummary`: a `.player-area.seat-summary` with the
   ordinary pile components drawn at a CSS `zoom` (`--seat-card-zoom` on
   `.seat-summary-cards`, `styles/layout.css`). It keeps `.stock-pile`,
   `.hand-area` and `.discard-piles`, so the animation services route to it
@@ -166,7 +166,10 @@ speaks of "the AI" names the seat through `renderBoardMessage`.
   zoom, and the cards are scaled by a transform instead (end of `layout.css`).
 - The opponents' size (`small` / `large`) is a device preference
   (`state/opponentSize.ts`), switched under the board by `OpponentSizeToggle`.
-  `large` is the same summary at zoom 1, one seat per row.
+  `large` draws each remote seat as a full `PlayerArea`, like the local one,
+  one per row: named labels, cascading discard piles, no counts over them. The
+  margin under a seat grows with its tallest pile (`--tallest-discard`), or the
+  next seat would cover it.
 - Draws are not portaled into a seat summary's hand (it is zoomed); see the
   `portalTarget` selector in `AnimatedCard`.
 - On phones the local seat is sticky at the bottom.

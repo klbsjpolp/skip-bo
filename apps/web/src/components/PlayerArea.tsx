@@ -1,4 +1,5 @@
 import type { GameState, MoveResult, Player } from '@skipbo/game-core';
+import type { CSSProperties } from 'react';
 
 import { SeatDisconnectBadge } from '@/components/SeatDisconnectBadge';
 import { VictoryEffects } from '@/components/VictoryEffects';
@@ -21,6 +22,11 @@ export interface PlayerAreaProps {
   playCard: (buildPileIndex: number) => Promise<MoveResult>;
   discardCard: (discardPileIndex: number) => Promise<MoveResult>;
   clearSelection: () => void;
+  /**
+   * The name to show, when the seat's own is not enough: at a table of 3 or 4,
+   * local AI seats have none and must still be told apart.
+   */
+  displayName?: string;
   /** When this seat's connection dropped (online only). */
   disconnectedAt?: string;
   /** Set while this hand must lie face down (local pass-and-play, local seat only). */
@@ -37,6 +43,7 @@ export function PlayerArea({
   playCard,
   discardCard,
   clearSelection,
+  displayName,
   disconnectedAt,
   handCover,
 }: PlayerAreaProps) {
@@ -45,7 +52,14 @@ export function PlayerArea({
   // whose area this is; `isAI` says only whether a real AI drives it, which
   // online is never.
   const isLocalSeat = playerIndex === LOCAL_PLAYER_INDEX;
-  const ariaLabel = isLocalSeat ? 'Votre zone' : player.isAI ? 'Zone du joueur IA' : "Zone de l'adversaire";
+  const name = displayName ?? player.name;
+  const ariaLabel = isLocalSeat
+    ? 'Votre zone'
+    : displayName
+      ? `Zone de ${displayName}`
+      : player.isAI
+        ? 'Zone du joueur IA'
+        : "Zone de l'adversaire";
 
   // Nothing in the area can be picked up until its player has turned the hand up.
   const canAct = isCurrentPlayer && !handCover;
@@ -58,13 +72,15 @@ export function PlayerArea({
       data-player-state={isWinner ? 'winner' : isCurrentPlayer ? 'active' : 'idle'}
       data-testid={isLocalSeat ? 'local-player-area' : 'opponent-player-area'}
       aria-label={ariaLabel}
+      // Read by `layout.css` to make room under a stacked seat's tall piles.
+      style={{ '--tallest-discard': Math.max(1, ...player.discardPiles.map((pile) => pile.length)) } as CSSProperties}
     >
       <div className="bg-layer" />
       {isWinner && <VictoryEffects />}
       <div className="content-layer flex items-center gap-1 lg:gap-4 h-full flex-wrap">
-        {(player.name || disconnectedAt) && (
+        {(name || disconnectedAt) && (
           <h2 className="vertical-text border-l border-primary">
-            {player.name}
+            {name}
             {disconnectedAt ? <SeatDisconnectBadge className="ms-1" disconnectedAt={disconnectedAt} /> : null}
           </h2>
         )}

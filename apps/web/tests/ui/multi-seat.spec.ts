@@ -114,7 +114,33 @@ test.describe('Tables of 3 and 4 seats', () => {
       expect(await cardWidth('[data-testid="seat-summary"]')).toBeLessThan(localWidth * 0.7);
 
       await page.getByTestId('opponent-size-toggle').click();
-      expect(await cardWidth('[data-testid="seat-summary"]')).toBeCloseTo(localWidth, 0);
+      const opponents = '[data-testid="opponent-player-area"]';
+      await expect(page.locator(opponents)).toHaveCount(3);
+      expect(await cardWidth(opponents)).toBeCloseTo(localWidth, 0);
+
+      // Same layout as the local area, and no pile runs under the next one.
+      const layout = await page.evaluate(() => {
+        const box = (element: Element) => element.getBoundingClientRect();
+        const areas = [...document.querySelectorAll('[data-testid="opponent-player-area"]')];
+        const local = document.querySelector('[data-testid="local-player-area"]')!;
+        // From the edge the piles sit against: left once they wrap under the hand.
+        const wraps = box(local.querySelector('.discard-piles')!).top > box(local.querySelector('.hand-area')!).bottom;
+        const inset = (area: Element) => {
+          const piles = box(area.querySelector('.discard-piles')!);
+          return wraps ? piles.left - box(area).left : box(area).right - piles.right;
+        };
+        return {
+          local: inset(local),
+          remote: areas.map(inset),
+          clearances: areas.map((area, index) => {
+            const next = areas[index + 1] ?? document.querySelector('.center-area')!;
+            const bottoms = [...area.querySelectorAll('.discard-pile-stack')].map((pile) => box(pile).bottom);
+            return box(next).top - Math.max(...bottoms);
+          }),
+        };
+      });
+      for (const inset of layout.remote) expect(inset).toBeCloseTo(layout.local, 0);
+      for (const clearance of layout.clearances) expect(clearance).toBeGreaterThan(0);
       await expectNoHorizontalOverflow(page);
 
       await page.reload();

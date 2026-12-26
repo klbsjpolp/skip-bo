@@ -123,6 +123,16 @@ describe('OpponentSizeToggle', () => {
 
     fireEvent.click(toggle);
     expect(board.dataset.opponentSize).toBe('large');
+    // Full areas like the local one: named, and no counts over the piles.
+    const areas = screen.getAllByTestId('opponent-player-area');
+    expect(areas.map((area) => area.getAttribute('aria-label'))).toEqual([
+      'Zone de IA 1',
+      'Zone de IA 2',
+      'Zone de IA 3',
+    ]);
+    expect(areas.map((area) => area.querySelector('h2')?.textContent)).toEqual(['IA 1', 'IA 2', 'IA 3']);
+    expect(screen.queryAllByTestId('seat-summary')).toHaveLength(0);
+    expect(board.querySelectorAll('.discard-pile-count')).toHaveLength(0);
     expect(toggle.textContent).toBe('Réduire les adversaires');
     expect(localStorage.getItem(OPPONENT_SIZE_STORAGE_KEY)).toBe('large');
 
