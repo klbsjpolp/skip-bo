@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [3.13.0](https://github.com/klbsjpolp/skip-bo/compare/v3.12.0...v3.13.0) (2026-12-26)
+
+### Features
+
+* **themes:** drop theme badges that are 15 days old or more ([e51754b](https://github.com/klbsjpolp/skip-bo/commit/e51754bfb6e1f23de6ca212fd974f442b61a0536))
+
 ## [3.12.0](https://github.com/klbsjpolp/skip-bo/compare/v3.11.1...v3.12.0) (2026-12-26)
 
 ### Features
