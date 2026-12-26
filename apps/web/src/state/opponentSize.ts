@@ -18,14 +18,15 @@ export const LEGACY_OPPONENT_SIZE_STORAGE_KEY = 'skipbo_opponent_size';
 
 /**
  * The screens a table with large opponents fits without scrolling, in the
- * tallest theme. Cards grow at 1024px, hence the taller second case; below
+ * tallest theme, with some room to spare: browsers draw the same board several
+ * pixels taller or shorter. Cards grow at 1024px, hence the taller second case; below
  * 680px each area takes two rows and no phone is tall enough. Checked by
  * `tests/ui/multi-seat.spec.ts`; measure again when the board's height changes.
  * It asks about the screen, not the board, so a growing pile never resizes it.
  */
 const LARGE_FITS_QUERIES: Record<number, string> = {
-  3: '(min-width: 680px) and (max-width: 1023.98px) and (min-height: 610px), (min-width: 1024px) and (min-height: 890px)',
-  4: '(min-width: 680px) and (max-width: 1023.98px) and (min-height: 715px), (min-width: 1024px) and (min-height: 1050px)',
+  3: '(min-width: 680px) and (max-width: 1023.98px) and (min-height: 640px), (min-width: 1024px) and (min-height: 900px)',
+  4: '(min-width: 680px) and (max-width: 1023.98px) and (min-height: 750px), (min-width: 1024px) and (min-height: 1070px)',
 };
 
 const listeners = new Set<() => void>();
