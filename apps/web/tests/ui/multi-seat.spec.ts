@@ -148,6 +148,27 @@ test.describe('Tables of 3 and 4 seats', () => {
     });
   }
 
+  // The smallest screens that default to large opponents, in the tallest theme
+  // of each: the whole table must fit. One pixel less is small.
+  for (const { fixture, width, height, theme } of [
+    { fixture: 'ready-human-3p', width: 680, height: 610, theme: 'theme-glass' },
+    { fixture: 'ready-human-3p', width: 1024, height: 890, theme: 'theme-memphis' },
+    { fixture: 'ai-turn-4p', width: 680, height: 715, theme: 'theme-glass' },
+    { fixture: 'ai-turn-4p', width: 1024, height: 1050, theme: 'theme-memphis' },
+  ] as const) {
+    test(`@desktop ${fixture} defaults to large opponents from ${width}x${height}`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await gotoFixture(page, fixture, theme);
+
+      const board = page.getByTestId('game-board');
+      await expect(board).toHaveAttribute('data-opponent-size', 'large');
+      await expectFitsTheViewport(page);
+
+      await page.setViewportSize({ width, height: height - 1 });
+      await expect(board).toHaveAttribute('data-opponent-size', 'small');
+    });
+  }
+
   test('@mobile ready-human-3p fits a portrait phone', async ({ page }) => {
     await gotoFixture(page, 'ready-human-3p', 'theme-retro');
 

@@ -71,6 +71,9 @@ export function PlayerArea({
       data-player-index={playerIndex}
       data-player-state={isWinner ? 'winner' : isCurrentPlayer ? 'active' : 'idle'}
       data-testid={isLocalSeat ? 'local-player-area' : 'opponent-player-area'}
+      // A named seat is a landmark that says whose turn it is, like `SeatSummary`.
+      role={displayName ? 'region' : undefined}
+      aria-current={displayName && isCurrentPlayer && !isWinner ? 'true' : undefined}
       aria-label={ariaLabel}
       // Read by `layout.css` to make room under a stacked seat's tall piles.
       style={{ '--tallest-discard': Math.max(1, ...player.discardPiles.map((pile) => pile.length)) } as CSSProperties}

@@ -31,7 +31,7 @@ export function MultiSeatBoard({
   disconnectedSeats,
   handCover,
 }: GameBoardProps) {
-  const opponentSize = useOpponentSize();
+  const opponentSize = useOpponentSize(gameState.players.length);
   const localPlayer = gameState.players[LOCAL_PLAYER_INDEX];
   const isLocalTurn = gameState.currentPlayerIndex === LOCAL_PLAYER_INDEX;
   const callbacks = { selectCard, playCard, discardCard, clearSelection };

@@ -7,8 +7,8 @@ import { setOpponentSize, useOpponentSize } from '@/state/opponentSize';
  * Switches the opponents of a table of 3 or 4 between small and large. It sits
  * under the board, not in the toolbar, which has no room left on a phone.
  */
-export function OpponentSizeToggle() {
-  const isLarge = useOpponentSize() === 'large';
+export function OpponentSizeToggle({ playerCount }: { playerCount: number }) {
+  const isLarge = useOpponentSize(playerCount) === 'large';
   const Icon = isLarge ? Minimize2 : Maximize2;
 
   return (
@@ -16,7 +16,7 @@ export function OpponentSizeToggle() {
       variant="secondary"
       size="xs"
       className="gap-1.5"
-      onClick={() => setOpponentSize(isLarge ? 'small' : 'large')}
+      onClick={() => setOpponentSize(playerCount, isLarge ? 'small' : 'large')}
       data-testid="opponent-size-toggle"
     >
       <Icon aria-hidden="true" className="size-3.5" />
