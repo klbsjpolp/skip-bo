@@ -22,7 +22,8 @@ export interface SeatSummaryProps {
 /**
  * Compact public summary of a remote seat, for tables of 3 or 4 (local AI
  * seats and online players alike): a readable header — name, turn marker —
- * over the seat's piles drawn small. Everything public stays visible (stock top
+ * over the seat's piles drawn small, laid out like the full player area: stock
+ * and hand on the left, discard piles on the right. Everything public stays visible (stock top
  * card and count, the top and count of all four discard piles, the hand's
  * backs); nothing is folded away. The stock count is the pile's own label, kept at a readable
  * size despite the zoom; the hand has no count, its backs show it.
@@ -83,6 +84,7 @@ export function SeatSummary({
         <div className="seat-summary-cards">
           <StockPile {...pileProps} />
           <HandSection {...pileProps} showLabel={false} />
+          <div className="grow" />
           <DiscardPiles {...pileProps} showLabel={false} showCounts />
         </div>
       </div>

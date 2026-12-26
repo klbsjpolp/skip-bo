@@ -6,7 +6,7 @@ import { SeatSummary } from '@/components/SeatSummary';
 import { renderBoardMessage } from '@/game/gameMessages';
 import { LOCAL_PLAYER_INDEX } from '@/game/pileIntents';
 import { findSeatDisconnect } from '@/game/seatDisconnect';
-import { getRemoteSeatIndices } from '@/game/seatLayout';
+import { getRemoteSeatIndices, getSeatName } from '@/game/seatLayout';
 import { cn } from '@/lib/utils';
 import { useOpponentSize } from '@/state/opponentSize';
 
@@ -15,10 +15,10 @@ import { useOpponentSize } from '@/state/opponentSize';
  * 3 opponents, AI or human) and the online shell (3 or 4 players). Heads-up tables keep
  * `GameBoard`; each shell picks.
  *
- * Every remote seat is a compact public summary (`SeatSummary`), in turn
- * order from the local seat, above the shared center table; the local seat
- * keeps the full player area. The player chooses whether the summaries are drawn
- * small or at full card size (`state/opponentSize.ts`). On a phone the local seat sticks to the bottom
+ * The remote seats sit above the shared center table, in turn order from the
+ * local seat. The player chooses their size (`state/opponentSize.ts`): `small`
+ * draws each as a compact public summary (`SeatSummary`), `large` as the same
+ * full player area as the local seat, under its name. On a phone the local seat sticks to the bottom
  * of the screen when the page scrolls.
  */
 export function MultiSeatBoard({
@@ -47,15 +47,33 @@ export function MultiSeatBoard({
       data-opponent-size={opponentSize}
     >
       <div className="remote-seats" data-testid="remote-seats">
-        {getRemoteSeatIndices(gameState.players.length).map((playerIndex) => (
-          <SeatSummary
-            key={`seat-${gameState.players[playerIndex].seatIndex ?? playerIndex}`}
-            gameState={gameState}
-            playerIndex={playerIndex}
-            disconnectedAt={findSeatDisconnect(disconnectedSeats, gameState.players[playerIndex].seatIndex)}
-            {...callbacks}
-          />
-        ))}
+        {getRemoteSeatIndices(gameState.players.length).map((playerIndex) => {
+          const player = gameState.players[playerIndex];
+          const key = `seat-${player.seatIndex ?? playerIndex}`;
+          const disconnectedAt = findSeatDisconnect(disconnectedSeats, player.seatIndex);
+
+          return opponentSize === 'large' ? (
+            <PlayerArea
+              key={key}
+              player={player}
+              playerIndex={playerIndex}
+              displayName={getSeatName(gameState.players, playerIndex)}
+              isCurrentPlayer={gameState.currentPlayerIndex === playerIndex}
+              isWinner={gameState.winnerIndex === playerIndex}
+              disconnectedAt={disconnectedAt}
+              gameState={gameState}
+              {...callbacks}
+            />
+          ) : (
+            <SeatSummary
+              key={key}
+              gameState={gameState}
+              playerIndex={playerIndex}
+              disconnectedAt={disconnectedAt}
+              {...callbacks}
+            />
+          );
+        })}
       </div>
 
       <CenterArea gameState={gameState} playCard={playCard} canPlayCard={canPlayCard} />
