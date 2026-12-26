@@ -125,7 +125,7 @@ export function ThemeSwitcher() {
     >
       {getIcon(icon)}
       {label}
-      {/* Separates label and badge in the accessible name ("Picado Nouveau");
+      {/* Separates label and badge in the accessible name ("Azul Nouveau");
           a whitespace-only node takes no room in the flex row. */}
       {status && ' '}
       {status && (

@@ -7,7 +7,8 @@ import { themes } from '@skipbo/game-core';
  * spans, 90 days to 2026-12-03): these five hold almost all of it. Vitrail
  * (`theme-glass`), Néon (`theme-neon`) and Rétro (`theme-retro`) are featured
  * on top of them, by product choice, since their redesigns as stained glass,
- * as a neon sign and as a 1970s kitchen.
+ * as a neon sign and as a 1970s kitchen. Picado (`theme-picado`) is too, since
+ * its `NEW` badge was removed.
  * A theme badged `NEW` is also promoted, so a fresh theme is seen before it
  * has usage.
  */
@@ -20,6 +21,7 @@ export const FEATURED_THEMES: ReadonlySet<Theme> = new Set<Theme>([
   'theme-midnight',
   'theme-neon',
   'theme-retro',
+  'theme-picado',
 ]);
 
 /** Splits `list` into the picker's top level and its "Autres" section, keeping registry order. */

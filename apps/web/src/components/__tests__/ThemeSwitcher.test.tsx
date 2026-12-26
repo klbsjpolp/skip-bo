@@ -65,9 +65,12 @@ describe('ThemeSwitcher', () => {
     openMenu();
     const menu = screen.getByRole('menu');
     expect(within(menu).getByRole('menuitemradio', { name: 'Metro' }).getAttribute('aria-checked')).toBe('true');
-    expect(within(menu).getByRole('menuitemradio', { name: 'Picado Nouveau' })).toBeTruthy();
-    expect(within(menu).getByRole('menuitemradio', { name: 'Néon Amélioré' })).toBeTruthy();
-    expect(within(menu).getByRole('menuitemradio', { name: 'Rétro Amélioré' })).toBeTruthy();
+    expect(within(menu).getByRole('menuitemradio', { name: 'Azul Nouveau' })).toBeTruthy();
+    expect(within(menu).getByRole('menuitemradio', { name: 'Minecraft Amélioré' })).toBeTruthy();
+    // Featured without a badge: the exact names also check that none is left.
+    for (const name of ['Minuit', 'Néon', 'Rétro', 'Vitrail', 'Picado']) {
+      expect(within(menu).getByRole('menuitemradio', { name })).toBeTruthy();
+    }
     expect(othersToggle().getAttribute('aria-expanded')).toBe('false');
     expect(queryThemeOption('Espace')).toBeNull();
 
