@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [3.12.0](https://github.com/klbsjpolp/skip-bo/compare/v3.11.1...v3.12.0) (2026-12-26)
+
+### Features
+
+* **web:** lay opponents out like the local player ([d9299ae](https://github.com/klbsjpolp/skip-bo/commit/d9299ae7b32ba92188e7ffadd2ddc5d1fc76a70d))
+* **web:** size opponents by player count and screen ([cab05a2](https://github.com/klbsjpolp/skip-bo/commit/cab05a29f6006fb7e54f5269a9cf419626c0671e))
+
+### Bug Fixes
+
+* **web:** leave room before defaulting to large opponents ([93bbcd3](https://github.com/klbsjpolp/skip-bo/commit/93bbcd3ac0fe48892d7383444b4e3e6177540651))
+
 ## [3.11.1](https://github.com/klbsjpolp/skip-bo/compare/v3.11.0...v3.11.1) (2026-12-26)
 
 ## [3.11.0](https://github.com/klbsjpolp/skip-bo/compare/v3.10.0...v3.11.0) (2026-12-25)
