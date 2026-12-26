@@ -1,11 +1,11 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
 import { canPlayCard, type GameState } from '@skipbo/game-core';
 
 import { LocalGameBoard } from '@/components/LocalGameBoard';
 import { OpponentSizeToggle } from '@/components/OpponentSizeToggle';
-import { OPPONENT_SIZE_STORAGE_KEY, setOpponentSize } from '@/state/opponentSize';
+import { getOpponentSize, getOpponentSizeStorageKey, LEGACY_OPPONENT_SIZE_STORAGE_KEY } from '@/state/opponentSize';
 import { getUiFixture } from '@/testing/uiFixtures';
 
 vi.mock('@/contexts/useCardAnimation', () => ({
@@ -110,13 +110,13 @@ describe('LocalGameBoard on tables of 3 and 4', () => {
 
 describe('OpponentSizeToggle', () => {
   afterEach(() => {
-    setOpponentSize('small');
-    localStorage.removeItem(OPPONENT_SIZE_STORAGE_KEY);
+    localStorage.clear();
+    vi.unstubAllGlobals();
   });
 
   test('switches the board at once and remembers the choice', () => {
     renderBoard(getUiFixture('ai-turn-4p'));
-    render(<OpponentSizeToggle />);
+    render(<OpponentSizeToggle playerCount={4} />);
     const board = screen.getByTestId('game-board');
     const toggle = screen.getByTestId('opponent-size-toggle');
     expect(board.dataset.opponentSize).toBe('small');
@@ -130,17 +130,58 @@ describe('OpponentSizeToggle', () => {
       'Zone de IA 2',
       'Zone de IA 3',
     ]);
+    expect(screen.getByRole('region', { name: 'Zone de IA 2' }).getAttribute('aria-current')).toBe('true');
+    expect(areas.filter((area) => area.hasAttribute('aria-current'))).toHaveLength(1);
     expect(areas.map((area) => area.querySelector('h2')?.textContent)).toEqual(['IA 1', 'IA 2', 'IA 3']);
     expect(screen.queryAllByTestId('seat-summary')).toHaveLength(0);
     expect(board.querySelectorAll('.discard-pile-count')).toHaveLength(0);
     expect(toggle.textContent).toBe('Réduire les adversaires');
-    expect(localStorage.getItem(OPPONENT_SIZE_STORAGE_KEY)).toBe('large');
+    expect(localStorage.getItem(getOpponentSizeStorageKey(4))).toBe('large');
 
     fireEvent.click(toggle);
     expect(board.dataset.opponentSize).toBe('small');
-    expect(localStorage.getItem(OPPONENT_SIZE_STORAGE_KEY)).toBe('small');
+    expect(localStorage.getItem(getOpponentSizeStorageKey(4))).toBe('small');
   });
 
+  test('keeps one choice per number of players, over the one of the first release', () => {
+    localStorage.setItem(LEGACY_OPPONENT_SIZE_STORAGE_KEY, 'large');
+    render(<OpponentSizeToggle playerCount={4} />);
+
+    fireEvent.click(screen.getByTestId('opponent-size-toggle'));
+    expect(getOpponentSize(4)).toBe('small');
+    expect(getOpponentSize(3)).toBe('large');
+  });
+
+  test('follows the screen until a choice is made', () => {
+    let fits = true;
+    const changeListeners = new Set<() => void>();
+    vi.stubGlobal('matchMedia', () => ({
+      get matches() {
+        return fits;
+      },
+      addEventListener: (_: string, listener: () => void) => changeListeners.add(listener),
+      removeEventListener: (_: string, listener: () => void) => changeListeners.delete(listener),
+    }));
+    const turnScreen = (nextFits: boolean) =>
+      act(() => {
+        fits = nextFits;
+        changeListeners.forEach((listener) => listener());
+      });
+    renderBoard(getUiFixture('ai-turn-4p'));
+    render(<OpponentSizeToggle playerCount={4} />);
+    const board = screen.getByTestId('game-board');
+    expect(board.dataset.opponentSize).toBe('large');
+
+    turnScreen(false);
+    expect(board.dataset.opponentSize).toBe('small');
+
+    fireEvent.click(screen.getByTestId('opponent-size-toggle'));
+    fireEvent.click(screen.getByTestId('opponent-size-toggle'));
+    turnScreen(true);
+    expect(board.dataset.opponentSize).toBe('small');
+  });
+
+  // Last: with storage blocked the choice stays in memory for the visit.
   test('still switches when the browser blocks storage', () => {
     const blocked = () => {
       throw new Error('storage blocked');
@@ -148,7 +189,7 @@ describe('OpponentSizeToggle', () => {
     const getItem = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(blocked);
     const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(blocked);
     try {
-      render(<OpponentSizeToggle />);
+      render(<OpponentSizeToggle playerCount={4} />);
       const toggle = screen.getByTestId('opponent-size-toggle');
       expect(toggle.textContent).toBe('Agrandir les adversaires');
 

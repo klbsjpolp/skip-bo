@@ -95,7 +95,7 @@ export function AppShell({
           </div>
         )}
         <div className="mt-4 flex flex-wrap items-center gap-3 justify-between">
-          {isMultiSeatTable(playerCount) ? <OpponentSizeToggle /> : null}
+          {isMultiSeatTable(playerCount) ? <OpponentSizeToggle playerCount={playerCount} /> : null}
           {debugStrip}
           <div className="grow"></div>
           {isUpdatePending && onUpdateNow ? (

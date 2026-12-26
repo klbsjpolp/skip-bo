@@ -47,7 +47,8 @@ test.describe('Pass and play', () => {
     test.setTimeout(90_000);
     await startGame(page, 1, 1);
 
-    const names = page.getByTestId('seat-summary-name');
+    // This screen has room for large opponents, each a full area led by its name.
+    const names = page.getByTestId('remote-seats').locator('.content-layer > h2');
     const localArea = page.getByTestId('local-player-area');
     await expect(names).toHaveText(['Joueur 2', 'IA']);
 

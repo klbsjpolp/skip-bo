@@ -155,7 +155,7 @@ order and names (`IA 1`, `IA 2`, `IA 3` locally; the view's names online) are
 pure helpers in `src/game/seatLayout.ts`; status text that
 speaks of "the AI" names the seat through `renderBoardMessage`.
 
-- Small opponents (the default): each remote seat is a `SeatSummary`: a `.player-area.seat-summary` with the
+- Small opponents: each remote seat is a `SeatSummary`: a `.player-area.seat-summary` with the
   ordinary pile components drawn at a CSS `zoom` (`--seat-card-zoom` on
   `.seat-summary-cards`, `styles/layout.css`). It keeps `.stock-pile`,
   `.hand-area` and `.discard-piles`, so the animation services route to it
@@ -164,8 +164,11 @@ speaks of "the AI" names the seat through `renderBoardMessage`.
 - No text may sit under that `zoom`: iPad and iPhone browsers draw it at the
   wrong size and Chromium does not show it. Face-up cards and counts undo the
   zoom, and the cards are scaled by a transform instead (end of `layout.css`).
-- The opponents' size (`small` / `large`) is a device preference
-  (`state/opponentSize.ts`), switched under the board by `OpponentSizeToggle`.
+- The opponents' size (`small` / `large`, `state/opponentSize.ts`) defaults to
+  `large` on screens where the whole table then fits without scrolling, per
+  number of players. Those minimum heights are measured over every theme: check
+  them again when the board gets taller. `OpponentSizeToggle`, under the board,
+  overrides it per number of players on this device. Heads-up is always large.
   `large` draws each remote seat as a full `PlayerArea`, like the local one,
   one per row: named labels, cascading discard piles, no counts over them. The
   margin under a seat grows with its tallest pile (`--tallest-discard`), or the
