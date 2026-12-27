@@ -9,8 +9,13 @@ import { prefersReducedMotion } from '@/services/reshuffleAnimationService';
  * card flights, which draw a card of their own.
  */
 
-/** The whole turn-over, both halves. The machine's gate holds the board still at least this long. */
-export const HAND_TURN_DOWN_MS = 320;
+/**
+ * The whole turn-over, both halves. The machine's gate holds the board still at
+ * least this long. No longer than the shortest card flight
+ * (`calculateAnimationDuration`): a discard chained onto a play joins the gate
+ * already running, which then waits for the discard's flight only.
+ */
+export const HAND_TURN_DOWN_MS = 300;
 const BOARD_FLIGHT_MS = 800;
 const REDUCED_MOTION_FADE_MS = 250;
 
@@ -78,7 +83,7 @@ export const animateBoardTurn = (shift: number, seatCount: number): HandoffAnima
     areas.flatMap((area, index) => {
       const to = places[index];
       const from = places[(index - shift + seatCount) % seatCount];
-      if (!area || !from || !to || !to.width || !to.height) return [];
+      if (!area || !from?.width || !from.height || !to?.width || !to.height) return [];
 
       const x = from.left + from.width / 2 - (to.left + to.width / 2);
       const y = from.top + from.height / 2 - (to.top + to.height / 2);

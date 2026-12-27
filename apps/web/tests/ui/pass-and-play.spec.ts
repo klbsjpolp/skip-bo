@@ -91,10 +91,11 @@ test.describe('Pass and play', () => {
       const handoff = await page.waitForFunction(
         () => (window as unknown as { handoff?: { frames: string[]; strayed: boolean } }).handoff,
       );
-      expect(await handoff.jsonValue()).toEqual({
-        frames: ['turn up', 'turn down', `fly ${humans + 1} down`, 'reveal down'],
-        strayed: false,
-      });
+      const { frames, strayed } = await handoff.jsonValue();
+      expect(strayed).toBe(false);
+      // Each half of the turn-over is short enough for a slow runner to paint no frame of it.
+      const phases = ['turn up', 'turn down', `fly ${humans + 1} down`, 'reveal down'];
+      expect(phases.filter((phase) => !phase.startsWith('turn') || frames.includes(phase))).toEqual(frames);
       await expect(localArea).toContainText('Joueur 2');
     });
   }

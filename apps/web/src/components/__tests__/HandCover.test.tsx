@@ -42,7 +42,7 @@ describe('handoff', () => {
       <CardAnimationProvider>
         <DragProvider>
           <LocalGameBoard
-            gameState={rotateToSeat({ ...game, currentPlayerIndex: 1 }, viewer)}
+            gameState={rotateToSeat({ ...game, currentPlayerIndex: viewer }, viewer)}
             selectCard={vi.fn()}
             playCard={move}
             discardCard={move}
@@ -56,6 +56,7 @@ describe('handoff', () => {
     const faceUp = () => screen.getByTestId('local-player-area').querySelectorAll('.hand-area .card-number').length;
     const { rerender } = render(board(0));
     expect(faceUp()).toBe(5);
+    expect(document.querySelectorAll('[data-drag-source]').length).toBeGreaterThan(0);
 
     rerender(board(0, { playerName: 'Joueur 1', onReveal: null }));
     // Still showing the faces it is turning away, but no longer in play.
