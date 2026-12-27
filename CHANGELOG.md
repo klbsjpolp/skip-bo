@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [3.14.0](https://github.com/klbsjpolp/skip-bo/compare/v3.13.1...v3.14.0) (2026-12-27)
+
+### Features
+
+* **web:** animate the handoff between local players ([8afc1c0](https://github.com/klbsjpolp/skip-bo/commit/8afc1c0cad8ca33175806c9fbcfb549d422a01f5))
+* **web:** shorten the end-of-turn status message ([8a61b31](https://github.com/klbsjpolp/skip-bo/commit/8a61b31035d3c4469d6f0cf1f634734e77cb752e))
+
+### Bug Fixes
+
+* **web:** keep the hand turn-over within a card flight ([52a33a8](https://github.com/klbsjpolp/skip-bo/commit/52a33a8a912973383514261dcc30e2435a803752))
+* **web:** never show the next hand if the board turns early ([9c40627](https://github.com/klbsjpolp/skip-bo/commit/9c40627a614affaac41d7c6c03d97dcf98e43c7a))
+
 ## [3.13.1](https://github.com/klbsjpolp/skip-bo/compare/v3.13.0...v3.13.1) (2026-12-26)
 
 ## [3.13.0](https://github.com/klbsjpolp/skip-bo/compare/v3.12.0...v3.13.0) (2026-12-26)
