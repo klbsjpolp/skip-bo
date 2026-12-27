@@ -39,7 +39,7 @@ test.describe('Pass and play', () => {
         await localArea.locator('.hand-area [data-card-index="0"] .card').click();
         await localArea.locator('.discard-pile-stack[data-pile-index="0"]').click();
       }
-      await expect(page.getByTestId('game-message')).toHaveText('Tour de Joueur 1 terminé. Tour de Joueur 2');
+      await expect(page.getByTestId('game-message')).toHaveText('Joueur 1 terminé. Tour de Joueur 2');
     });
   }
 

@@ -63,9 +63,7 @@ describe('renderBoardMessage', () => {
 
   it('names both seats when a turn passes from one AI to the next', () => {
     const message: GameMessage = { code: 'TURN_ENDED', previousPlayerIsAI: true, nextPlayerIsAI: true };
-    expect(renderBoardMessage(stateWith(4, { message, currentPlayerIndex: 3 }))).toBe(
-      'Tour de IA 2 terminé. Tour de IA 3',
-    );
+    expect(renderBoardMessage(stateWith(4, { message, currentPlayerIndex: 3 }))).toBe('IA 2 terminé. Tour de IA 3');
   });
 
   it('names the next AI after the human ends a turn, and the last AI before the human', () => {
@@ -84,7 +82,7 @@ describe('renderBoardMessage', () => {
           currentPlayerIndex: 0,
         }),
       ),
-    ).toBe("Tour de IA 2 terminé. C'est votre tour");
+    ).toBe("IA 2 terminé. C'est votre tour");
   });
 
   it('names the winning AI seat', () => {
