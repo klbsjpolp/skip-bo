@@ -6,6 +6,7 @@ import { useDebugActions } from '@/game/debugActions';
 import { preparePlayCardIntent, prepareDiscardCardIntent } from '@/game/moveIntents';
 import { isPassAndPlay, rotateToSeat, type HandCover } from '@/game/passAndPlay';
 import { startDiscardCardAnimation, startPlayCardAnimation } from '@/game/moveAnimations';
+import { HAND_TURN_DOWN_MS } from '@/services/handoffAnimationService';
 import { getAiHandOverride } from '@/lib/debugOverrides';
 import { useCardAnimation } from '@/contexts/useCardAnimation.ts';
 import { getSeatName } from '@/game/seatLayout';
@@ -193,7 +194,13 @@ export function useSkipBoGame({ playerCount }: UseSkipBoGameOptions = {}) {
       // `waitForAnimations()` until the queue is empty.
       const discardAnimationDuration = startDiscardCardAnimation(currentState, discardPile, driver);
 
-      dispatch({ type: 'DISCARD_CARD', discardPile, animationDuration: discardAnimationDuration });
+      // Pass-and-play turns the hand over at the same time: the board must not
+      // move on to the next player before both are done.
+      const animationDuration = isPassAndPlay(currentState)
+        ? Math.max(discardAnimationDuration, HAND_TURN_DOWN_MS)
+        : discardAnimationDuration;
+
+      dispatch({ type: 'DISCARD_CARD', discardPile, animationDuration });
       interactionLockRef.current = false;
       return { success: true, message: 'Carte défaussée' };
     },
