@@ -49,7 +49,7 @@ export function HandSection({
   // check work; position is what it always meant.
   const isLocalSeat = playerIndex === LOCAL_PLAYER_INDEX;
   const handRef = useRef<HTMLDivElement>(null);
-  const isTurnedDown = useHandTurnDown(handCover !== undefined, handRef);
+  const isTurnedDown = useHandTurnDown(handCover !== undefined, player.name ?? '', handRef);
   const isFaceUp = isLocalSeat && !isTurnedDown;
   const handOverlaps = player.hand.length > 4;
 
