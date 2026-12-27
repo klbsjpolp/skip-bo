@@ -77,6 +77,6 @@ export const createSeatDriver = (
 /** The local hand lying face down, and how its player turns it up. */
 export interface HandCover {
   playerName: string;
-  /** Turns the hand up, or `null` while it is not this player's turn. */
+  /** Turns the hand up, or `null` while it is not this player's turn or the board is still turning to them. */
   onReveal: (() => void) | null;
 }

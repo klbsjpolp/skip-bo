@@ -1,11 +1,11 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { canPlayCard, initialGameState } from '@skipbo/game-core';
 
 import { LocalGameBoard } from '@/components/LocalGameBoard';
 import { CardAnimationProvider } from '@/contexts/CardAnimationContext';
 import { DragProvider } from '@/contexts/DragContext';
-import { nameLocalSeats, type HandCover } from '@/game/passAndPlay';
+import { nameLocalSeats, rotateToSeat, type HandCover } from '@/game/passAndPlay';
 
 const move = async () => ({ success: true, message: '' });
 
@@ -34,6 +34,43 @@ const renderBoard = (handCover?: HandCover, playerCount = 2) => {
     draggable: area.querySelectorAll('[data-drag-source]'),
   };
 };
+
+describe('handoff', () => {
+  it.each([2, 3])('covers the hand, turns a %i-seat board, then offers the reveal', async (playerCount) => {
+    const game = nameLocalSeats(initialGameState({ playerCount, humanCount: playerCount }));
+    const board = (viewer: number, handCover?: HandCover) => (
+      <CardAnimationProvider>
+        <DragProvider>
+          <LocalGameBoard
+            gameState={rotateToSeat({ ...game, currentPlayerIndex: 1 }, viewer)}
+            selectCard={vi.fn()}
+            playCard={move}
+            discardCard={move}
+            clearSelection={vi.fn()}
+            canPlayCard={canPlayCard}
+            handCover={handCover}
+          />
+        </DragProvider>
+      </CardAnimationProvider>
+    );
+    const faceUp = () => screen.getByTestId('local-player-area').querySelectorAll('.hand-area .card-number').length;
+    const { rerender } = render(board(0));
+    expect(faceUp()).toBe(5);
+
+    rerender(board(0, { playerName: 'Joueur 1', onReveal: null }));
+    // Still showing the faces it is turning away, but no longer in play.
+    expect(faceUp()).toBe(5);
+    expect(document.querySelectorAll('[data-drag-source]')).toHaveLength(0);
+    await act(async () => {});
+    expect(faceUp()).toBe(0);
+
+    rerender(board(1, { playerName: 'Joueur 2', onReveal: vi.fn() }));
+    expect(faceUp()).toBe(0);
+    expect(screen.queryByTestId('reveal-hand')).toBeNull();
+    await act(async () => {});
+    expect(screen.getByRole('button', { name: 'Joueur 2 : révéler ma main' })).toBeTruthy();
+  });
+});
 
 describe('hand cover', () => {
   it.each([2, 3])('hides the hand of a %i-seat table until its player reveals it', (playerCount) => {

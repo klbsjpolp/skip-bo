@@ -43,6 +43,62 @@ test.describe('Pass and play', () => {
     });
   }
 
+  for (const [label, humans] of [
+    ['@desktop heads-up', 1],
+    ['@mobile heads-up', 1],
+    ['@desktop three-seat', 2],
+    ['@mobile three-seat', 2],
+  ] as const) {
+    test(`${label} hand turns down, areas fly, then the reveal is offered`, async ({ page }) => {
+      await startGame(page, humans, 0);
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      await page.getByTestId('reveal-hand').click();
+      const localArea = page.getByTestId('local-player-area');
+      await localArea.locator('.hand-area [data-card-index="0"] .card').click();
+
+      // Follow every frame of the handoff from inside the page.
+      await page.evaluate(() => {
+        const frames: string[] = [];
+        let strayed = false;
+        const hand = document.querySelector('[data-testid="local-player-area"] .hand-area')!;
+        const watch = () => {
+          const areas = [...document.querySelectorAll('.player-area')];
+          const moving = (elements: Element[], property: 'scale' | 'translate') =>
+            elements.filter((element) => getComputedStyle(element)[property] !== 'none').length;
+          const reveal = document.querySelector('[data-testid="reveal-hand"]') !== null;
+          const flying = moving(areas, 'translate');
+          const turning = moving([...hand.querySelectorAll('.card')], 'scale') > 0;
+          const faces = hand.querySelector('.card-number') ? 'up' : 'down';
+          const frame = flying
+            ? `fly ${flying} ${faces}${reveal ? ' reveal' : ''}`
+            : turning
+              ? `turn ${faces}${reveal ? ' reveal' : ''}`
+              : reveal
+                ? `reveal ${faces}`
+                : '';
+          if (frame && frames.at(-1) !== frame) frames.push(frame);
+          strayed ||= areas.some((area) => {
+            const { left, right } = area.getBoundingClientRect();
+            return left < 0 || right > document.documentElement.clientWidth;
+          });
+          if (!frame.startsWith('reveal')) requestAnimationFrame(watch);
+          else Object.assign(window, { handoff: { frames, strayed } });
+        };
+        requestAnimationFrame(watch);
+      });
+      await localArea.locator('.discard-pile-stack[data-pile-index="0"]').click();
+
+      const handoff = await page.waitForFunction(
+        () => (window as unknown as { handoff?: { frames: string[]; strayed: boolean } }).handoff,
+      );
+      expect(await handoff.jsonValue()).toEqual({
+        frames: ['turn up', 'turn down', `fly ${humans + 1} down`, 'reveal down'],
+        strayed: false,
+      });
+      await expect(localArea).toContainText('Joueur 2');
+    });
+  }
+
   test('@desktop humans and an AI share a table', async ({ page }) => {
     test.setTimeout(90_000);
     await startGame(page, 1, 1);

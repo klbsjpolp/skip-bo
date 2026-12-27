@@ -1,6 +1,6 @@
 import type { Card as CardType, GameState, MoveResult, Player } from '@skipbo/game-core';
 import { Eye } from 'lucide-react';
-import type { MouseEventHandler } from 'react';
+import { useRef, type MouseEventHandler } from 'react';
 
 import { Card } from '@/components/Card';
 import { KeyHint } from '@/components/KeyHint';
@@ -11,6 +11,7 @@ import { HAND_KEYS } from '@/game/keyboardActions';
 import type { HandCover } from '@/game/passAndPlay';
 import { applyBoardIntent, resolvePileIntent, LOCAL_PLAYER_INDEX } from '@/game/pileIntents';
 import { useDraggableCard } from '@/hooks/useDraggableCard';
+import { useHandTurnDown } from '@/hooks/useHandTurnDown';
 import { cn } from '@/lib/utils';
 import { HAND_Y_OFFSETS } from '@/utils/cardPositions';
 
@@ -47,7 +48,9 @@ export function HandSection({
   // the view marked every remote seat as AI-controlled to make exactly this
   // check work; position is what it always meant.
   const isLocalSeat = playerIndex === LOCAL_PLAYER_INDEX;
-  const isFaceUp = isLocalSeat && !handCover;
+  const handRef = useRef<HTMLDivElement>(null);
+  const isTurnedDown = useHandTurnDown(handCover !== undefined, handRef);
+  const isFaceUp = isLocalSeat && !isTurnedDown;
   const handOverlaps = player.hand.length > 4;
 
   const handCardOnClick: MouseEventHandler = (e) => {
@@ -68,7 +71,7 @@ export function HandSection({
   return (
     <div className={cn('flex items-center gap-2', handCover && 'relative')}>
       {showLabel ? <h2 className="vertical-text">Main</h2> : null}
-      <div className={cn('hand-area', handOverlaps && 'overlap-hand')}>
+      <div ref={handRef} className={cn('hand-area', handOverlaps && 'overlap-hand')}>
         {player.hand.map((card, index) => (
           <div
             className="card-holder inline-flex flex-nowrap w-[calc(var(--hand-area-width)/5)] h-card"
@@ -95,7 +98,7 @@ export function HandSection({
                     : undefined
                 }
               />
-            ) : isFaceUp && isCurrentPlayer && card ? (
+            ) : isFaceUp && !handCover && isCurrentPlayer && card ? (
               <DraggableHandCard
                 card={card}
                 index={index}
@@ -130,7 +133,7 @@ export function HandSection({
       {handCover?.onReveal ? (
         <button
           type="button"
-          className="group absolute inset-0 z-20 flex cursor-pointer items-center justify-center outline-none"
+          className="group absolute inset-0 z-20 flex cursor-pointer items-center justify-center outline-none transition-opacity duration-200 starting:opacity-0"
           onClick={handCover.onReveal}
           aria-label={`${handCover.playerName} : révéler ma main`}
           data-testid="reveal-hand"

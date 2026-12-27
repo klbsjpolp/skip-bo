@@ -192,6 +192,11 @@ owns what differs from a lone human's game:
   lone human skips it.
 - `handCover` (hook → board → `PlayerArea` → `HandSection`) turns the hand face
   down, makes the area inert and shows « Révéler ma main ».
+- The transition is presentation only (`services/handoffAnimationService.ts`), in
+  three steps: the hand turns over during the discard (`useHandTurnDown`; the
+  discard's gate lasts at least that long), the areas fly to their new places
+  once the board is rotated (`useBoardTurn`, in `LocalGameBoard`), and only then
+  is `onReveal` offered. Reduced motion skips the turn-over and fades the areas.
 - E2E: `tests/ui/pass-and-play.spec.ts`.
 
 ## Pile Presses
