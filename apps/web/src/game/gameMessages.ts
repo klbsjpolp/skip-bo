@@ -93,7 +93,9 @@ export const renderBoardMessage = (gameState: GameState): string => {
     // right before the current one.
     const previousIndex = (gameState.currentPlayerIndex - 1 + players.length) % players.length;
     const previous =
-      isShared || message.previousPlayerIsAI ? `${turnOf(previousIndex)} terminé` : 'Votre tour est terminé';
+      isShared || message.previousPlayerIsAI
+        ? `${getSeatName(players, previousIndex)} terminé`
+        : 'Votre tour est terminé';
     const next = isShared || message.nextPlayerIsAI ? turnOf(gameState.currentPlayerIndex) : "C'est votre tour";
     return `${previous}. ${next}`;
   }

@@ -52,7 +52,7 @@ describe('passAndPlay', () => {
     const state = { ...deal(2, 2), currentPlayerIndex: 1 };
     const message = { code: 'TURN_ENDED', previousPlayerIsAI: false, nextPlayerIsAI: false } as const;
 
-    expect(renderBoardMessage({ ...state, message })).toBe('Tour de Joueur 1 terminé. Tour de Joueur 2');
+    expect(renderBoardMessage({ ...state, message })).toBe('Joueur 1 terminé. Tour de Joueur 2');
     expect(renderBoardMessage({ ...state, winnerIndex: 1, message: { code: 'GAME_WON', winnerIsAI: false } })).toBe(
       'La partie est gagnée par Joueur 2 !',
     );

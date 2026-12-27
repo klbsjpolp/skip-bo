@@ -212,7 +212,7 @@ test.describe('Tables of 3 and 4 seats', () => {
         'active',
       );
       await expect(localArea).toHaveAttribute('data-player-state', 'active', { timeout: 90_000 });
-      await expect(page.getByTestId('game-message')).toContainText('Tour de IA 3 terminé');
+      await expect(page.getByTestId('game-message')).toContainText('IA 3 terminé');
 
       // Each AI seat discarded once to end its turn.
       for (const index of [1, 2, 3]) {
