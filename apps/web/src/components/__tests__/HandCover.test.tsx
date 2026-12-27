@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { canPlayCard, initialGameState } from '@skipbo/game-core';
 
 import { LocalGameBoard } from '@/components/LocalGameBoard';
+import { HandSection } from '@/components/player-area/HandSection';
 import { CardAnimationProvider } from '@/contexts/CardAnimationContext';
 import { DragProvider } from '@/contexts/DragContext';
 import { nameLocalSeats, rotateToSeat, type HandCover } from '@/game/passAndPlay';
@@ -36,6 +37,33 @@ const renderBoard = (handCover?: HandCover, playerCount = 2) => {
 };
 
 describe('handoff', () => {
+  it('never shows the next hand, even if the board turns before the last one is face down', () => {
+    const game = nameLocalSeats(initialGameState({ playerCount: 2, humanCount: 2 }));
+    const hand = (seat: number, handCover?: HandCover) => (
+      <CardAnimationProvider>
+        <DragProvider>
+          <HandSection
+            player={game.players[seat]}
+            playerIndex={0}
+            isCurrentPlayer={false}
+            gameState={game}
+            selectCard={vi.fn()}
+            playCard={move}
+            discardCard={move}
+            clearSelection={vi.fn()}
+            handCover={handCover}
+          />
+        </DragProvider>
+      </CardAnimationProvider>
+    );
+    const faceUp = () => document.querySelectorAll('.hand-area .card-number').length;
+    const { rerender } = render(hand(0));
+    rerender(hand(0, { playerName: 'Joueur 1', onReveal: null }));
+    expect(faceUp()).toBe(5);
+    rerender(hand(1, { playerName: 'Joueur 2', onReveal: null }));
+    expect(faceUp()).toBe(0);
+  });
+
   it.each([2, 3])('covers the hand, turns a %i-seat board, then offers the reveal', async (playerCount) => {
     const game = nameLocalSeats(initialGameState({ playerCount, humanCount: playerCount }));
     const board = (viewer: number, handCover?: HandCover) => (
