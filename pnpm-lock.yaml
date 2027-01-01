@@ -115,8 +115,8 @@ importers:
         specifier: ^5.3.1
         version: 5.3.1
       '@fontsource/nunito-sans':
-        specifier: ^5.3.1
-        version: 5.3.1
+        specifier: ^6.0.1
+        version: 6.0.1
       '@fontsource/outfit':
         specifier: ^5.3.1
         version: 5.3.1
@@ -1078,8 +1078,8 @@ packages:
   '@fontsource/neonderthaw@5.3.1':
     resolution: {integrity: sha512-s8zAPtxjmhyOKNwTGq0Z+dkMextbDFyKgNO1ztHmEzxvJozRleQXmygXBIFySvy+fhKqaIfS3SbgYK9qbPNLdQ==}
 
-  '@fontsource/nunito-sans@5.3.1':
-    resolution: {integrity: sha512-DYKA73P1FIQAJ38WMZc/5rKpmFd6DFFaSmTs40e98ksf3EaGoyAX7ATLWmmmA4SCKsi7aP0GPGuuaQJtAuoMHg==}
+  '@fontsource/nunito-sans@6.0.1':
+    resolution: {integrity: sha512-eYN3VH9MyQowMkZ3/9viEf4hfZI8gC/dFShEFvo0//+3yirMDiztU3umiqmw+VOvb82kcdP2aImdJHQuRq90/w==}
 
   '@fontsource/outfit@5.3.1':
     resolution: {integrity: sha512-lawNhYEgHNDe6Bm99TPkCOa/rzVN19NAbU5NlM4wo04xpNBI1tguR2kdlRR0v8AldQbgBPyZN5Z9DequdfbVxA==}
@@ -5525,7 +5525,7 @@ snapshots:
 
   '@fontsource/neonderthaw@5.3.1': {}
 
-  '@fontsource/nunito-sans@5.3.1': {}
+  '@fontsource/nunito-sans@6.0.1': {}
 
   '@fontsource/outfit@5.3.1': {}
 
